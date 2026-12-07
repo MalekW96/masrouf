@@ -211,9 +211,9 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="1.2.0.0";
+const APP_VERSION="1.3.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["New \"My money\" list at the top: add Cash, Whish, credit cards and more, each with how much is in it","Total across everything, with LBP converted at your exchange rate","Included in backups"];
+const RELEASE_NOTES=["Every expense now needs a \"Paid with\" — pick Cash, Whish, a card… from your My money list","The amount is taken off that balance automatically (LBP and USD are converted at your rate)","Editing or deleting an expense puts the money back correctly"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -383,6 +383,7 @@ function missingOf(p){
   if(!p.date)m.push("date");
   if(!(Number(p.amount)>0))m.push("amount");
   if(!p.category)m.push("category");
+  if(!p.accountId&&!p.payment)m.push("payment method");
   return m;
 }
 
@@ -498,7 +499,7 @@ function moneyHTML(){
     :`<div class="empty">List where your money is — Cash, Whish, credit cards — and how much is in each.</div><button class="btn small" data-action="edit-accounts">Add my money</button>`}
   </section>`;
 }
-let acctDraft=null;
+let acctDraft=null,acctReturn=false;
 function openAccounts(){
   const cur=Array.isArray(S.settings.accounts)?S.settings.accounts:[];
   acctDraft=cur.length?cur.map(a=>({...a})):[{id:"a_"+Date.now(),name:"Cash",amount:"",currency:"USD"}];
@@ -513,7 +514,7 @@ function renderAccounts(){
     <datalist id="dlAcct">${ACCT_SUGGEST.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
     <button class="btn ghost small" data-action="acct-add" style="margin:4px 0 12px">+ Add another</button>
     <div class="hint" style="margin-bottom:12px">Type your own name or pick a suggestion. LBP amounts are shown in USD too, at ${Number(S.settings.rate).toLocaleString()} LBP/USD.</div>
-    <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn" data-action="acct-save">Save</button></div>`);
+    <div class="actions"><button class="btn ghost" data-action="acct-cancel">Cancel</button><button class="btn" data-action="acct-save">Save</button></div>`);
 }
 function readAccounts(){
   document.querySelectorAll("#sheet [data-ai]").forEach(el=>{const a=acctDraft[Number(el.dataset.ai)];if(a)a[el.dataset.f]=el.value});
@@ -748,6 +749,35 @@ async function onPhoto(file,type,existing){
   runAI(big,draft.type);
 }
 
+
+/* ===================== paid with / balances ===================== */
+const acctList=()=>Array.isArray(S.settings.accounts)?S.settings.accounts:[];
+const round2=n=>Math.round(n*100)/100;
+function convertAmt(amount,from,to,rate){return from===to?amount:from==="USD"?amount*rate:amount/rate}
+function fmtBal(a){return a.currency==="LBP"?lbp(a.amount):usd(a.amount)}
+function payWithHTML(d){
+  const list=acctList();
+  if(!list.length)return `<div class="hint" style="margin:0 0 8px">Add the places your money is kept (Cash, Whish, cards) so each expense can be taken off the right one.</div><button class="btn small" type="button" data-action="form-add-money">Set up My money</button>`;
+  const legacy=!d.accountId&&d.payment?`<option value="" selected>${esc(d.payment)} (old entry)</option>`:`<option value="">Choose…</option>`;
+  return `<select id="fPayment">${legacy}${list.map(a=>`<option value="${esc(a.id)}" ${d.accountId===a.id?"selected":""}>${esc(a.name||"Unnamed")} · ${esc(fmtBal(a))}</option>`).join("")}<option value="other" ${d.accountId==="other"?"selected":""}>Other (don't deduct)</option></select>`;
+}
+/* returns {accounts, deducted, warn} — puts back the old deduction, takes off the new one */
+function applyDeduction(prev,rec){
+  const acc=acctList().map(a=>({...a}));
+  if(prev&&prev.deducted){const a=acc.find(x=>x.id===prev.deducted.accountId);if(a)a.amount=round2((Number(a.amount)||0)+prev.deducted.amount)}
+  let deducted=null,warn="";
+  if(rec&&rec.accountId&&rec.accountId!=="other"){
+    const a=acc.find(x=>x.id===rec.accountId);
+    if(a){
+      const rate=Number(rec.rateUsed)||Number(S.settings.rate)||89500;
+      const amt=round2(convertAmt(Number(rec.amount)||0,rec.currency,a.currency==="LBP"?"LBP":"USD",rate));
+      a.amount=round2((Number(a.amount)||0)-amt);deducted={accountId:a.id,amount:amt};
+      if(a.amount<0)warn=`${a.name||"This account"} is now below zero`;
+    }
+  }
+  return {accounts:acc,deducted,warn};
+}
+
 function renderForm(){
   if(!draft)return;
   const d=draft,miss=missingOf({...d,thumb:d.thumb||d._previewURL});
@@ -755,7 +785,7 @@ function renderForm(){
   const ai=d._ai||{};
   const locs=[...new Set(S.purchases.map(p=>p.location).filter(Boolean))].slice(0,30);
   const merch=[...new Set(S.purchases.map(p=>p.merchant).filter(Boolean))].slice(0,30);
-  const f=(k,label,inner)=>`<div class="field ${miss.some(m=>(m==="what / where"&&k==="merchant")||m===k)?"miss":""}"><label>${label}</label>${inner}</div>`;
+  const f=(k,label,inner)=>`<div class="field ${miss.some(m=>(m==="what / where"&&k==="merchant")||(m==="payment method"&&k==="payment")||m===k)?"miss":""}"><label>${label}</label>${inner}</div>`;
   openSheetKeep(`<h3>${d.id?"Edit purchase":"New purchase"} <span class="sub" style="font-weight:500">· ${(TYPES[d.type]||TYPES.receipt).label}</span></h3>
     ${photoSrc?`<div class="photo"><img src="${esc(photoSrc)}" alt="Purchase photo" data-action="zoom"></div>`:`<div class="alert warn"><span class="ic">📷</span><div><strong>No photo yet</strong>Every purchase needs a photo of the receipt, item or screen.</div></div>`}
     <label class="btn ghost small" style="display:inline-block;margin-bottom:12px">${photoSrc?"Replace photo":"Add photo"}<input type="file" accept="image/*" data-photo-replace hidden></label>
@@ -768,7 +798,7 @@ function renderForm(){
     ${f("category","Category",`<select id="fCategory"><option value="">Choose…</option>${CATS.map(c=>`<option ${d.category===c?"selected":""}>${esc(c)}</option>`).join("")}</select>`)}</div>
     ${f("amount","Amount",`<div class="amtrow"><input type="number" inputmode="decimal" step="any" id="fAmount" value="${esc(d.amount)}" placeholder="0"><select id="fCurrency"><option ${d.currency==="USD"?"selected":""}>USD</option><option ${d.currency==="LBP"?"selected":""}>LBP</option></select></div>
       ${d.currency==="LBP"&&Number(d.amount)>0?`<div class="hint">≈ ${usd(Number(d.amount)/(Number(d.rateUsed)||Number(S.settings.rate)))} at ${Number(d.rateUsed||S.settings.rate).toLocaleString()} LBP/USD</div>`:""}`)}
-    ${f("payment","Paid with",`<select id="fPayment"><option value="">—</option>${PAY.map(c=>`<option ${d.payment===c?"selected":""}>${esc(c)}</option>`).join("")}</select>`)}
+    ${f("payment","Paid with",payWithHTML(d))}
     ${f("items","Items (optional)",`<textarea id="fItems" placeholder="One per line">${esc(d.items)}</textarea>`)}
     ${f("notes","Notes (optional)",`<input id="fNotes" value="${esc(d.notes)}">`)}
     ${miss.length?`<div class="missing">Still missing: ${miss.map(esc).join(", ")}. You can save now and finish later — you'll be reminded before the week closes.</div>`:""}
@@ -780,7 +810,7 @@ function openSheetKeep(html){const y=$("#sheet").scrollTop;openSheet(html);$("#s
 function readForm(){
   if(!draft)return;
   const g=id=>{const el=$("#"+id);return el?el.value:undefined};
-  const map={merchant:"fMerchant",location:"fLocation",date:"fDate",category:"fCategory",amount:"fAmount",currency:"fCurrency",payment:"fPayment",items:"fItems",notes:"fNotes"};
+  const map={merchant:"fMerchant",location:"fLocation",date:"fDate",category:"fCategory",amount:"fAmount",currency:"fCurrency",accountId:"fPayment",items:"fItems",notes:"fNotes"};
   for(const [k,id] of Object.entries(map)){const v=g(id);if(v!==undefined)draft[k]=v.trim?v.trim():v}
 }
 
@@ -832,7 +862,6 @@ function applyAI(o){
   if(typeof o.total==="number"&&o.total>0)set("amount",String(o.total));
   if(o.currency==="USD"||o.currency==="LBP")set("currency",o.currency);
   if(CATS.includes(o.category))set("category",o.category);
-  if(PAY.includes(o.payment))set("payment",o.payment);
   if(Array.isArray(o.items)&&o.items.length)set("items",o.items.filter(x=>typeof x==="string").slice(0,15).join("\n"));
   draft._ai={state:"done",note:typeof o.note==="string"?o.note.slice(0,200):""};
   renderForm();
@@ -855,21 +884,26 @@ async function saveDraft(){
   const before=monthStats(ymOf(d.date||todayISO())).status;
   const rate=Number(d.rateUsed)||Number(S.settings.rate)||89500;
   const amount=Number(d.amount)||0;
+  const acctSel=acctList().find(a=>a.id===d.accountId);
+  const payName=acctSel?acctSel.name:(d.accountId==="other"?"Other":(d.payment||""));
   const rec={kind:"purchase",type:d.type||"receipt",merchant:d.merchant||"",location:d.location||"",date:d.date||"",amount,currency:d.currency||"USD",
     amountUSD:d.currency==="LBP"?Math.round(amount/rate*100)/100:amount,rateUsed:d.currency==="LBP"?rate:null,
-    category:d.category||"",items:d.items||"",payment:d.payment||"",notes:d.notes||"",
+    category:d.category||"",items:d.items||"",accountId:d.accountId||"",payment:payName,notes:d.notes||"",
     thumb:d.thumb||null,photoAssetId:d.photoAssetId||null,photoPath:d.photoPath||null,photoData:(d.photoAssetId||d.photoPath)?null:(d.photoData||null),
     createdAt:d.createdAt||Date.now(),updatedAt:Date.now()};
   rec.complete=missingOf(rec).length===0;
   const id=d.id||d.pid||("p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7));
+  const prevRec=d.id?S.purchases.find(x=>x.id===d.id):null;
+  const ded=applyDeduction(prevRec,rec);rec.deducted=ded.deducted;
   try{
     await Store.put(id,rec);
+    if(ded.deducted||(prevRec&&prevRec.deducted))await saveSettings({accounts:ded.accounts});
     closeSheet();
     if(!S.hasSettingsDoc)saveSettings({});
     const after=monthStats(ymOf(rec.date||todayISO()));
     if(after.status!==before&&(after.status==="over"||after.status==="pace"||after.status==="watch"))
       toast(after.status==="over"?`This puts you over your ${ymLabel(after.ym)} budget`:after.status==="pace"?`Heads up: you're on pace to exceed ${MONTHS_L[Number(after.ym.slice(5))-1]}'s budget`:`You've reached ${S.settings.warnPct}% of this month's budget`,true);
-    else toast(rec.complete?"Saved ✓":"Saved — finish the missing details before the week closes");
+    else toast(ded.warn||(rec.complete?"Saved ✓":"Saved — finish the missing details before the week closes"),!!ded.warn);
   }catch(e){
     if(btn){btn.disabled=false;btn.textContent="Save"}
     toast(e&&e.code==="quota_exceeded"?"Storage is full — delete some old entries.":"Couldn't save. Check your connection and try again.",true);
@@ -917,7 +951,7 @@ document.addEventListener("click",async e=>{
     if(!draft||!draft.id)return;
     if(await ask("Delete this purchase? This can't be undone.","Delete")){
       const gone=draft;
-      try{await Store.del(gone.id);if(Native&&gone.photoPath)Native.call("deletePhoto",{name:gone.photoPath.replace(/^photos\//,"").split("?")[0]}).catch(()=>{});closeSheet();toast("Deleted")}catch(err){toast("Couldn't delete",true)}
+      try{await Store.del(gone.id);if(gone.deducted)await saveSettings({accounts:applyDeduction(gone,null).accounts});if(Native&&gone.photoPath)Native.call("deletePhoto",{name:gone.photoPath.replace(/^photos\//,"").split("?")[0]}).catch(()=>{});closeSheet();toast("Deleted")}catch(err){toast("Couldn't delete",true)}
     }
   }
   else if(act==="goto-week"){S.view="weeks";S.monthCursor=a.dataset.ym;render();window.scrollTo(0,0)}
@@ -962,13 +996,16 @@ document.addEventListener("click",async e=>{
   else if(act==="notify-off"){
     await saveSettings({notify:false});lastRemSig="";Native.call("scheduleReminders",{items:[]}).catch(()=>{});toast("Reminders off");
   }
-  else if(act==="edit-accounts")openAccounts();
+  else if(act==="edit-accounts"){acctReturn=false;openAccounts()}
+  else if(act==="form-add-money"){readForm();acctReturn=true;openAccounts()}
+  else if(act==="acct-cancel"){if(acctReturn&&draft){acctReturn=false;renderForm()}else{acctReturn=false;closeSheet()}}
   else if(act==="acct-add"){readAccounts();acctDraft.push({id:"a_"+Date.now()+"_"+acctDraft.length,name:"",amount:"",currency:"USD"});renderAccounts()}
   else if(act==="acct-del"){readAccounts();acctDraft.splice(Number(a.dataset.i),1);renderAccounts()}
   else if(act==="acct-save"){
     readAccounts();
     const clean=acctDraft.filter(x=>(x.name||"").trim()||Number(x.amount)).map(x=>({id:x.id,name:(x.name||"").trim()||"Unnamed",amount:Number(x.amount)||0,currency:x.currency==="LBP"?"LBP":"USD"}));
-    closeSheet();await saveSettings({accounts:clean});toast("Saved");
+    if(acctReturn&&draft){acctReturn=false;await saveSettings({accounts:clean});renderForm();toast("Saved — now pick it under Paid with");}
+    else{closeSheet();await saveSettings({accounts:clean});toast("Saved")}
   }
   else if(act==="export-backup")exportBackup();
   else if(act==="copy-csv"){

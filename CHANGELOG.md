@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0.0 — 2026-12-08
+- Every expense now needs a "Paid with": pick Cash, Whish, a card... from your My money list (or "Other" to skip)
+- The amount is taken off that balance automatically; LBP/USD converted at your rate
+- Editing or deleting an expense puts the money back correctly
+- Older expenses are not deducted (your balances were typed after the fact)
+
 ## 1.2.0.0 — 2026-12-08
 - New "My money" list at the top of the Overview: add forms of money (Cash, Whish, credit cards, bank...) with how much is in each
 - Total across all, LBP converted at your exchange rate

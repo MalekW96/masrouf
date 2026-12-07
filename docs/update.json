@@ -1,11 +1,11 @@
 {
-  "version": "1.2.0.0",
+  "version": "1.3.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "eabcd24a1b551045f82f6b14b6bd6b32b59992e7b2f6e9ba0403ed73f6e71fcc",
+  "sha256": "87099615cd632290c77d84b5249c2ed513403e3e971666bc1e79518d709fbdc9",
   "notes": [
-    "New \"My money\" list at the top: add Cash, Whish, credit cards and more, each with how much is in it",
-    "Total across everything, with LBP converted at your exchange rate",
-    "Included in backups"
+    "Every expense now needs a \"Paid with\" \u2014 pick Cash, Whish, a card\u2026 from your My money list",
+    "The amount is taken off that balance automatically (LBP and USD are converted at your rate)",
+    "Editing or deleting an expense puts the money back correctly"
   ]
 }
