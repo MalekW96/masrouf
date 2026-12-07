@@ -1,0 +1,48 @@
+name: Masrouf
+options:
+  bundleIdPrefix: com.masrouf
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.2.0"
+    CURRENT_PROJECT_VERSION: "0"
+    SWIFT_VERSION: "5.0"
+targets:
+  Masrouf:
+    type: application
+    platform: iOS
+    sources:
+      - path: Masrouf
+        excludes:
+          - "Web/**"
+      - path: Masrouf/Web
+        type: folder
+        buildPhase: resources
+    info:
+      path: Masrouf/Info.plist
+      properties:
+        CFBundleDisplayName: Masrouf
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSCameraUsageDescription: Masrouf uses the camera to photograph receipts, items and checkout screens.
+        NSPhotoLibraryUsageDescription: Masrouf lets you pick receipt photos from your library.
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.masrouf.app
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+schemes:
+  Masrouf:
+    build:
+      targets:
+        Masrouf: all
+    run:
+      config: Debug
+    archive:
+      config: Release

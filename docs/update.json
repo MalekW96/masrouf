@@ -1,0 +1,11 @@
+{
+  "version": "1.2.0.0",
+  "minShell": "1.0.0.0",
+  "file": "masrouf.html",
+  "sha256": "eabcd24a1b551045f82f6b14b6bd6b32b59992e7b2f6e9ba0403ed73f6e71fcc",
+  "notes": [
+    "New \"My money\" list at the top: add Cash, Whish, credit cards and more, each with how much is in it",
+    "Total across everything, with LBP converted at your exchange rate",
+    "Included in backups"
+  ]
+}
