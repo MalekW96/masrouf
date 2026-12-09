@@ -244,9 +244,9 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="2.0.0.0";
+const APP_VERSION="2.1.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["New: create an account with a password (Settings → Account) and sign in or out","Each account on a phone has its own separate budget and expenses","Your existing data can be moved into your new account in one tap"];
+const RELEASE_NOTES=["New: synced accounts — sign in with your email and your budget follows you to every device","Forgot your password? Tap it on the sign-in screen and we'll email you a reset link","Existing data (or a device-only account) can be moved into your synced account in one tap"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -317,9 +317,10 @@ const REG_ID="_users",UPFX="u_";
 const Store={
   mode:"local",mem:{},raw:[],prefix:"",saving:Promise.resolve(),
   get cloud(){return this.mode==="cloud"},
-  label(){return {cloud:"Saved to your account",native:"Saved on this phone",local:"Saved in this browser"}[this.mode]},
-  rawDocs(){return this.cloud?this.raw:Object.keys(this.mem).map(k=>({id:k,...this.mem[k]}))},
-  isDefaultId(k){return !k.startsWith(UPFX)&&k!==REG_ID},
+  label(){if(Fire.sess&&this.prefix.startsWith(FBPFX))return "☁️ Synced";return {cloud:"Saved to your account",native:"Saved on this phone",local:"Saved in this browser"}[this.mode]},
+  syncOn(){return !!(Fire.sess&&this.prefix===FBPFX+Fire.sess.uid+"/")},
+  rawDocs(){return this.cloud?this.raw:Object.keys(this.mem).map(k=>({...this.mem[k],id:k}))},
+  isDefaultId(k){return !k.startsWith(UPFX)&&!k.startsWith(FBPFX)&&k!==REG_ID},
   docs(){const p=this.prefix;
     return this.rawDocs().filter(d=>p?d.id.startsWith(p):this.isDefaultId(d.id)).map(d=>p?{...d,id:d.id.slice(p.length)}:d)},
   async load(){
@@ -336,38 +337,61 @@ const Store={
     const go=()=>{if(Auth.state==="boot")Auth.gate();if(Auth.state==="locked")render();else cb(this.docs())};
     if(this.cloud){
       let timer=setTimeout(()=>toast("Still connecting to your saved data…"),10000);
-      caps.col.onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);this.raw=snap.docs.map(d=>({id:d.id,...d.data()}));go()},
+      caps.col.onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);this.raw=snap.docs.map(d=>({...d.data(),id:d.id}));go()},
         err=>{clearTimeout(timer);toast("Lost connection to saved data",true)});
     }else this.load().then(go).catch(()=>{toast("Couldn't read saved data",true);this.mem={};go()});
   },
   async cset(key,obj){try{await caps.col.doc(key).set(obj)}catch(e){if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,800+Math.random()*700));await caps.col.doc(key).set(obj)}else throw e}},
   async put(id,obj){
-    const key=this.prefix+id;
+    const key=this.prefix+id,sy=this.syncOn();
+    if(obj&&"id" in obj){const {id:_i,...r}=obj;obj=r}
+    if(sy)obj={...obj,_u:Date.now()};
     if(this.cloud)await this.cset(key,obj);
     else{this.mem[key]=obj;await this.persist();ingest(this.docs())}
+    if(sy)Fire.queue();
   },
   async putMany(entries){
+    const sy=this.syncOn(),ts=Date.now();
+    entries=entries.map(([id,o])=>{const {id:_i,...r}=o;return [id,sy?{...r,_u:ts}:r]});
     if(this.cloud){for(const [id,obj] of entries)await this.put(id,obj)}
     else{entries.forEach(([id,obj])=>this.mem[this.prefix+id]=obj);await this.persist();ingest(this.docs())}
+    if(sy)Fire.queue();
   },
   async del(id){
-    const key=this.prefix+id;
+    const key=this.prefix+id,sy=this.syncOn();
+    if(sy)Fire.addTomb(id);
     if(this.cloud)await caps.col.doc(key).delete();
     else{delete this.mem[key];await this.persist();ingest(this.docs())}
+    if(sy)Fire.queue();
+  },
+  rawGet(k){if(this.cloud){const d=this.raw.find(x=>x.id===k);if(!d)return null;const {id,...o}=d;return o}return this.mem[k]||null},
+  /* applies what the sync brought in, without sending it straight back */
+  async writeLocal(entries,dels){
+    const p=this.prefix;
+    if(this.cloud){
+      for(const [id,o] of entries){const cur=this.rawGet(p+id);if(cur&&cur._u&&cur._u>=o._u)continue;const {id:_i,...rest}=o;this.raw=this.raw.filter(x=>x.id!==p+id).concat([{id:p+id,...rest}]);await this.cset(p+id,rest)}
+      for(const id of dels){await caps.col.doc(p+id).delete();this.raw=this.raw.filter(x=>x.id!==p+id)}
+    }else{
+      for(const [id,o] of entries){const cur=this.mem[p+id];if(cur&&cur._u&&cur._u>=o._u)continue;const {id:_i,...rest}=o;this.mem[p+id]=rest}
+      dels.forEach(id=>{delete this.mem[p+id]});
+      await this.persist();
+    }
   },
   /* un-prefixed documents, used for the list of accounts */
   async putRaw(id,obj){
     if(this.cloud){this.raw=this.raw.filter(d=>d.id!==id).concat([{id,...obj}]);await this.cset(id,obj)}
     else{this.mem[id]=obj;await this.persist()}
   },
-  async moveDefaultTo(prefix){
-    const ids=this.rawDocs().filter(d=>this.isDefaultId(d.id)).map(d=>d.id);
+  async movePrefix(from,to,stamp){
+    const ids=this.rawDocs().filter(d=>from?d.id.startsWith(from):this.isDefaultId(d.id)).map(d=>d.id);
+    const nid=id=>to+(from?id.slice(from.length):id),ts=Date.now();
     if(this.cloud){
-      for(const id of ids){const d=this.raw.find(x=>x.id===id);const {id:_i,...obj}=d;await this.cset(prefix+id,obj);this.raw.push({id:prefix+id,...obj})}
+      for(const id of ids){const d=this.raw.find(x=>x.id===id);const {id:_i,...obj}=d;if(stamp)obj._u=ts;await this.cset(nid(id),obj);this.raw.push({id:nid(id),...obj})}
       for(const id of ids){await caps.col.doc(id).delete();this.raw=this.raw.filter(x=>x.id!==id)}
-    }else{ids.forEach(id=>{this.mem[prefix+id]=this.mem[id];delete this.mem[id]});await this.persist()}
+    }else{ids.forEach(id=>{const o=this.mem[id];this.mem[nid(id)]=stamp?{...o,_u:ts}:o;delete this.mem[id]});await this.persist()}
     return ids.length;
   },
+  moveDefaultTo(prefix){return this.movePrefix("",prefix,false)},
   async deletePrefix(prefix){
     const ids=this.rawDocs().filter(d=>d.id.startsWith(prefix)).map(d=>d.id);
     if(this.cloud){for(const id of ids){await caps.col.doc(id).delete();this.raw=this.raw.filter(x=>x.id!==id)}}
@@ -439,18 +463,29 @@ const Auth={
   sessionId(){let v=null;try{v=sessionStorage.getItem("masrouf_session")||localStorage.getItem("masrouf_session")}catch(e){}return v},
   setSession(id,keep){try{sessionStorage.removeItem("masrouf_session");localStorage.removeItem("masrouf_session");if(id)(keep?localStorage:sessionStorage).setItem("masrouf_session",id)}catch(e){}},
   gate(){
+    if(Fire.loadSess()){const e=Fire.sess.email;this.state="in";this.user={id:Fire.sess.uid,name:e.split("@")[0],email:e,fb:true};Store.prefix=FBPFX+Fire.sess.uid+"/";this.ui={};Fire.start();return}
     const us=this.users();
     if(!us.length){this.state="open";Store.prefix="";this.user=null;return}
     const me=us.find(u=>u.id===this.sessionId());
     if(me){this.enterQuiet(me);return}
     this.toSignIn(null);
   },
-  toSignIn(back){this.state="locked";this.back=back;const us=this.users();this.ui=us.length===1?{view:"login",pick:us[0].id}:{view:us.length?"pick":"create"}},
+  toSignIn(back){this.state="locked";this.back=back;const us=this.users();this.ui=us.length===1?{view:"login",pick:us[0].id}:{view:"pick"}},
   enterQuiet(u){this.state="in";this.user={id:u.id,name:u.name};Store.prefix=UPFX+u.id+"/";this.ui={}},
   enter(u,keep){this.enterQuiet(u);this.setSession(u.id,keep);S.view="home";S.monthCursor=ymOf(todayISO());ingest(Store.docs())},
   leave(){
     this.setSession(null);this.user=null;Store.prefix="";S.ready=false;S.purchases=[];S.reviews={};S.settings={...DEFAULTS};
     closeSheet();this.toSignIn(null);render();window.scrollTo(0,0);
+  },
+  async enterFb(){
+    const s=Fire.sess;Store.prefix=FBPFX+s.uid+"/";
+    try{await Fire.sync()}catch(e){}
+    this.state="in";this.user={id:s.uid,name:s.email.split("@")[0],email:s.email,fb:true};this.ui={};this.back=null;this.setSession(null);
+    S.view="home";S.monthCursor=ymOf(todayISO());ingest(Store.docs());Fire.start();
+  },
+  fbLeave(){
+    Fire.sess=null;Fire.saveSess();Fire.status="idle";this.user=null;Store.prefix="";S.ready=false;S.purchases=[];S.reviews={};S.settings={...DEFAULTS};
+    closeSheet();this.state="locked";this.back=null;this.ui={view:"pick"};render();window.scrollTo(0,0);
   },
   guest(){this.state="open";this.user=null;Store.prefix="";this.ui={};this.back=null;S.view="home";ingest(Store.docs())}
 };
@@ -467,7 +502,7 @@ function authHTML(){
       ${Auth.hasDefaultData()?`<label class="check"><input type="checkbox" id="auMove" ${u.move===false?"":"checked"}> Bring my existing budget and expenses into this account</label>`:""}
       <label class="check"><input type="checkbox" id="auKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
       ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-create">Create account</button>
-      <div class="authlinks">${us.length?`<button class="link" data-action="auth-back">← Choose an account</button>`:cancel}</div>`;
+      <div class="authlinks"><button class="link" data-action="auth-back">← Back</button></div>`;
   }else if(u.view==="login"){
     const usr=us.find(x=>x.id===u.pick)||{name:"?"};
     body=`<h2>Welcome back, ${esc(usr.name)}</h2>
@@ -482,26 +517,55 @@ function authHTML(){
       <p style="font-size:14px;margin:0 0 14px">You can erase <b>${esc(usr.name)}</b> and everything in it, then create the account again.</p>
       <button class="btn danger" style="width:100%" data-action="auth-reset">Erase ${esc(usr.name)} and start over</button>
       <div class="authlinks"><button class="link" data-action="auth-back-login">← Try again</button></div>`;
+  }else if(u.view==="fb-login"){
+    body=`<h2>Sign in</h2>
+      <div class="field"><label>Email</label><input id="fbEmail" type="email" inputmode="email" autocomplete="email" value="${esc(u.email||"")}" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="fbPw" type="password" autocomplete="current-password"></div>
+      <label class="check"><input type="checkbox" id="fbKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
+      ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-fb-login">Sign in</button>
+      <div class="authlinks"><button class="link" data-action="auth-fb-forgot-view">Forgot password?</button><button class="link" data-action="auth-back">← Back</button></div>`;
+  }else if(u.view==="fb-create"){
+    const mv=u.moveFrom!==undefined?`<div class="hint" style="margin:6px 0">Your current budget and expenses will move into the new account.</div>`
+      :Auth.hasDefaultData()?`<label class="check"><input type="checkbox" id="fbMove" ${u.move===false?"":"checked"}> Bring my existing budget and expenses into this account</label>`:"";
+    body=`<h2>Create a synced account</h2>
+      <div class="field"><label>Email</label><input id="fbEmail" type="email" inputmode="email" autocomplete="email" value="${esc(u.email||"")}" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="fbPw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+      <div class="field"><label>Repeat password</label><input id="fbPw2" type="password" autocomplete="new-password"></div>
+      ${mv}
+      <label class="check"><input type="checkbox" id="fbKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
+      ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-fb-create">Create account</button>
+      <div class="hint" style="margin-top:8px">Use a real email — it's how you'll reset your password if you forget it.</div>
+      <div class="authlinks">${Auth.back?cancel:`<button class="link" data-action="auth-back">← Back</button>`}</div>`;
+  }else if(u.view==="fb-forgot"){
+    body=`<h2>Forgot your password?</h2>
+      <p style="font-size:14px;margin:0 0 10px">Enter your account email and we'll send you a link to choose a new password.</p>
+      <div class="field"><label>Email</label><input id="fbEmail" type="email" inputmode="email" autocomplete="email" value="${esc(u.email||"")}" placeholder="you@example.com"></div>
+      ${u.sent?`<div class="alert info" style="margin:12px 0 0"><span class="ic">✉️</span><div>If there's an account for <b>${esc(u.email)}</b>, a reset link is on its way. Check your inbox (and spam folder).</div></div>`:msg}
+      <button class="btn" style="width:100%;margin-top:14px" data-action="auth-fb-send">${u.sent?"Send again":"Send reset link"}</button>
+      <div class="authlinks"><button class="link" data-action="auth-fb-login-view">← Back to sign in</button></div>`;
   }else{
-    body=`<h2>Who's spending?</h2>
-      <div class="choices">${us.map(x=>`<button type="button" class="choice" data-action="auth-pick" data-id="${esc(x.id)}"><span class="ci">👤</span><div><b>${esc(x.name)}</b><span>Tap to sign in</span></div></button>`).join("")}
-      <button type="button" class="choice" data-action="auth-create-view"><span class="ci">➕</span><div><b>Create a new account</b><span>Its own budget and expenses</span></div></button></div>
+    body=`<h2>Welcome to Masrouf</h2>
+      <div class="choices">
+      <button type="button" class="choice" data-action="auth-fb-login-view"><span class="ci">☁️</span><div><b>Sign in</b><span>Email + password · your data follows you to every device</span></div></button>
+      <button type="button" class="choice" data-action="auth-fb-create-view"><span class="ci">✨</span><div><b>Create a synced account</b><span>Syncs across devices · reset your password by email</span></div></button>
+      ${us.map(x=>`<button type="button" class="choice" data-action="auth-pick" data-id="${esc(x.id)}"><span class="ci">👤</span><div><b>${esc(x.name)}</b><span>Device-only account · tap to sign in</span></div></button>`).join("")}
+      <button type="button" class="choice" data-action="auth-create-view"><span class="ci">📱</span><div><b>Create a device-only account</b><span>Password on this device, no sync</span></div></button></div>
       <div class="authlinks"><button class="link" data-action="auth-guest">Use without an account</button>${cancel}</div>`;
   }
   return `<div class="authwrap"><div class="authlogo">${moodSVG("fresh")}</div><div class="brand" style="text-align:center;margin:6px 0 14px">Masrouf<small>Every dollar, traced</small></div><section class="card">${body}</section>
-    <div class="hint" style="text-align:center;margin-top:12px">Accounts keep other people out of the app. Your data stays on this ${Store.mode==="cloud"?"Claude account":"device"} and isn't encrypted, so keep a backup (Settings → Backup).</div></div>`;
+    <div class="hint" style="text-align:center;margin-top:12px">Synced accounts keep your budget safely online so you can use it on any device. Device-only accounts and no-account mode stay on this ${Store.mode==="cloud"?"Claude account":"device"} and aren't encrypted, so keep a backup (Settings → Backup).${Store.cloud?" Inside Claude, signing in online may be blocked — use the web or phone app for synced accounts.":""}</div></div>`;
 }
 function authErr(msg){Auth.ui={...Auth.ui,msg};render()}
 async function authAction(act,a){
   const us=Auth.users(),ui=Auth.ui;
   if(act==="auth-pick"){Auth.ui={view:"login",pick:a.dataset.id};render()}
   else if(act==="auth-create-view"){Auth.ui={view:"create"};render()}
-  else if(act==="auth-back"){Auth.ui={view:us.length>1?"pick":us.length?"pick":"create"};render()}
+  else if(act==="auth-back"){Auth.ui={view:"pick"};render()}
   else if(act==="auth-back-login"){Auth.ui={view:"login",pick:ui.pick};render()}
   else if(act==="auth-forgot"){Auth.ui={view:"forgot",pick:ui.pick};render()}
   else if(act==="auth-guest"){Auth.guest()}
   else if(act==="auth-cancel"){const b=Auth.back;Auth.back=null;Auth.state=b||"open";Auth.ui={};render()}
-  else if(act==="auth-open"){Auth.back=Auth.state;Auth.state="locked";Auth.ui={view:us.length?"pick":"create"};render();window.scrollTo(0,0)}
+  else if(act==="auth-open"){Auth.back=Auth.state;Auth.state="locked";Auth.ui={view:"pick"};render();window.scrollTo(0,0)}
   else if(act==="auth-signout"){if(await ask("Sign out of "+(Auth.user?Auth.user.name:"this account")+"?","Sign out"))Auth.leave()}
   else if(act==="auth-login"){
     const usr=us.find(x=>x.id===ui.pick);if(!usr)return;
@@ -534,7 +598,7 @@ async function authAction(act,a){
     const usr=us.find(x=>x.id===ui.pick);if(!usr)return;
     if(!await ask(`Erase ${usr.name} and ALL of its budget and expenses? This can't be undone.`,"Erase everything"))return;
     try{await Store.deletePrefix(UPFX+usr.id+"/");await Store.putRaw(REG_ID,{kind:"users",list:us.filter(x=>x.id!==usr.id)})}catch(e){return authErr("Couldn't erase the account. Please try again.")}
-    Auth.toSignIn(null);Auth.ui={view:Auth.users().length?"pick":"create"};render();toast("Account erased");
+    Auth.toSignIn(null);Auth.ui={view:"pick"};render();toast("Account erased");
   }
   else if(act==="auth-chpw"){
     openSheet(`<h3>Change password</h3>
@@ -570,18 +634,302 @@ async function authAction(act,a){
     }catch(e){$("#dlMsg").textContent="Couldn't delete. Please try again.";return}
     Auth.leave();toast("Account deleted");
   }
+  else if(act==="auth-fb-login-view"){Auth.ui={view:"fb-login",email:ui.email||""};render()}
+  else if(act==="auth-fb-create-view"){Auth.ui={view:"fb-create",email:ui.email||""};render()}
+  else if(act==="auth-fb-forgot-view"){Auth.ui={view:"fb-forgot",email:(($("#fbEmail")||{}).value||ui.email||"").trim()};render()}
+  else if(act==="auth-fb-login"){
+    const email=$("#fbEmail").value.trim(),pw=$("#fbPw").value,keep=$("#fbKeep").checked;
+    Auth.ui={...ui,email,keep};
+    if(!looksEmail(email))return authErr("Enter a valid email address.");
+    if(!pw)return authErr("Enter your password.");
+    const done=busyBtn(a,"Signing in…");
+    try{await Fire.signIn(email,pw,keep)}catch(e){done();return authErr(e.message||"Couldn't sign in.")}
+    await Auth.enterFb();toast("Signed in as "+email);
+  }
+  else if(act==="auth-fb-create"){
+    const email=$("#fbEmail").value.trim(),pw=$("#fbPw").value,pw2=$("#fbPw2").value,keep=$("#fbKeep").checked,mv=$("#fbMove");
+    Auth.ui={...ui,email,keep,move:mv?mv.checked:ui.move};
+    if(!looksEmail(email))return authErr("Enter a valid email address.");
+    if(pw.length<6)return authErr("Password must be at least 6 characters.");
+    if(pw!==pw2)return authErr("The two passwords don't match.");
+    const done=busyBtn(a,"Creating…");
+    try{await Fire.signUp(email,pw,keep)}catch(e){done();return authErr(e.message||"Couldn't create the account.")}
+    const from=ui.moveFrom!==undefined?ui.moveFrom:(mv&&mv.checked&&Auth.hasDefaultData()?"":null);
+    if(from!==null){
+      try{
+        await Store.movePrefix(from,FBPFX+Fire.sess.uid+"/",true);
+        if(from!==""){const lid=from.slice(UPFX.length,-1);await Store.putRaw(REG_ID,{kind:"users",list:Auth.users().filter(x=>x.id!==lid)})}
+      }catch(e){toast("Couldn't move your existing data — it's still on this device",true)}
+    }
+    await Auth.enterFb();toast("Account created — welcome!");
+  }
+  else if(act==="auth-fb-send"){
+    const email=$("#fbEmail").value.trim();Auth.ui={...ui,email,sent:false};
+    if(!looksEmail(email))return authErr("Enter a valid email address.");
+    const done=busyBtn(a,"Sending…");
+    try{await Fire.sendReset(email)}catch(e){done();return authErr(String(e.code).startsWith("EMAIL_NOT_FOUND")?"There's no account with that email.":(e.message||"Couldn't send the email."))}
+    Auth.ui={view:"fb-forgot",email,sent:true};render();
+  }
+  else if(act==="auth-fb-upgrade"){Auth.back=Auth.state;Auth.state="locked";Auth.ui={view:"fb-create",moveFrom:Store.prefix};render();window.scrollTo(0,0)}
+  else if(act==="auth-fb-sync"){busyBtn(a,"Syncing…");await Fire.sync();render();toast(Fire.status==="ok"?"Everything is up to date":(Fire.err||"Couldn't sync"),Fire.status!=="ok")}
+  else if(act==="auth-fb-signout"){
+    if(!await ask("Sign out of "+Auth.user.email+"? Your budget stays safe in your account — sign in again to get it back.","Sign out"))return;
+    try{await Fire.sync()}catch(e){}
+    if(Fire.status!=="ok"&&!await ask("Some recent changes haven't reached your account yet and will be lost. Sign out anyway?","Sign out anyway"))return;
+    const pre=Store.prefix,uid=Fire.sess.uid;
+    try{await Store.deletePrefix(pre)}catch(e){}
+    try{localStorage.removeItem("masrouf_tomb_"+uid)}catch(e){}
+    Auth.fbLeave();
+  }
+  else if(act==="auth-fb-chpw"){
+    openSheet(`<h3>Change password</h3>
+      <div class="field"><label>Current password</label><input id="fcOld" type="password" autocomplete="current-password"></div>
+      <div class="field"><label>New password</label><input id="fcNew" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+      <div class="field"><label>Repeat new password</label><input id="fcNew2" type="password" autocomplete="new-password"></div>
+      <div id="fcMsg" class="hint" style="color:var(--bad);min-height:18px"></div>
+      <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn" data-action="auth-fb-chpw-save">Save</button></div>`);
+  }
+  else if(act==="auth-fb-chpw-save"){
+    const msg=t=>{$("#fcMsg").textContent=t};
+    const o=$("#fcOld").value,n=$("#fcNew").value,n2=$("#fcNew2").value;
+    if(!o)return msg("Enter your current password.");
+    if(n.length<6)return msg("New password must be at least 6 characters.");
+    if(n!==n2)return msg("The new passwords don't match.");
+    const done=busyBtn(a,"Saving…");
+    try{await Fire.changePassword(o,n)}catch(e){done();return msg(e.message||"Couldn't change the password.")}
+    closeSheet();toast("Password changed");
+  }
+  else if(act==="auth-fb-del"){
+    openSheet(`<h3>Delete this account?</h3><p style="font-size:14px;margin:0 0 12px">This permanently erases <b>${esc(Auth.user.email)}</b> and all of its budget, expenses and settings — online and on this device. Make a backup first if you might need it.</p>
+      <div class="field"><label>Type your password to confirm</label><input id="fdOld" type="password" autocomplete="current-password"></div>
+      <div id="fdMsg" class="hint" style="color:var(--bad);min-height:18px"></div>
+      <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn danger" data-action="auth-fb-del-go">Delete forever</button></div>`);
+  }
+  else if(act==="auth-fb-del-go"){
+    const pw=$("#fdOld").value;if(!pw){$("#fdMsg").textContent="Enter your password.";return}
+    const done=busyBtn(a,"Deleting…");
+    try{await Fire.deleteAccount(pw)}catch(e){done();$("#fdMsg").textContent=e.message||"Couldn't delete the account.";return}
+    if(Native)for(const pp of S.purchases)if(pp.photoPath)Native.call("deletePhoto",{name:pp.photoPath.replace(/^photos\//,"").split("?")[0]}).catch(()=>{});
+    try{await Store.deletePrefix(Store.prefix)}catch(e){}
+    Auth.fbLeave();toast("Account deleted");
+  }
+}
+function busyBtn(a,t){
+  if(!a||!a.matches||!a.matches("button"))return()=>{};
+  const old=a.textContent;a.disabled=true;a.textContent=t;
+  return()=>{a.disabled=false;a.textContent=old};
 }
 function accountCardHTML(){
   const us=Auth.users(),where=Store.mode==="cloud"?"Claude account":"device";
+  if(Auth.user&&Auth.user.fb)return `<section class="card"><h2>Account</h2>
+    <div><b>☁️ ${esc(Auth.user.email)}</b><div class="sub" id="fbStatus">${esc(Fire.statusText())}</div></div>
+    <div class="btnrow"><button class="btn small" data-action="auth-fb-sync">Sync now</button><button class="btn small ghost" data-action="auth-fb-signout">Sign out</button><button class="btn small ghost" data-action="auth-fb-chpw">Change password</button><button class="btn small ghost" data-action="auth-fb-del">Delete account</button></div>
+    <div class="hint">Your budget and expenses sync to your account, so every device you sign in on shows the same data. Receipt photos sync as thumbnails — full-size photos stay on the phone that took them. Forgot your password? Tap "Forgot password?" on the sign-in screen and we'll email you a reset link.</div></section>`;
   if(Auth.user)return `<section class="card"><h2>Account</h2>
-    <div><b>👤 ${esc(Auth.user.name)}</b><div class="sub">Signed in. Its budget and expenses are separate from other accounts on this ${where}.</div></div>
-    <div class="btnrow"><button class="btn small ghost" data-action="auth-signout">Sign out</button><button class="btn small ghost" data-action="auth-chpw">Change password</button><button class="btn small ghost" data-action="auth-del">Delete account</button></div>
-    <div class="hint">The password keeps other people out of the app. Your data isn't encrypted and isn't shared between devices — keep a backup below.</div></section>`;
+    <div><b>👤 ${esc(Auth.user.name)}</b><div class="sub">Device-only account. Its budget and expenses are separate from other accounts on this ${where}.</div></div>
+    <div class="btnrow"><button class="btn small" data-action="auth-fb-upgrade">Upgrade to synced account</button><button class="btn small ghost" data-action="auth-signout">Sign out</button><button class="btn small ghost" data-action="auth-chpw">Change password</button><button class="btn small ghost" data-action="auth-del">Delete account</button></div>
+    <div class="hint">A synced account keeps your data online, so you can use it on other devices and reset a forgotten password by email. Device-only accounts can't recover a lost password — keep a backup below.</div></section>`;
   return `<section class="card"><h2>Account</h2>
-    <div style="font-size:14px">${us.length?"You're using Masrouf without an account.":"Create an account to protect your budget with a password, or to keep separate budgets for different people."}</div>
-    <div class="btnrow"><button class="btn small" data-action="auth-open">${us.length?"Sign in or create an account":"Create an account"}</button></div>
-    <div class="hint">Accounts live on this ${where} only — they don't sync to other devices.</div></section>`;
+    <div style="font-size:14px">${us.length?"You're using Masrouf without an account.":"Sign in or create an account to sync your budget across your devices and never lose it."}</div>
+    <div class="btnrow"><button class="btn small" data-action="auth-open">Sign in or create an account</button></div>
+    <div class="hint">Without an account your data stays on this ${where} only.</div></section>`;
 }
+
+/* ===================== synced accounts via Firebase (v2.1) ===================== */
+const FB={apiKey:"AIzaSyCkvvy7XWVlrCaCmWHeQCiJo7khiwEjjJs",projectId:"masrouf-16004"};
+const FBPFX="fb_";
+const FB_AUTH="https://identitytoolkit.googleapis.com/v1/accounts:";
+const FB_ROOT=`projects/${FB.projectId}/databases/(default)/documents`;
+const FB_DOCS=`https://firestore.googleapis.com/v1/${FB_ROOT}`;
+const looksEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+function fbMsg(c){
+  c=String(c||"");
+  const m={EMAIL_EXISTS:"That email already has an account. Sign in instead.",INVALID_LOGIN_CREDENTIALS:"Wrong email or password.",INVALID_PASSWORD:"Wrong email or password.",EMAIL_NOT_FOUND:"Wrong email or password.",
+    INVALID_EMAIL:"That email address doesn't look right.",MISSING_EMAIL:"Enter your email address.",MISSING_PASSWORD:"Enter your password.",USER_DISABLED:"This account has been disabled.",
+    OPERATION_NOT_ALLOWED:"Email sign-in isn't switched on for this app yet.",CREDENTIAL_TOO_OLD_LOGIN_AGAIN:"Please sign out, sign in again and retry.",
+    TOKEN_EXPIRED:"Your sign-in expired. Please sign in again.",INVALID_REFRESH_TOKEN:"Your sign-in expired. Please sign in again.",USER_NOT_FOUND:"This account no longer exists.",
+    PERMISSION_DENIED:"The server refused this request. Please sign out and in again.",SESSION:"Your sign-in expired. Please sign out and in again."};
+  for(const k in m)if(c.startsWith(k))return m[k];
+  if(c.startsWith("TOO_MANY_ATTEMPTS"))return "Too many tries. Wait a few minutes and try again.";
+  if(c.startsWith("WEAK_PASSWORD"))return "Password must be at least 6 characters.";
+  if(c==="NETWORK")return "Couldn't reach the server. Check your internet connection.";
+  return "Something went wrong ("+c.slice(0,60)+").";
+}
+/* what goes to the server: photos that only exist on this device are replaced by the small thumbnail */
+function syncJSON(o){
+  const c={...o};delete c._u;delete c.id;
+  if(c.photoPath||c.photoAssetId){if(!c.photoData&&c.thumb)c.photoData=c.thumb;c.photoPath=null;c.photoAssetId=null}
+  let j=JSON.stringify(c);
+  if(j.length>900000&&c.photoData&&c.photoData!==c.thumb){c.photoData=c.thumb||null;j=JSON.stringify(c)}
+  return j;
+}
+const Fire={
+  sess:null,keep:true,status:"idle",last:0,err:"",busy:null,again:false,pushT:null,wired:false,
+  loadSess(){
+    let v=null,keep=true;
+    try{v=localStorage.getItem("masrouf_fb");if(!v){v=sessionStorage.getItem("masrouf_fb");keep=false}}catch(e){}
+    try{this.sess=v?JSON.parse(v):null}catch(e){this.sess=null}
+    this.keep=keep;return this.sess;
+  },
+  saveSess(){try{localStorage.removeItem("masrouf_fb");sessionStorage.removeItem("masrouf_fb");if(this.sess)(this.keep?localStorage:sessionStorage).setItem("masrouf_fb",JSON.stringify(this.sess))}catch(e){}},
+  setSess(j,keep,email){
+    this.sess={uid:j.localId,email:j.email||email,refresh:j.refreshToken,id:j.idToken,exp:Date.now()+Number(j.expiresIn||3600)*1000};
+    this.keep=keep!==false;this.saveSess();
+  },
+  active(){return !!(this.sess&&Store.prefix===FBPFX+this.sess.uid+"/")},
+  async call(url,method,body,auth,raw){
+    const headers={};
+    if(body!=null)headers["Content-Type"]=raw?"application/x-www-form-urlencoded":"application/json";
+    if(auth)headers.Authorization="Bearer "+await this.token();
+    let r;
+    try{r=await httpReq(url,method,headers,body==null?null:(raw?body:JSON.stringify(body)))}catch(e){throw {code:"NETWORK",message:fbMsg("NETWORK")}}
+    let j={};try{j=r.text?JSON.parse(r.text):{}}catch(e){}
+    if(r.status>=400){
+      const er=(Array.isArray(j)?(j[0]&&j[0].error):j.error)||{};
+      let c=String(er.message||"");if(!/^[A-Z][A-Z_]+/.test(c))c=er.status||c||("HTTP "+r.status);
+      throw {code:c,status:r.status,message:fbMsg(c)};
+    }
+    return j;
+  },
+  async token(){
+    const s=this.sess;if(!s)throw {code:"SESSION",message:fbMsg("SESSION")};
+    if(Date.now()<s.exp-60000)return s.id;
+    let j;
+    try{j=await this.call(`https://securetoken.googleapis.com/v1/token?key=${FB.apiKey}`,"POST","grant_type=refresh_token&refresh_token="+encodeURIComponent(s.refresh),false,true)}
+    catch(e){if(e.code==="NETWORK")throw e;throw {code:"SESSION",message:fbMsg("SESSION")}}
+    s.id=j.id_token;s.refresh=j.refresh_token||s.refresh;s.exp=Date.now()+Number(j.expires_in||3600)*1000;this.saveSess();
+    return s.id;
+  },
+  async signUp(email,pw,keep){this.setSess(await this.call(FB_AUTH+"signUp?key="+FB.apiKey,"POST",{email,password:pw,returnSecureToken:true}),keep,email)},
+  async signIn(email,pw,keep){this.setSess(await this.call(FB_AUTH+"signInWithPassword?key="+FB.apiKey,"POST",{email,password:pw,returnSecureToken:true}),keep,email)},
+  verify(pw){return this.call(FB_AUTH+"signInWithPassword?key="+FB.apiKey,"POST",{email:this.sess.email,password:pw,returnSecureToken:true})},
+  sendReset(email){return this.call(FB_AUTH+"sendOobCode?key="+FB.apiKey,"POST",{requestType:"PASSWORD_RESET",email})},
+  async changePassword(oldPw,newPw){
+    const v=await this.verify(oldPw);
+    const j=await this.call(FB_AUTH+"update?key="+FB.apiKey,"POST",{idToken:v.idToken,password:newPw,returnSecureToken:true});
+    this.setSess(j,this.keep,this.sess.email);
+  },
+  async deleteAccount(pw){
+    const v=await this.verify(pw);
+    const ids=[...(await this.listMeta()).keys()];
+    await this.commit(ids.map(id=>({delete:`${FB_ROOT}/users/${this.sess.uid}/docs/${encodeURIComponent(id)}`})));
+    await this.call(FB_AUTH+"delete?key="+FB.apiKey,"POST",{idToken:v.idToken});
+    this.clearTombs();
+  },
+  /* ---- Firestore ---- */
+  docName(id){return `${FB_ROOT}/users/${this.sess.uid}/docs/${encodeURIComponent(id)}`},
+  wr(id,json,u,del){return {update:{name:this.docName(id),fields:{data:{stringValue:json},updated:{integerValue:String(u)},deleted:{booleanValue:!!del}}},updateMask:{fieldPaths:["data","updated","deleted"]},_sz:json.length}},
+  async listMeta(){
+    const out=new Map();let tok="";
+    do{
+      const u=`${FB_DOCS}/users/${this.sess.uid}/docs?pageSize=300&mask.fieldPaths=updated&mask.fieldPaths=deleted${tok?"&pageToken="+encodeURIComponent(tok):""}`;
+      const j=await this.call(u,"GET",null,true);
+      (j.documents||[]).forEach(d=>{const f=d.fields||{};out.set(decodeURIComponent(d.name.split("/").pop()),{u:Number(f.updated&&f.updated.integerValue)||0,del:!!(f.deleted&&f.deleted.booleanValue)})});
+      tok=j.nextPageToken||"";
+    }while(tok);
+    return out;
+  },
+  async fetchDocs(ids){
+    const out=new Map();
+    for(let i=0;i<ids.length;i+=15){
+      const j=await this.call(FB_DOCS+":batchGet","POST",{documents:ids.slice(i,i+15).map(id=>this.docName(id))},true);
+      (Array.isArray(j)?j:[]).forEach(x=>{
+        if(!x.found)return;const f=x.found.fields||{};
+        try{const o=JSON.parse((f.data&&f.data.stringValue)||"null");if(o&&typeof o==="object")out.set(decodeURIComponent(x.found.name.split("/").pop()),{o,u:Number(f.updated&&f.updated.integerValue)||0})}catch(e){}
+      });
+    }
+    return out;
+  },
+  async commit(writes){
+    for(let i=0;i<writes.length;){
+      let n=0,sz=0;while(i+n<writes.length&&n<100&&sz<3e6){sz+=writes[i+n]._sz||0;n++}
+      await this.call(FB_DOCS+":commit","POST",{writes:writes.slice(i,i+n).map(w=>{const {_sz,...r}=w;return r})},true);
+      i+=n;
+    }
+  },
+  /* ---- deletions made while signed in, waiting to reach the server ---- */
+  tombs(){try{return JSON.parse(localStorage.getItem("masrouf_tomb_"+this.sess.uid)||"{}")}catch(e){return{}}},
+  setTombs(o){try{localStorage.setItem("masrouf_tomb_"+this.sess.uid,JSON.stringify(o))}catch(e){}},
+  addTomb(id){const t=this.tombs();t[id]=Date.now();this.setTombs(t)},
+  clearTombs(){try{localStorage.removeItem("masrouf_tomb_"+this.sess.uid)}catch(e){}},
+  /* ---- two-way sync: newest edit of each document wins ---- */
+  sync(){
+    if(!this.active())return Promise.resolve();
+    if(this.busy){this.again=true;return this.busy}
+    this.busy=this._sync().finally(()=>{this.busy=null;if(this.again){this.again=false;this.queue()}});
+    return this.busy;
+  },
+  queue(){
+    if(!this.active())return;
+    clearTimeout(this.pushT);this.status="pending";this.paint();
+    this.pushT=setTimeout(()=>this.sync(),1500);
+  },
+  async _sync(){
+    const uid=this.sess.uid,pfx=Store.prefix;
+    this.status="syncing";this.paint();
+    try{
+      const remote=await this.listMeta(),tomb=this.tombs();
+      const local=new Map(Store.docs().filter(d=>d.id[0]!=="_").map(d=>[d.id,d]));
+      const push=[],pull=[],dropLocal=[],tombPush=[],tombDone=[];
+      for(const [id,ts] of Object.entries(tomb)){
+        const r=remote.get(id);
+        if(r&&!r.del&&r.u>ts){delete tomb[id];tombDone.push(id);continue}   /* edited elsewhere after the delete: keep it */
+        if(r&&r.del&&r.u>=ts){tombDone.push(id);continue}
+        tombPush.push([id,ts]);
+      }
+      const skip=new Set([...tombPush.map(x=>x[0])]);
+      for(const [id,d] of local){
+        if(skip.has(id))continue;
+        const u=Number(d._u)||0,r=remote.get(id);
+        if(!r)push.push(id);
+        else if(r.del){if(r.u>=u)dropLocal.push(id);else push.push(id)}
+        else if(r.u>u)pull.push(id);
+        else if(r.u<u)push.push(id);
+      }
+      for(const [id,r] of remote)if(!local.has(id)&&!r.del&&!skip.has(id))pull.push(id);
+      const got=pull.length?await this.fetchDocs(pull):new Map();
+      const apply=[];
+      got.forEach((v,id)=>{
+        const cur=local.get(id),o={...v.o};
+        if(cur&&cur.photoPath&&!o.photoPath){o.photoPath=cur.photoPath;o.photoAssetId=cur.photoAssetId||null;o.photoData=cur.photoData||null}
+        o._u=v.u;apply.push([id,o]);
+      });
+      const now=Date.now(),writes=[];
+      push.forEach(id=>{
+        const d=local.get(id);let u=Number(d._u)||0;
+        if(!u){u=now;apply.push([id,{...d,_u:u}])}
+        writes.push(this.wr(id,syncJSON(d),u,false));
+      });
+      tombPush.forEach(([id,ts])=>writes.push(this.wr(id,"",ts,true)));
+      if(writes.length)await this.commit(writes);
+      if(!this.sess||this.sess.uid!==uid||Store.prefix!==pfx)return;
+      tombPush.forEach(([id])=>delete tomb[id]);tombDone.forEach(id=>delete tomb[id]);this.setTombs(tomb);
+      if(apply.length||dropLocal.length){
+        await Store.writeLocal(apply,dropLocal);
+        if(got.size||dropLocal.length)ingest(Store.docs());
+      }
+      this.status="ok";this.last=Date.now();this.err="";
+    }catch(e){
+      this.status=e&&e.code==="NETWORK"?"offline":"error";
+      this.err=(e&&e.message)||"Sync failed";
+    }
+    this.paint();
+  },
+  statusText(){
+    const ago=()=>{const s=Math.round((Date.now()-this.last)/1000);return s<10?"just now":s<60?s+" seconds ago":s<3600?Math.round(s/60)+" min ago":"a while ago"};
+    return {syncing:"Syncing…",pending:"Waiting to sync…",ok:"Synced "+ago(),offline:"Offline — your changes will sync when you're back online",error:"Couldn't sync: "+this.err,idle:"Signed in"}[this.status]||"";
+  },
+  paint(){const el=document.getElementById("fbStatus");if(el)el.textContent=this.statusText()},
+  start(){
+    if(!this.wired){
+      this.wired=true;
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)this.sync()});
+      window.addEventListener("online",()=>this.sync());
+      setInterval(()=>{if(!document.hidden)this.sync()},60000);
+    }
+    setTimeout(()=>this.sync(),200);
+  }
+};
 
 /* ===================== budget maths ===================== */
 const budgetFor=ym=>Number(S.settings.monthBudgets[ym]??S.settings.monthlyBudget)||0;
@@ -1016,7 +1364,7 @@ function renderSettings(){
   <section class="card"><h2>Your data</h2>
     <div class="kv"><span>Purchases logged</span><span>${S.purchases.length}</span></div>
     <div class="kv"><span>Tracking since</span><span>${shortDate(trackedSince())} ${trackedSince().slice(0,4)}</span></div>
-    <div class="kv"><span>Storage</span><span>${{cloud:"Your Claude account (private to you)",native:"This phone",local:"This browser only"}[Store.mode]}</span></div>
+    <div class="kv"><span>Storage</span><span>${Store.prefix.startsWith(FBPFX)?"Synced to your account (copy kept here)":{cloud:"Your Claude account (private to you)",native:"This phone",local:"This browser only"}[Store.mode]}</span></div>
     <button class="btn ghost" style="width:100%;margin-top:10px" data-action="copy-csv">Copy all purchases as CSV</button>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1" data-action="export-backup">Save a backup</button>
     <label class="btn ghost" style="flex:1;text-align:center">Restore backup<input type="file" accept="application/json,.json" data-restore hidden></label></div>
@@ -1335,8 +1683,8 @@ function askNumber(text,val){return new Promise(r=>{$("#dlgText").innerHTML=`${e
 
 /* ===================== events ===================== */
 document.addEventListener("keydown",e=>{
-  if(e.key!=="Enter"||!e.target.matches("#auName,#auPw,#auPw2"))return;
-  const v=Auth.ui.view;authAction(v==="create"?"auth-create":"auth-login",document.body);
+  if(e.key!=="Enter"||!e.target.matches("#auName,#auPw,#auPw2,#fbEmail,#fbPw,#fbPw2"))return;
+  const v=Auth.ui.view;authAction({create:"auth-create","fb-login":"auth-fb-login","fb-create":"auth-fb-create","fb-forgot":"auth-fb-send"}[v]||"auth-login",document.body);
 });
 document.addEventListener("click",async e=>{
   const nav=e.target.closest("[data-nav]");if(nav){S.view=nav.dataset.nav;render();window.scrollTo(0,0);return}

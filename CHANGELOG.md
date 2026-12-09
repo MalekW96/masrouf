@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0.0 — 2026-12-10
+- Synced accounts powered by Google Firebase: create an account with your email and a password, then sign in on any phone or browser to see the same budget, expenses and settings
+- Forgot your password? Tap "Forgot password?" on the sign-in screen and a reset link is emailed to you
+- Changes sync automatically (when you open the app, every minute, and shortly after each edit) and work offline — edits made without internet are sent when you're back online
+- "Sync now", sign out, change password and delete account (erases it online and on the device) in Settings → Account
+- Your existing no-account data, or a device-only account, can be moved into the new synced account when you create it ("Upgrade to synced account")
+- Receipt photos sync as thumbnails; full-size photos stay on the phone that took them
+- Device-only accounts and "Use without an account" still work and stay on the device
+
 ## 2.0.0.0 — 2026-12-10
 - Accounts: create an account with a password (Settings → Account), sign in, sign out, change password, delete account
 - Several accounts can share one device; each has its own budget, expenses, My money list and settings
