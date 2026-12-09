@@ -1,11 +1,11 @@
 {
-  "version": "1.3.0.0",
+  "version": "1.4.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "87099615cd632290c77d84b5249c2ed513403e3e971666bc1e79518d709fbdc9",
+  "sha256": "9f53f79ddecb100fb070a7d2116195de459c921e139dd298fb59f35e98a74005",
   "notes": [
-    "Every expense now needs a \"Paid with\" \u2014 pick Cash, Whish, a card\u2026 from your My money list",
-    "The amount is taken off that balance automatically (LBP and USD are converted at your rate)",
-    "Editing or deleting an expense puts the money back correctly"
+    "Add an optional description to any expense (also shown under it in the list)",
+    "New Budget range card: your lean, expected and heavy month, worked out from your own spending and updated as you log",
+    "\"Ask AI\" checks the range and gives tips; one tap sets your budget to it"
   ]
 }

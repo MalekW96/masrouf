@@ -124,6 +124,23 @@ nav.bottom .add{width:56px;height:56px;border-radius:50%;background:var(--accent
 .kv{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}
 .kv span:first-child{color:var(--muted)}
 .hint{font-size:12px;color:var(--muted);margin-top:4px}
+.item .t3{font-size:12px;color:var(--ink);opacity:.75;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.range .rgauge{position:relative;height:18px;border:2.5px solid var(--edge,#1d2420);background:var(--card);margin:16px 0 8px;border-radius:99px}
+.range .rband{position:absolute;top:0;bottom:0;background:var(--accent-soft);border-left:2px dashed var(--accent);border-right:2px dashed var(--accent)}
+.range .rmark{position:absolute;top:-7px;width:0;height:30px;border-left:3px solid var(--edge,#1d2420)}
+.range .rmark.bud{border-left-color:var(--bad)}
+.range .rmark.exp{border-left-color:var(--accent)}
+.range .rcols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px;text-align:center}
+.range .rcols .n{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.range .rcols .v{font-family:Fredoka,Nunito,sans-serif;font-size:21px;font-weight:600}
+.range .rlegend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.range .rlegend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.range .rlegend .e{background:var(--accent)}.range .rlegend .b{background:var(--bad)}
+.range .rrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:2px dashed var(--line);font-size:14px}
+.range .aibox{margin-top:12px;padding:12px;border-radius:14px;background:var(--accent-soft);border:2px solid var(--line)}
+.range .aibox ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.range .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
 .money .mrow{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-top:2px dashed var(--line);gap:10px}
 .money .mrow:first-of-type{border-top:0}
 .money .mname{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -211,9 +228,9 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="1.3.0.0";
+const APP_VERSION="1.4.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Every expense now needs a \"Paid with\" — pick Cash, Whish, a card… from your My money list","The amount is taken off that balance automatically (LBP and USD are converted at your rate)","Editing or deleting an expense puts the money back correctly"];
+const RELEASE_NOTES=["Add an optional description to any expense (also shown under it in the list)","New Budget range card: your lean, expected and heavy month, worked out from your own spending and updated as you log","\"Ask AI\" checks the range and gives tips; one tap sets your budget to it"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -221,7 +238,7 @@ const AI_MODEL="claude-sonnet-5-5";
 const CATS=["Groceries","Dining & cafés","Fuel & transport","Generator & electricity","Utilities & telecom","Rent & housing","Health & pharmacy","Household","Clothing & personal","Education","Kids","Entertainment","Gifts & family","Other"];
 const PAY=["Cash (USD)","Cash (LBP)","Card","Bank transfer","Wallet app (Whish/OMT)","Other"];
 const TYPES={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Item photo"},checkout:{icon:"📱",label:"Checkout screen"}};
-const DEFAULTS={kind:"settings",monthlyBudget:1000,rate:89500,warnPct:85,remindDays:1,monthBudgets:{},startDate:null,accounts:[]};
+const DEFAULTS={kind:"settings",monthlyBudget:1000,rate:89500,warnPct:85,remindDays:1,monthBudgets:{},startDate:null,accounts:[],aiRange:null};
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS_L=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
@@ -544,8 +561,149 @@ function renderHome(){
       ${x.tracked?`<div class="v">${usd0(x.kind==="past"?x.spent:x.projected)}</div><div class="t">${x.kind==="past"?"actual":x.kind==="current"?"projected":"estimated"} · budget ${usd0(x.budget)}</div>`
       :`<div class="v" style="color:var(--muted)">—</div><div class="t">not tracked</div>`}</div>`).join("")}</div>
   </section>
+  ${rangeHTML()}
   <section class="card"><h2>Week ${wIdx} · ${shortDate(wk.start)}–${shortDate(wk.end)} <span class="sub" style="text-transform:none;letter-spacing:0">${usd(weekTotal)}</span></h2>
     ${weekItems.length?`<div class="list">${weekItems.map(itemHTML).join("")}</div>`:`<div class="empty">Nothing logged this week yet. Tap <b>+</b> after every purchase.</div>`}
+  </section>`;
+}
+
+/* ===================== budget range (app + AI) ===================== */
+const addDaysISO=(ds,n)=>{const d=parse(ds);d.setDate(d.getDate()+n);return iso(d)};
+function mondayOf(ds){const d=parse(ds),dow=(d.getDay()+6)%7;d.setDate(d.getDate()-dow);return iso(d)}
+/* complete Mon–Sun weeks since tracking began (this week excluded), zero-spend weeks included */
+function weeklySeries(){
+  const t=todayISO(),start=trackedSince();
+  let first=mondayOf(start);if(first<start)first=addDaysISO(first,7);
+  const lastMon=mondayOf(t),weeks=[];
+  for(let d=first;d<lastMon;d=addDaysISO(d,7))weeks.push({start:d,total:0,cats:{}});
+  const idx=new Map(weeks.map(w=>[w.start,w]));
+  S.purchases.forEach(p=>{if(!p.date)return;const w=idx.get(mondayOf(p.date));if(!w)return;
+    const v=Number(p.amountUSD)||0;w.total+=v;const c=p.category||"Other";w.cats[c]=(w.cats[c]||0)+v});
+  return weeks.slice(-26);
+}
+function spreadOf(arr){
+  const a=[...arr].sort((x,y)=>x-y),n=a.length,h=Math.ceil(n/2);
+  const avg=x=>x.reduce((t,v)=>t+v,0)/x.length;
+  return {mean:avg(a),lean:avg(a.slice(0,h)),heavy:avg(a.slice(n-h))};
+}
+function budgetRange(){
+  const weeks=weeklySeries();
+  if(weeks.length<2)return {ok:false,n:weeks.length};
+  const ym=ymOf(todayISO()),Q=quarterOf(ym);
+  const f=daysInYM(ym)/7,fq=Q.months.reduce((t,m)=>t+daysInYM(m),0)/7;
+  const sp=spreadOf(weeks.map(w=>w.total));
+  const cats=[...new Set(weeks.flatMap(w=>Object.keys(w.cats)))].map(name=>{
+    const c=spreadOf(weeks.map(w=>w.cats[name]||0));
+    return {name,min:c.lean*f,exp:c.mean*f,max:c.heavy*f};
+  }).filter(c=>c.exp>0).sort((a,b)=>b.exp-a.exp).slice(0,5);
+  const startYM=ymOf(trackedSince());
+  const past=[];for(let i=1;i<=12;i++){const m=addMonths(ym,-i);if(m>=startYM&&inMonth(m).length)past.push(spentIn(m))}
+  return {ok:true,n:weeks.length,
+    conf:weeks.length<4?"rough":weeks.length<8?"fair":"solid",
+    month:{min:sp.lean*f,exp:sp.mean*f,max:sp.heavy*f},
+    quarter:{min:sp.lean*fq,exp:sp.mean*fq,max:sp.heavy*fq},
+    cats,past:past.length?{min:Math.min(...past),max:Math.max(...past),n:past.length}:null};
+}
+const aiAvailable=()=>!!(caps.sample||S.apiKey);
+async function claudeText(prompt,signal){
+  const body=JSON.stringify({model:AI_MODEL,max_tokens:900,messages:[{role:"user",content:prompt}]});
+  const headers={"content-type":"application/json","x-api-key":S.apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"};
+  const r=await httpReq("https://api.anthropic.com/v1/messages","POST",headers,body,signal);
+  if(r.status!==200){let msg="HTTP "+r.status;try{msg=JSON.parse(r.text).error.message||msg}catch(e){}const err=new Error(msg);err.status=r.status;throw err}
+  return (JSON.parse(r.text).content||[]).filter(c=>c.type==="text").map(c=>c.text).join("");
+}
+async function askAIJson(prompt){
+  let out;
+  if(caps.sample){
+    const opts={modelTier:"default"};
+    if(typeof caps.sample.json==="function")out=await caps.sample.json(prompt,opts);
+    else{const r=await caps.sample(prompt,opts);out=r.text}
+  }else if(S.apiKey)out=await claudeText(prompt);
+  else{const e=new Error("nokey");e.code="nokey";throw e}
+  if(typeof out==="string"){const m=out.match(/\{[\s\S]*\}/);out=m?JSON.parse(m[0]):null}
+  return out;
+}
+function rangePrompt(r){
+  const weeks=weeklySeries().slice(-16).map(w=>Math.round(w.total));
+  const cats=r.cats.map(c=>`${c.name}: lean ${Math.round(c.min)}, typical ${Math.round(c.exp)}, heavy ${Math.round(c.max)}`).join("; ");
+  return `You help a household in Lebanon plan a realistic monthly budget in USD from their own spending history. Today is ${todayISO()}.
+
+Data (all USD):
+- Weekly totals of complete weeks, oldest to newest: ${JSON.stringify(weeks)}
+- Their current monthly budget: ${budgetFor(ymOf(todayISO()))}
+- The app's own estimate for a month: lean ${Math.round(r.month.min)}, typical ${Math.round(r.month.exp)}, heavy ${Math.round(r.month.max)}
+- Top categories as monthly lean/typical/heavy: ${cats||"none yet"}
+${r.past?`- Completed past months so far ranged from ${Math.round(r.past.min)} to ${Math.round(r.past.max)} (${r.past.n} month${r.past.n>1?"s":""})`:"- No completed month yet"}
+
+Return ONLY a JSON object, no prose, with exactly these keys:
+{"min": number, "expected": number, "max": number, "confidence": "low"|"medium"|"high", "summary": string, "tips": [string]}
+
+Rules:
+- min = a lean but realistic MONTH, max = a heavy but plausible month (lumpy bills like generator, school, medical can land in one month), expected = a normal month. min <= expected <= max.
+- Base everything on the data. Do not invent spending. If data is thin, widen the range and say so in the summary.
+- summary: at most 220 characters, plain text, no markdown.
+- tips: at most 3 short, practical strings tied to the categories above. Empty array if nothing useful.`;
+}
+async function refreshAIRange(silent){
+  if(S.rangeBusy)return;
+  const r=budgetRange();
+  if(!r.ok){if(!silent)toast("Keep logging — I need 2 full weeks first",true);return}
+  if(!aiAvailable()){if(!silent)toast("Add your Claude API key in Settings to use AI here",true);return}
+  S.rangeBusy=true;render();
+  try{
+    const o=await askAIJson(rangePrompt(r));
+    const nums=[o&&o.min,o&&o.expected,o&&o.max].map(Number);
+    if(nums.some(n=>!isFinite(n)||n<=0)||Math.max(...nums)>20*Math.max(r.month.max,1,budgetFor(ymOf(todayISO()))))throw new Error("bad");
+    nums.sort((a,b)=>a-b);
+    const aiRange={at:new Date().toISOString(),min:Math.round(nums[0]),expected:Math.round(nums[1]),max:Math.round(nums[2]),
+      confidence:["low","medium","high"].includes(o.confidence)?o.confidence:"medium",
+      summary:typeof o.summary==="string"?o.summary.slice(0,260):"",
+      tips:Array.isArray(o.tips)?o.tips.filter(x=>typeof x==="string").slice(0,3).map(x=>x.slice(0,180)):[],
+      basedOn:S.purchases.length,weeks:r.n};
+    S.rangeBusy=false;await saveSettings({aiRange});if(!silent)toast("AI checked your range");
+  }catch(e){
+    S.rangeBusy=false;render();
+    if(!silent)toast(e&&e.code==="nokey"?"Add your Claude API key in Settings to use AI here":e&&e.status===401?"Your Claude API key was rejected":"AI couldn't check this right now — try again shortly",true);
+  }
+}
+function maybeAutoAI(){
+  const a=S.settings.aiRange;
+  if(a&&aiAvailable()&&S.purchases.length-(a.basedOn||0)>=8)refreshAIRange(true);
+}
+function rangeVerdict(cur,r){
+  if(!cur)return "You haven't set a budget yet — the expected figure is a good starting point.";
+  if(cur<r.month.min)return `Your budget is below even your leanest weeks — it will probably feel too tight.`;
+  if(cur<r.month.exp)return `Your budget is between your lean and normal month — possible, but only if you spend carefully.`;
+  if(cur<=r.month.max)return `Your budget covers a normal month and leaves some room, but a heavy month would go over.`;
+  return `Your budget is above even a heavy month — you could lower it if you want to stretch it.`;
+}
+function rangeHTML(){
+  const ym=ymOf(todayISO()),cur=budgetFor(ym),r=budgetRange(),ai=S.settings.aiRange;
+  if(!r.ok)return `<section class="card range"><h2>📊 Budget range</h2><div class="empty">Keep logging expenses. After 2 full weeks (Mon–Sun) I'll work out your lean, expected and heavy month, and AI can check it. Full weeks so far: ${r.n}.</div></section>`;
+  const scale=Math.max(r.month.max,cur,ai?ai.max:0)*1.12||1,pc=x=>Math.max(0,Math.min(100,x/scale*100)).toFixed(1);
+  const stale=ai?S.purchases.length-(ai.basedOn||0):0;
+  const aiBox=S.rangeBusy?`<div class="aibox">🤖 AI is looking at your spending…</div>`
+    :ai?`<div class="aibox"><div class="row between"><b>🤖 AI's view</b><span class="sub">${usd0(ai.min)} – ${usd0(ai.max)} · expected ${usd0(ai.expected)}</span></div>
+        ${ai.summary?`<div style="font-size:14px;margin-top:6px">${esc(ai.summary)}</div>`:""}
+        ${ai.tips.length?`<ul>${ai.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+        <div class="sub" style="margin-top:8px">Checked ${shortDate(ai.at.slice(0,10))} · ${stale>0?`${stale} new expense${stale>1?"s":""} since`:"up to date"} · <button class="link" data-action="range-ai">Refresh</button></div>
+        <div class="btnrow"><button class="btn small ghost" data-action="range-apply" data-src="ai" data-v="expected">Use AI expected (${usd0(ai.expected)})</button><button class="btn small ghost" data-action="range-apply" data-src="ai" data-v="max">Use AI max (${usd0(ai.max)})</button></div></div>`
+    :`<div class="aibox"><div style="font-size:14px">Want a second opinion? AI looks at your weekly totals and categories (no photos or store names) and checks whether this range is realistic.</div>
+        <div class="btnrow"><button class="btn small" data-action="range-ai">Ask AI to check this</button></div>
+        ${aiAvailable()?"":`<div class="hint">Needs your Claude API key — add it in Settings.</div>`}</div>`;
+  return `<section class="card range"><h2>📊 Budget range <span class="chip na">${r.n} week${r.n>1?"s":""} · ${r.conf}</span></h2>
+    <div class="rcols"><div><div class="n">Min · lean</div><div class="v">${usd0(r.month.min)}</div></div>
+      <div><div class="n">Expected</div><div class="v">${usd0(r.month.exp)}</div></div>
+      <div><div class="n">Max · heavy</div><div class="v">${usd0(r.month.max)}</div></div></div>
+    <div class="rgauge"><i class="rband" style="left:${pc(r.month.min)}%;width:${(pc(r.month.max)-pc(r.month.min)).toFixed(1)}%"></i>
+      <b class="rmark exp" style="left:${pc(r.month.exp)}%"></b>${cur?`<b class="rmark bud" style="left:${pc(cur)}%"></b>`:""}</div>
+    <div class="rlegend"><span><b class="e"></b>Expected</span>${cur?`<span><b class="b"></b>Your budget ${usd0(cur)}</span>`:""}</div>
+    <div style="font-size:14px;margin-top:10px">${esc(rangeVerdict(cur,r))}</div>
+    <div class="sub" style="margin-top:6px">Quarter: ${usd0(r.quarter.min)} – ${usd0(r.quarter.max)} (expected ${usd0(r.quarter.exp)})${r.past?` · finished months so far: ${usd0(r.past.min)}${r.past.n>1?" – "+usd0(r.past.max):""}`:""}</div>
+    <div class="btnrow"><button class="btn small ghost" data-action="range-apply" data-src="app" data-v="exp">Use expected (${usd0(r.month.exp)})</button><button class="btn small ghost" data-action="range-apply" data-src="app" data-v="max">Use max (${usd0(r.month.max)})</button></div>
+    ${r.cats.length?`<div style="margin-top:12px"><div class="sub" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:11px">Where it goes · typical month, up to heavy</div>${r.cats.map(c=>`<div class="rrow"><span>${esc(c.name)}</span><span><b>${usd0(c.exp)}</b> <span class="sub">up to ${usd0(c.max)}</span></span></div>`).join("")}</div>`:""}
+    ${aiBox}
+    <div class="hint">Based on your complete weeks only. It updates by itself as you log — more weeks make it more accurate.</div>
   </section>`;
 }
 
@@ -554,7 +712,7 @@ function itemHTML(p){
   const img=p.thumb?`<img class="thumb" src="${esc(p.thumb)}" alt="">`:`<div class="thumb">${(TYPES[p.type]||{}).icon||"🧾"}</div>`;
   return `<button class="item" data-action="open-edit" data-id="${esc(p.id)}">${img}
     <div class="mid"><div class="t1">${miss.length?'<span class="dot" title="Incomplete"></span>':""}${esc(p.merchant||"Untitled purchase")}</div>
-    <div class="t2">${esc(p.category||"No category")} · ${p.date?shortDate(p.date):"no date"}${p.location?" · "+esc(p.location):""}</div></div>
+    <div class="t2">${esc(p.category||"No category")} · ${p.date?shortDate(p.date):"no date"}${p.location?" · "+esc(p.location):""}</div>${(p.description||p.notes)?`<div class="t3">${esc(p.description||p.notes)}</div>`:""}</div>
     <div class="amt">${p.amount?esc(fmtOrig(p)):"—"}${p.currency==="LBP"&&p.amount?`<small>${usd(p.amountUSD)}</small>`:""}</div></button>`;
 }
 
@@ -727,7 +885,7 @@ function openAdd(){
     </div><p class="hint" style="margin-top:14px">On your phone, each option lets you take a photo or pick one from your gallery.</p>`);
 }
 
-function blankDraft(type){return {id:null,type,merchant:"",location:"",date:todayISO(),amount:"",currency:"USD",category:"",items:"",payment:"",notes:"",thumb:null,photoAssetId:null,photoPath:null,photoData:null,_previewURL:null,pid:"p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)}}
+function blankDraft(type){return {id:null,type,merchant:"",location:"",date:todayISO(),amount:"",currency:"USD",category:"",items:"",payment:"",description:"",notes:"",thumb:null,photoAssetId:null,photoPath:null,photoData:null,_previewURL:null,pid:"p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)}}
 
 async function onPhoto(file,type,existing){
   if(!file)return;
@@ -799,8 +957,8 @@ function renderForm(){
     ${f("amount","Amount",`<div class="amtrow"><input type="number" inputmode="decimal" step="any" id="fAmount" value="${esc(d.amount)}" placeholder="0"><select id="fCurrency"><option ${d.currency==="USD"?"selected":""}>USD</option><option ${d.currency==="LBP"?"selected":""}>LBP</option></select></div>
       ${d.currency==="LBP"&&Number(d.amount)>0?`<div class="hint">≈ ${usd(Number(d.amount)/(Number(d.rateUsed)||Number(S.settings.rate)))} at ${Number(d.rateUsed||S.settings.rate).toLocaleString()} LBP/USD</div>`:""}`)}
     ${f("payment","Paid with",payWithHTML(d))}
+    ${f("description","Description (optional)",`<textarea id="fDescription" rows="2" placeholder="Anything worth remembering — e.g. birthday dinner for mom, monthly generator top-up">${esc(d.description)}</textarea>`)}
     ${f("items","Items (optional)",`<textarea id="fItems" placeholder="One per line">${esc(d.items)}</textarea>`)}
-    ${f("notes","Notes (optional)",`<input id="fNotes" value="${esc(d.notes)}">`)}
     ${miss.length?`<div class="missing">Still missing: ${miss.map(esc).join(", ")}. You can save now and finish later — you'll be reminded before the week closes.</div>`:""}
     <div class="actions">${d.id?`<button class="btn danger" data-action="delete">Delete</button>`:`<button class="btn ghost" data-action="close">Cancel</button>`}
     <button class="btn" data-action="save" id="saveBtn">${miss.length?"Save for now":"Save"}</button></div>`);
@@ -810,7 +968,7 @@ function openSheetKeep(html){const y=$("#sheet").scrollTop;openSheet(html);$("#s
 function readForm(){
   if(!draft)return;
   const g=id=>{const el=$("#"+id);return el?el.value:undefined};
-  const map={merchant:"fMerchant",location:"fLocation",date:"fDate",category:"fCategory",amount:"fAmount",currency:"fCurrency",accountId:"fPayment",items:"fItems",notes:"fNotes"};
+  const map={merchant:"fMerchant",location:"fLocation",date:"fDate",category:"fCategory",amount:"fAmount",currency:"fCurrency",accountId:"fPayment",items:"fItems",description:"fDescription"};
   for(const [k,id] of Object.entries(map)){const v=g(id);if(v!==undefined)draft[k]=v.trim?v.trim():v}
 }
 
@@ -888,7 +1046,7 @@ async function saveDraft(){
   const payName=acctSel?acctSel.name:(d.accountId==="other"?"Other":(d.payment||""));
   const rec={kind:"purchase",type:d.type||"receipt",merchant:d.merchant||"",location:d.location||"",date:d.date||"",amount,currency:d.currency||"USD",
     amountUSD:d.currency==="LBP"?Math.round(amount/rate*100)/100:amount,rateUsed:d.currency==="LBP"?rate:null,
-    category:d.category||"",items:d.items||"",accountId:d.accountId||"",payment:payName,notes:d.notes||"",
+    category:d.category||"",items:d.items||"",accountId:d.accountId||"",payment:payName,description:d.description||"",notes:"",
     thumb:d.thumb||null,photoAssetId:d.photoAssetId||null,photoPath:d.photoPath||null,photoData:(d.photoAssetId||d.photoPath)?null:(d.photoData||null),
     createdAt:d.createdAt||Date.now(),updatedAt:Date.now()};
   rec.complete=missingOf(rec).length===0;
@@ -904,6 +1062,7 @@ async function saveDraft(){
     if(after.status!==before&&(after.status==="over"||after.status==="pace"||after.status==="watch"))
       toast(after.status==="over"?`This puts you over your ${ymLabel(after.ym)} budget`:after.status==="pace"?`Heads up: you're on pace to exceed ${MONTHS_L[Number(after.ym.slice(5))-1]}'s budget`:`You've reached ${S.settings.warnPct}% of this month's budget`,true);
     else toast(ded.warn||(rec.complete?"Saved ✓":"Saved — finish the missing details before the week closes"),!!ded.warn);
+    setTimeout(maybeAutoAI,2000);
   }catch(e){
     if(btn){btn.disabled=false;btn.textContent="Save"}
     toast(e&&e.code==="quota_exceeded"?"Storage is full — delete some old entries.":"Couldn't save. Check your connection and try again.",true);
@@ -945,7 +1104,7 @@ document.addEventListener("click",async e=>{
   else if(act==="zoom"){$("#lbImg").src=a.src;$("#lightbox").classList.add("on")}
   else if(act==="open-edit"){
     const p=S.purchases.find(x=>x.id===a.dataset.id);if(!p)return;
-    draft={...p,pid:p.id,amount:p.amount?String(p.amount):"",_previewURL:null,_ai:null};touched=new Set(Object.keys(p));pendingUpload=null;renderForm();
+    draft={...p,pid:p.id,amount:p.amount?String(p.amount):"",description:p.description||p.notes||"",_previewURL:null,_ai:null};touched=new Set(Object.keys(p));pendingUpload=null;renderForm();
   }
   else if(act==="delete"){
     if(!draft||!draft.id)return;
@@ -996,6 +1155,16 @@ document.addEventListener("click",async e=>{
   else if(act==="notify-off"){
     await saveSettings({notify:false});lastRemSig="";Native.call("scheduleReminders",{items:[]}).catch(()=>{});toast("Reminders off");
   }
+  else if(act==="range-ai")refreshAIRange(false);
+  else if(act==="range-apply"){
+    const r=budgetRange(),ai=S.settings.aiRange;if(!r.ok)return;
+    const raw=a.dataset.src==="ai"?(ai&&ai[a.dataset.v]):r.month[a.dataset.v];
+    const v=Math.max(10,Math.round((Number(raw)||0)/10)*10);
+    if(await ask(`Set your monthly budget to ${usd0(v)}? This replaces your default and this month's custom budget.`,"Set budget")){
+      const ym=ymOf(todayISO()),mb={...S.settings.monthBudgets};delete mb[ym];
+      await saveSettings({monthlyBudget:v,monthBudgets:mb});toast("Budget set to "+usd0(v));
+    }
+  }
   else if(act==="edit-accounts"){acctReturn=false;openAccounts()}
   else if(act==="form-add-money"){readForm();acctReturn=true;openAccounts()}
   else if(act==="acct-cancel"){if(acctReturn&&draft){acctReturn=false;renderForm()}else{acctReturn=false;closeSheet()}}
@@ -1009,7 +1178,7 @@ document.addEventListener("click",async e=>{
   }
   else if(act==="export-backup")exportBackup();
   else if(act==="copy-csv"){
-    const cols=["date","merchant","location","category","amount","currency","amountUSD","payment","items","notes","complete"];
+    const cols=["date","merchant","location","category","amount","currency","amountUSD","payment","description","items","complete"];
     const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
     const csv=[cols.join(",")].concat(S.purchases.map(p=>cols.map(c=>q(p[c])).join(","))).join("\n");
     try{await navigator.clipboard.writeText(csv);toast("CSV copied — paste into Excel or Sheets")}catch(err){toast("Copy was blocked by the browser",true)}

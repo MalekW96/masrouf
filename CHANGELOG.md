@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0.0 — 2026-12-09
+- New optional Description on every expense (shown under it in lists, included in the CSV)
+- New Budget range card on the Overview: your lean (min), expected and heavy (max) month and quarter, worked out from your own complete weeks and updated as you log
+- "Ask AI to check this": AI reviews weekly totals and categories (no photos or store names), gives its own min/expected/max and short tips; refreshes by itself after 8 new expenses
+- "Use expected" / "Use max" buttons set your monthly budget in one tap
+
 ## 1.3.0.0 — 2026-12-08
 - Every expense now needs a "Paid with": pick Cash, Whish, a card... from your My money list (or "Other" to skip)
 - The amount is taken off that balance automatically; LBP/USD converted at your rate
