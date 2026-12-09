@@ -1,10 +1,11 @@
 {
-  "version": "1.5.1.0",
+  "version": "2.0.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "8b38bf942a6016dbb241b53715c914a6b19210f13234215f2510d0965b22ad5c",
+  "sha256": "0eab1c8cef12f97a79cc5614c107518e1c6bfd8ad735ad3e1824bae0fab05a81",
   "notes": [
-    "iPhone: the web version now has a proper Masrouf Home Screen icon and opens full-screen",
-    "No change to how the app works"
+    "New: create an account with a password (Settings \u2192 Account) and sign in or out",
+    "Each account on a phone has its own separate budget and expenses",
+    "Your existing data can be moved into your new account in one tap"
   ]
 }

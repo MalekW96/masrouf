@@ -132,6 +132,14 @@ button.choice{width:100%;text-align:left;font:inherit;color:inherit}
 .kv{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}
 .kv span:first-child{color:var(--muted)}
 .hint{font-size:12px;color:var(--muted);margin-top:4px}
+#nav[hidden]{display:none!important}
+.authwrap{max-width:420px;margin:0 auto;padding:18px 0 40px}
+.authlogo{max-width:260px;margin:0 auto}
+.authlogo svg{width:100%;height:auto;display:block}
+.authlinks{display:flex;justify-content:space-between;gap:12px;margin-top:14px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:10px 0}
+.check input{width:auto;margin-top:3px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .item .t3{font-size:12px;color:var(--ink);opacity:.75;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .range .rgauge{position:relative;height:18px;border:2.5px solid var(--edge,#1d2420);background:var(--card);margin:16px 0 8px;border-radius:99px}
 .range .rband{position:absolute;top:0;bottom:0;background:var(--accent-soft);border-left:2px dashed var(--accent);border-right:2px dashed var(--accent)}
@@ -236,9 +244,9 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="1.5.1.0";
+const APP_VERSION="2.0.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["iPhone: the web version now has a proper Masrouf Home Screen icon and opens full-screen","No change to how the app works"];
+const RELEASE_NOTES=["New: create an account with a password (Settings → Account) and sign in or out","Each account on a phone has its own separate budget and expenses","Your existing data can be moved into your new account in one tap"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -305,11 +313,15 @@ const blobToB64=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=(
 
 /* ===================== storage: account db (in Claude) · phone (native) · browser ===================== */
 const LS_KEY="masrouf_v1";
+const REG_ID="_users",UPFX="u_";
 const Store={
-  mode:"local",mem:{},saving:Promise.resolve(),
+  mode:"local",mem:{},raw:[],prefix:"",saving:Promise.resolve(),
   get cloud(){return this.mode==="cloud"},
   label(){return {cloud:"Saved to your account",native:"Saved on this phone",local:"Saved in this browser"}[this.mode]},
-  docs(){return Object.keys(this.mem).map(k=>({id:k,...this.mem[k]}))},
+  rawDocs(){return this.cloud?this.raw:Object.keys(this.mem).map(k=>({id:k,...this.mem[k]}))},
+  isDefaultId(k){return !k.startsWith(UPFX)&&k!==REG_ID},
+  docs(){const p=this.prefix;
+    return this.rawDocs().filter(d=>p?d.id.startsWith(p):this.isDefaultId(d.id)).map(d=>p?{...d,id:d.id.slice(p.length)}:d)},
   async load(){
     if(this.mode==="native"){const t=await Native.call("loadData");this.mem=t?JSON.parse(t):{}}
     else{try{this.mem=JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catch(e){this.mem={}}}
@@ -321,23 +333,45 @@ const Store={
     return Promise.resolve();
   },
   subscribe(cb){
+    const go=()=>{if(Auth.state==="boot")Auth.gate();if(Auth.state==="locked")render();else cb(this.docs())};
     if(this.cloud){
       let timer=setTimeout(()=>toast("Still connecting to your saved data…"),10000);
-      caps.col.onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);cb(snap.docs.map(d=>({id:d.id,...d.data()})))},
+      caps.col.onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);this.raw=snap.docs.map(d=>({id:d.id,...d.data()}));go()},
         err=>{clearTimeout(timer);toast("Lost connection to saved data",true)});
-    }else this.load().then(()=>cb(this.docs())).catch(()=>{toast("Couldn't read saved data",true);cb([])});
+    }else this.load().then(go).catch(()=>{toast("Couldn't read saved data",true);this.mem={};go()});
   },
+  async cset(key,obj){try{await caps.col.doc(key).set(obj)}catch(e){if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,800+Math.random()*700));await caps.col.doc(key).set(obj)}else throw e}},
   async put(id,obj){
-    if(this.cloud){try{await caps.col.doc(id).set(obj)}catch(e){if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,800+Math.random()*700));await caps.col.doc(id).set(obj)}else throw e}}
-    else{this.mem[id]=obj;await this.persist();ingest(this.docs())}
+    const key=this.prefix+id;
+    if(this.cloud)await this.cset(key,obj);
+    else{this.mem[key]=obj;await this.persist();ingest(this.docs())}
   },
   async putMany(entries){
     if(this.cloud){for(const [id,obj] of entries)await this.put(id,obj)}
-    else{entries.forEach(([id,obj])=>this.mem[id]=obj);await this.persist();ingest(this.docs())}
+    else{entries.forEach(([id,obj])=>this.mem[this.prefix+id]=obj);await this.persist();ingest(this.docs())}
   },
   async del(id){
-    if(this.cloud)await caps.col.doc(id).delete();
-    else{delete this.mem[id];await this.persist();ingest(this.docs())}
+    const key=this.prefix+id;
+    if(this.cloud)await caps.col.doc(key).delete();
+    else{delete this.mem[key];await this.persist();ingest(this.docs())}
+  },
+  /* un-prefixed documents, used for the list of accounts */
+  async putRaw(id,obj){
+    if(this.cloud){this.raw=this.raw.filter(d=>d.id!==id).concat([{id,...obj}]);await this.cset(id,obj)}
+    else{this.mem[id]=obj;await this.persist()}
+  },
+  async moveDefaultTo(prefix){
+    const ids=this.rawDocs().filter(d=>this.isDefaultId(d.id)).map(d=>d.id);
+    if(this.cloud){
+      for(const id of ids){const d=this.raw.find(x=>x.id===id);const {id:_i,...obj}=d;await this.cset(prefix+id,obj);this.raw.push({id:prefix+id,...obj})}
+      for(const id of ids){await caps.col.doc(id).delete();this.raw=this.raw.filter(x=>x.id!==id)}
+    }else{ids.forEach(id=>{this.mem[prefix+id]=this.mem[id];delete this.mem[id]});await this.persist()}
+    return ids.length;
+  },
+  async deletePrefix(prefix){
+    const ids=this.rawDocs().filter(d=>d.id.startsWith(prefix)).map(d=>d.id);
+    if(this.cloud){for(const id of ids){await caps.col.doc(id).delete();this.raw=this.raw.filter(x=>x.id!==id)}}
+    else{ids.forEach(id=>delete this.mem[id]);await this.persist()}
   }
 };
 function ingest(docs){
@@ -355,6 +389,198 @@ async function saveSettings(patch){
   if(!next.startDate)next.startDate=todayISO();
   S.settings=next;render();
   try{await Store.put("settings",next)}catch(e){toast("Couldn't save settings",true)}
+}
+
+
+/* ===================== accounts: create, sign in, sign out (v2.0) ===================== */
+const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
+let SHA=null;
+function shaInit(){
+  const pr=[];for(let n=2;pr.length<64;n++)if(pr.every(p=>n%p))pr.push(n);
+  const fr=x=>Math.floor((x-Math.floor(x))*4294967296)>>>0;
+  SHA={K:new Uint32Array(pr.map(p=>fr(Math.cbrt(p)))),H:new Uint32Array(pr.slice(0,8).map(p=>fr(Math.sqrt(p))))};
+}
+function sha256(m){
+  if(!SHA)shaInit();
+  const l=m.length,buf=new Uint8Array(((l+9+63)>>6)*64);buf.set(m);buf[l]=128;
+  const dv=new DataView(buf.buffer);dv.setUint32(buf.length-4,(l*8)>>>0);dv.setUint32(buf.length-8,Math.floor(l*8/4294967296));
+  const h=Uint32Array.from(SHA.H),w=new Uint32Array(64),K=SHA.K;
+  for(let o=0;o<buf.length;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(rotr(a,7)^rotr(a,18)^(a>>>3))+w[i-7]+(rotr(b,17)^rotr(b,19)^(b>>>10)))|0}
+    let [a,b,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){
+      const t1=(hh+(rotr(e,6)^rotr(e,11)^rotr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+      const t2=((rotr(a,2)^rotr(a,13)^rotr(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    h[0]+=a;h[1]+=b;h[2]+=c;h[3]+=d;h[4]+=e;h[5]+=f;h[6]+=g;h[7]+=hh;
+  }
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((v,i)=>ov.setUint32(i*4,v>>>0));
+  return out;
+}
+const u8cat=(...a)=>{const o=new Uint8Array(a.reduce((t,x)=>t+x.length,0));let p=0;a.forEach(x=>{o.set(x,p);p+=x.length});return o};
+const toHex=u=>Array.from(u,b=>b.toString(16).padStart(2,"0")).join("");
+const fromHex=h=>Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16));
+async function pwHash(pw,saltHex,iter){
+  await new Promise(r=>setTimeout(r,30));
+  const salt=fromHex(saltHex),p=new TextEncoder().encode(String(pw).normalize("NFKC"));
+  let h=sha256(u8cat(salt,p));
+  for(let i=0;i<iter;i++)h=sha256(u8cat(h,salt,p));
+  return toHex(h);
+}
+const sameStr=(a,b)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
+const PW_ITER=40000;
+const Auth={
+  state:"boot",   /* boot → open (no account in use) | in (signed in) | locked (showing sign-in) */
+  user:null,ui:{},fails:0,lockUntil:0,back:null,
+  users(){const r=Store.rawDocs().find(d=>d.id===REG_ID);return(r&&Array.isArray(r.list))?r.list:[]},
+  hasDefaultData(){return Store.rawDocs().some(d=>Store.isDefaultId(d.id)&&(d.kind==="purchase"||d.kind==="settings"))},
+  sessionId(){let v=null;try{v=sessionStorage.getItem("masrouf_session")||localStorage.getItem("masrouf_session")}catch(e){}return v},
+  setSession(id,keep){try{sessionStorage.removeItem("masrouf_session");localStorage.removeItem("masrouf_session");if(id)(keep?localStorage:sessionStorage).setItem("masrouf_session",id)}catch(e){}},
+  gate(){
+    const us=this.users();
+    if(!us.length){this.state="open";Store.prefix="";this.user=null;return}
+    const me=us.find(u=>u.id===this.sessionId());
+    if(me){this.enterQuiet(me);return}
+    this.toSignIn(null);
+  },
+  toSignIn(back){this.state="locked";this.back=back;const us=this.users();this.ui=us.length===1?{view:"login",pick:us[0].id}:{view:us.length?"pick":"create"}},
+  enterQuiet(u){this.state="in";this.user={id:u.id,name:u.name};Store.prefix=UPFX+u.id+"/";this.ui={}},
+  enter(u,keep){this.enterQuiet(u);this.setSession(u.id,keep);S.view="home";S.monthCursor=ymOf(todayISO());ingest(Store.docs())},
+  leave(){
+    this.setSession(null);this.user=null;Store.prefix="";S.ready=false;S.purchases=[];S.reviews={};S.settings={...DEFAULTS};
+    closeSheet();this.toSignIn(null);render();window.scrollTo(0,0);
+  },
+  guest(){this.state="open";this.user=null;Store.prefix="";this.ui={};this.back=null;S.view="home";ingest(Store.docs())}
+};
+function authHTML(){
+  const u=Auth.ui,us=Auth.users();
+  const msg=u.msg?`<div class="alert warn" style="margin:12px 0 0"><span class="ic">⚠️</span><div>${esc(u.msg)}</div></div>`:"";
+  const cancel=Auth.back?`<button class="link" data-action="auth-cancel">Cancel</button>`:"";
+  let body="";
+  if(u.view==="create"){
+    body=`<h2>Create your account</h2>
+      <div class="field"><label>Name</label><input id="auName" autocomplete="username" maxlength="30" value="${esc(u.name||"")}" placeholder="e.g. Malek"></div>
+      <div class="field"><label>Password</label><input id="auPw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+      <div class="field"><label>Repeat password</label><input id="auPw2" type="password" autocomplete="new-password"></div>
+      ${Auth.hasDefaultData()?`<label class="check"><input type="checkbox" id="auMove" ${u.move===false?"":"checked"}> Bring my existing budget and expenses into this account</label>`:""}
+      <label class="check"><input type="checkbox" id="auKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
+      ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-create">Create account</button>
+      <div class="authlinks">${us.length?`<button class="link" data-action="auth-back">← Choose an account</button>`:cancel}</div>`;
+  }else if(u.view==="login"){
+    const usr=us.find(x=>x.id===u.pick)||{name:"?"};
+    body=`<h2>Welcome back, ${esc(usr.name)}</h2>
+      <div class="field"><label>Password</label><input id="auPw" type="password" autocomplete="current-password" autofocus></div>
+      <label class="check"><input type="checkbox" id="auKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
+      ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-login">Sign in</button>
+      <div class="authlinks"><button class="link" data-action="auth-forgot">Forgot password?</button><button class="link" data-action="auth-back">${us.length>1?"← Other accounts":"Other options"}</button></div>`;
+  }else if(u.view==="forgot"){
+    const usr=us.find(x=>x.id===u.pick)||{name:"?"};
+    body=`<h2>Forgot your password?</h2>
+      <p style="font-size:14px;margin:0 0 10px">Passwords can't be recovered — they're only stored on this device, in scrambled form. If you have a backup file (Settings → Backup), you can start fresh and restore it.</p>
+      <p style="font-size:14px;margin:0 0 14px">You can erase <b>${esc(usr.name)}</b> and everything in it, then create the account again.</p>
+      <button class="btn danger" style="width:100%" data-action="auth-reset">Erase ${esc(usr.name)} and start over</button>
+      <div class="authlinks"><button class="link" data-action="auth-back-login">← Try again</button></div>`;
+  }else{
+    body=`<h2>Who's spending?</h2>
+      <div class="choices">${us.map(x=>`<button type="button" class="choice" data-action="auth-pick" data-id="${esc(x.id)}"><span class="ci">👤</span><div><b>${esc(x.name)}</b><span>Tap to sign in</span></div></button>`).join("")}
+      <button type="button" class="choice" data-action="auth-create-view"><span class="ci">➕</span><div><b>Create a new account</b><span>Its own budget and expenses</span></div></button></div>
+      <div class="authlinks"><button class="link" data-action="auth-guest">Use without an account</button>${cancel}</div>`;
+  }
+  return `<div class="authwrap"><div class="authlogo">${moodSVG("fresh")}</div><div class="brand" style="text-align:center;margin:6px 0 14px">Masrouf<small>Every dollar, traced</small></div><section class="card">${body}</section>
+    <div class="hint" style="text-align:center;margin-top:12px">Accounts keep other people out of the app. Your data stays on this ${Store.mode==="cloud"?"Claude account":"device"} and isn't encrypted, so keep a backup (Settings → Backup).</div></div>`;
+}
+function authErr(msg){Auth.ui={...Auth.ui,msg};render()}
+async function authAction(act,a){
+  const us=Auth.users(),ui=Auth.ui;
+  if(act==="auth-pick"){Auth.ui={view:"login",pick:a.dataset.id};render()}
+  else if(act==="auth-create-view"){Auth.ui={view:"create"};render()}
+  else if(act==="auth-back"){Auth.ui={view:us.length>1?"pick":us.length?"pick":"create"};render()}
+  else if(act==="auth-back-login"){Auth.ui={view:"login",pick:ui.pick};render()}
+  else if(act==="auth-forgot"){Auth.ui={view:"forgot",pick:ui.pick};render()}
+  else if(act==="auth-guest"){Auth.guest()}
+  else if(act==="auth-cancel"){const b=Auth.back;Auth.back=null;Auth.state=b||"open";Auth.ui={};render()}
+  else if(act==="auth-open"){Auth.back=Auth.state;Auth.state="locked";Auth.ui={view:us.length?"pick":"create"};render();window.scrollTo(0,0)}
+  else if(act==="auth-signout"){if(await ask("Sign out of "+(Auth.user?Auth.user.name:"this account")+"?","Sign out"))Auth.leave()}
+  else if(act==="auth-login"){
+    const usr=us.find(x=>x.id===ui.pick);if(!usr)return;
+    const wait=Math.ceil((Auth.lockUntil-Date.now())/1000);
+    if(wait>0)return authErr(`Too many tries. Wait ${wait} seconds and try again.`);
+    const pw=$("#auPw").value,keep=$("#auKeep").checked;
+    if(!pw)return authErr("Enter your password.");
+    const h=await pwHash(pw,usr.salt,usr.iter||PW_ITER);
+    if(!sameStr(h,usr.hash)){Auth.fails++;if(Auth.fails>=5){Auth.fails=0;Auth.lockUntil=Date.now()+30000;return authErr("Wrong password. Too many tries — wait 30 seconds.")}return authErr("Wrong password. Try again.")}
+    Auth.fails=0;Auth.back=null;Auth.enter(usr,keep);
+  }
+  else if(act==="auth-create"){
+    const name=$("#auName").value.trim().replace(/\s+/g," "),pw=$("#auPw").value,pw2=$("#auPw2").value;
+    const mv=$("#auMove"),move=mv?mv.checked:false,keep=$("#auKeep").checked;
+    Auth.ui={...ui,name,move,keep};
+    if(name.length<2)return authErr("Enter a name (at least 2 letters).");
+    if(us.some(x=>x.name.toLowerCase()===name.toLowerCase()))return authErr("That name is already used on this device. Pick another.");
+    if(pw.length<6)return authErr("Password must be at least 6 characters.");
+    if(pw!==pw2)return authErr("The two passwords don't match.");
+    const salt=toHex(crypto.getRandomValues(new Uint8Array(16))),hash=await pwHash(pw,salt,PW_ITER);
+    const id="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    const user={id,name,salt,iter:PW_ITER,hash,created:Date.now()};
+    try{
+      await Store.putRaw(REG_ID,{kind:"users",list:[...us,user]});
+      if(move&&Auth.hasDefaultData())await Store.moveDefaultTo(UPFX+id+"/");
+    }catch(e){return authErr("Couldn't create the account. Please try again.")}
+    Auth.back=null;Auth.enter(user,keep);toast("Account created — welcome, "+name);
+  }
+  else if(act==="auth-reset"){
+    const usr=us.find(x=>x.id===ui.pick);if(!usr)return;
+    if(!await ask(`Erase ${usr.name} and ALL of its budget and expenses? This can't be undone.`,"Erase everything"))return;
+    try{await Store.deletePrefix(UPFX+usr.id+"/");await Store.putRaw(REG_ID,{kind:"users",list:us.filter(x=>x.id!==usr.id)})}catch(e){return authErr("Couldn't erase the account. Please try again.")}
+    Auth.toSignIn(null);Auth.ui={view:Auth.users().length?"pick":"create"};render();toast("Account erased");
+  }
+  else if(act==="auth-chpw"){
+    openSheet(`<h3>Change password</h3>
+      <div class="field"><label>Current password</label><input id="cpOld" type="password" autocomplete="current-password"></div>
+      <div class="field"><label>New password</label><input id="cpNew" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+      <div class="field"><label>Repeat new password</label><input id="cpNew2" type="password" autocomplete="new-password"></div>
+      <div id="cpMsg" class="hint" style="color:var(--bad);min-height:18px"></div>
+      <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn" data-action="auth-chpw-save">Save</button></div>`);
+  }
+  else if(act==="auth-chpw-save"){
+    const usr=us.find(x=>x.id===(Auth.user&&Auth.user.id));if(!usr)return;
+    const msg=t=>{$("#cpMsg").textContent=t};
+    const o=$("#cpOld").value,n=$("#cpNew").value,n2=$("#cpNew2").value;
+    if(n.length<6)return msg("New password must be at least 6 characters.");
+    if(n!==n2)return msg("The new passwords don't match.");
+    if(!sameStr(await pwHash(o,usr.salt,usr.iter||PW_ITER),usr.hash))return msg("Current password is wrong.");
+    const salt=toHex(crypto.getRandomValues(new Uint8Array(16))),hash=await pwHash(n,salt,PW_ITER);
+    try{await Store.putRaw(REG_ID,{kind:"users",list:us.map(x=>x.id===usr.id?{...x,salt,iter:PW_ITER,hash}:x)})}catch(e){return msg("Couldn't save. Please try again.")}
+    closeSheet();toast("Password changed");
+  }
+  else if(act==="auth-del"){
+    openSheet(`<h3>Delete this account?</h3><p style="font-size:14px;margin:0 0 12px">This permanently erases <b>${esc(Auth.user.name)}</b> and all of its budget, expenses and settings from this ${Store.mode==="cloud"?"Claude account":"device"}. Make a backup first if you might need it.</p>
+      <div class="field"><label>Type your password to confirm</label><input id="dlOld" type="password" autocomplete="current-password"></div>
+      <div id="dlMsg" class="hint" style="color:var(--bad);min-height:18px"></div>
+      <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn danger" data-action="auth-del-go">Delete forever</button></div>`);
+  }
+  else if(act==="auth-del-go"){
+    const usr=us.find(x=>x.id===(Auth.user&&Auth.user.id));if(!usr)return;
+    if(!sameStr(await pwHash($("#dlOld").value,usr.salt,usr.iter||PW_ITER),usr.hash)){$("#dlMsg").textContent="Wrong password.";return}
+    try{
+      if(Native)for(const pp of S.purchases)if(pp.photoPath)Native.call("deletePhoto",{name:pp.photoPath.replace(/^photos\//,"").split("?")[0]}).catch(()=>{});
+      await Store.deletePrefix(UPFX+usr.id+"/");await Store.putRaw(REG_ID,{kind:"users",list:us.filter(x=>x.id!==usr.id)});
+    }catch(e){$("#dlMsg").textContent="Couldn't delete. Please try again.";return}
+    Auth.leave();toast("Account deleted");
+  }
+}
+function accountCardHTML(){
+  const us=Auth.users(),where=Store.mode==="cloud"?"Claude account":"device";
+  if(Auth.user)return `<section class="card"><h2>Account</h2>
+    <div><b>👤 ${esc(Auth.user.name)}</b><div class="sub">Signed in. Its budget and expenses are separate from other accounts on this ${where}.</div></div>
+    <div class="btnrow"><button class="btn small ghost" data-action="auth-signout">Sign out</button><button class="btn small ghost" data-action="auth-chpw">Change password</button><button class="btn small ghost" data-action="auth-del">Delete account</button></div>
+    <div class="hint">The password keeps other people out of the app. Your data isn't encrypted and isn't shared between devices — keep a backup below.</div></section>`;
+  return `<section class="card"><h2>Account</h2>
+    <div style="font-size:14px">${us.length?"You're using Masrouf without an account.":"Create an account to protect your budget with a password, or to keep separate budgets for different people."}</div>
+    <div class="btnrow"><button class="btn small" data-action="auth-open">${us.length?"Sign in or create an account":"Create an account"}</button></div>
+    <div class="hint">Accounts live on this ${where} only — they don't sync to other devices.</div></section>`;
 }
 
 /* ===================== budget maths ===================== */
@@ -472,11 +698,12 @@ function moodHTML(m){
 
 /* ===================== rendering ===================== */
 function render(){
+  if(Auth.state==="locked"){$("#nav").hidden=true;$("#app").innerHTML=authHTML();return}
   if(!S.ready)return;
   $("#nav").hidden=false;
   document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.view));
   const head=`<header class="top"><div class="brand">Masrouf<small>Every dollar, traced</small></div>
-    <span class="pill ${Store.mode==="local"?"local":""}">${Store.label()}</span></header>`;
+    <span class="pill ${Store.mode==="local"?"local":""}">${Auth.user?"👤 "+esc(Auth.user.name)+" · ":""}${Store.label()}</span></header>`;
   const body=S.view==="weeks"?renderWeeks():S.view==="settings"?renderSettings():renderHome();
   $("#app").innerHTML=head+body;
 }
@@ -753,7 +980,7 @@ function renderWeeks(){
 
 function renderSettings(){
   const s=S.settings;
-  return `<section class="card"><h2>Budget</h2>
+  return `${accountCardHTML()}<section class="card"><h2>Budget</h2>
     <div class="field"><label>Default monthly budget (USD)</label><input type="number" inputmode="decimal" min="0" id="setBudget" value="${esc(s.monthlyBudget)}"></div>
     <div class="hint">Your quarterly budget is the sum of the three months. You can override any single month from the Overview or Weeks screen.</div>
     <div class="field" style="margin-top:12px"><label>Warn me when spending or projection reaches (% of budget)</label><input type="number" min="50" max="100" id="setWarn" value="${esc(s.warnPct)}"></div>
@@ -1107,10 +1334,15 @@ function askNumber(text,val){return new Promise(r=>{$("#dlgText").innerHTML=`${e
   $("#dlgYes").onclick=()=>done($("#dlgNum").value);$("#dlgNo").onclick=()=>done(null)})}
 
 /* ===================== events ===================== */
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||!e.target.matches("#auName,#auPw,#auPw2"))return;
+  const v=Auth.ui.view;authAction(v==="create"?"auth-create":"auth-login",document.body);
+});
 document.addEventListener("click",async e=>{
   const nav=e.target.closest("[data-nav]");if(nav){S.view=nav.dataset.nav;render();window.scrollTo(0,0);return}
   const a=e.target.closest("[data-action]");if(!a)return;
   const act=a.dataset.action;
+  if(act.startsWith("auth-")){authAction(act,a);return}
   if(act==="open-add")openAdd();
   else if(act==="add-note"){draft=blankDraft("note");touched=new Set();pendingUpload=null;renderForm()}
   else if(act==="close")closeSheet();

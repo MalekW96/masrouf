@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0.0 — 2026-12-10
+- Accounts: create an account with a password (Settings → Account), sign in, sign out, change password, delete account
+- Several accounts can share one device; each has its own budget, expenses, My money list and settings
+- When you create your first account, your existing data can be moved into it
+- "Use without an account" stays available; passwords are stored scrambled (salted, 40,000 rounds of SHA-256) and can't be recovered
+- Accounts are per device (or per Claude account in the iPhone link) and do not sync between devices
+
 ## 1.5.1.0 — 2026-12-10
 - iPhone: added the Home Screen icon (apple-touch-icon) and full-screen mode to the GitHub Pages web version
 
