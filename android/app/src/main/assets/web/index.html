@@ -94,6 +94,7 @@ nav.bottom .add{width:56px;height:56px;border-radius:50%;background:var(--accent
 .choice b{display:block}
 .choice span{font-size:13px;color:var(--muted)}
 .choice input{display:none}
+button.choice{width:100%;text-align:left;font:inherit;color:inherit}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
 .field input,.field select,.field textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
@@ -228,16 +229,16 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="1.4.0.0";
+const APP_VERSION="1.5.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Add an optional description to any expense (also shown under it in the list)","New Budget range card: your lean, expected and heavy month, worked out from your own spending and updated as you log","\"Ask AI\" checks the range and gives tips; one tap sets your budget to it"];
+const RELEASE_NOTES=["New option when adding: \"Just a description\" — type what you bought, no photo needed","Typed-only expenses still count in budgets, weeks and your balances","You can add a photo to a typed expense later if you want"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
 /* ===================== constants & helpers ===================== */
 const CATS=["Groceries","Dining & cafés","Fuel & transport","Generator & electricity","Utilities & telecom","Rent & housing","Health & pharmacy","Household","Clothing & personal","Education","Kids","Entertainment","Gifts & family","Other"];
 const PAY=["Cash (USD)","Cash (LBP)","Card","Bank transfer","Wallet app (Whish/OMT)","Other"];
-const TYPES={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Item photo"},checkout:{icon:"📱",label:"Checkout screen"}};
+const TYPES={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Item photo"},checkout:{icon:"📱",label:"Checkout screen"},note:{icon:"✍️",label:"Just a description"}};
 const DEFAULTS={kind:"settings",monthlyBudget:1000,rate:89500,warnPct:85,remindDays:1,monthBudgets:{},startDate:null,accounts:[],aiRange:null};
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS_L=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -394,7 +395,8 @@ function quarterStats(ym){
 /* completeness: what still needs filling in */
 function missingOf(p){
   const m=[];
-  if(!p.photoAssetId&&!p.photoPath&&!p.thumb)m.push("photo");
+  if(p.type!=="note"&&!p.photoAssetId&&!p.photoPath&&!p.thumb)m.push("photo");
+  if(p.type==="note"&&!(p.description||p.notes||"").trim())m.push("description");
   if(!p.merchant)m.push("what / where");
   if(!p.location)m.push("location");
   if(!p.date)m.push("date");
@@ -878,11 +880,12 @@ function closeSheet(){$("#scrim").classList.remove("on");$("#sheet").classList.r
 
 function openAdd(){
   openSheet(`<h3>What are you capturing?</h3><div class="choices">
-    ${Object.entries(TYPES).map(([k,v])=>`<label class="choice"><span class="ci">${v.icon}</span><div><b>${v.label}</b><span>${
+    ${Object.entries(TYPES).filter(([k])=>k!=="note").map(([k,v])=>`<label class="choice"><span class="ci">${v.icon}</span><div><b>${v.label}</b><span>${
       k==="receipt"?"Paper or printed receipt — AI reads store, location, date and total":
       k==="items"?"No receipt? Photograph what you bought":"Online order, app or POS screen"}</span></div>
       <input type="file" accept="image/*" data-photo-type="${k}"></label>`).join("")}
-    </div><p class="hint" style="margin-top:14px">On your phone, each option lets you take a photo or pick one from your gallery.</p>`);
+    <button type="button" class="choice" data-action="add-note"><span class="ci">${TYPES.note.icon}</span><div><b>${TYPES.note.label}</b><span>No photo — just type what you bought</span></div></button>
+    </div><p class="hint" style="margin-top:14px">On your phone, each photo option lets you take a photo or pick one from your gallery.</p>`);
 }
 
 function blankDraft(type){return {id:null,type,merchant:"",location:"",date:todayISO(),amount:"",currency:"USD",category:"",items:"",payment:"",description:"",notes:"",thumb:null,photoAssetId:null,photoPath:null,photoData:null,_previewURL:null,pid:"p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)}}
@@ -904,7 +907,7 @@ async function onPhoto(file,type,existing){
   }else if(caps.assets){
     pendingUpload=caps.assets.upload(big).then(r=>{if(draft){draft.photoAssetId=r.id;draft.photoData=null}return r}).catch(async e=>{if(draft)draft.photoData=await resizeImage(file,1000,.7,"dataurl");return null});
   }else{draft.photoData=await resizeImage(file,1000,.7,"dataurl");pendingUpload=null}
-  runAI(big,draft.type);
+  runAI(big,draft.type==="note"?"items":draft.type);
 }
 
 
@@ -943,13 +946,16 @@ function renderForm(){
   const ai=d._ai||{};
   const locs=[...new Set(S.purchases.map(p=>p.location).filter(Boolean))].slice(0,30);
   const merch=[...new Set(S.purchases.map(p=>p.merchant).filter(Boolean))].slice(0,30);
+  const isNote=d.type==="note";
+  const descField=()=>`<div class="field ${miss.includes("description")?"miss":""}"><label>${isNote?"Description":"Description (optional)"}</label><textarea id="fDescription" rows="${isNote?3:2}" placeholder="${isNote?"What did you buy? e.g. 2 bags of rice and olive oil from the corner shop":"Anything worth remembering — e.g. birthday dinner for mom, monthly generator top-up"}">${esc(d.description)}</textarea></div>`;
   const f=(k,label,inner)=>`<div class="field ${miss.some(m=>(m==="what / where"&&k==="merchant")||(m==="payment method"&&k==="payment")||m===k)?"miss":""}"><label>${label}</label>${inner}</div>`;
   openSheetKeep(`<h3>${d.id?"Edit purchase":"New purchase"} <span class="sub" style="font-weight:500">· ${(TYPES[d.type]||TYPES.receipt).label}</span></h3>
-    ${photoSrc?`<div class="photo"><img src="${esc(photoSrc)}" alt="Purchase photo" data-action="zoom"></div>`:`<div class="alert warn"><span class="ic">📷</span><div><strong>No photo yet</strong>Every purchase needs a photo of the receipt, item or screen.</div></div>`}
-    <label class="btn ghost small" style="display:inline-block;margin-bottom:12px">${photoSrc?"Replace photo":"Add photo"}<input type="file" accept="image/*" data-photo-replace hidden></label>
+    ${photoSrc?`<div class="photo"><img src="${esc(photoSrc)}" alt="Purchase photo" data-action="zoom"></div>`:isNote?"":`<div class="alert warn"><span class="ic">📷</span><div><strong>No photo yet</strong>Every purchase needs a photo of the receipt, item or screen.</div></div>`}
+    <label class="btn ghost small" style="display:inline-block;margin-bottom:12px">${photoSrc?"Replace photo":isNote?"Add a photo (optional)":"Add photo"}<input type="file" accept="image/*" data-photo-replace hidden></label>
     ${ai.state==="working"?`<div class="aistatus"><span class="spin"></span>Reading the photo… you can start typing meanwhile.</div>`:
       ai.state==="done"?`<div class="aistatus">✓ Filled in from the photo — please double-check.${ai.note?" "+esc(ai.note):""}</div>`:
       ai.state==="err"?`<div class="aistatus err">${esc(ai.msg)}</div>`:""}
+    ${isNote?descField():""}
     ${f("merchant","What / where (store, service or item)",`<input id="fMerchant" list="dlMerch" value="${esc(d.merchant)}" placeholder="e.g. Spinneys, Generator subscription"><datalist id="dlMerch">${merch.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
     ${f("location","Location",`<input id="fLocation" list="dlLoc" value="${esc(d.location)}" placeholder="e.g. Achrafieh, Beirut · or Online"><datalist id="dlLoc">${locs.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
     <div class="two">${f("date","Date",`<input type="date" id="fDate" value="${esc(d.date)}">`)}
@@ -957,7 +963,7 @@ function renderForm(){
     ${f("amount","Amount",`<div class="amtrow"><input type="number" inputmode="decimal" step="any" id="fAmount" value="${esc(d.amount)}" placeholder="0"><select id="fCurrency"><option ${d.currency==="USD"?"selected":""}>USD</option><option ${d.currency==="LBP"?"selected":""}>LBP</option></select></div>
       ${d.currency==="LBP"&&Number(d.amount)>0?`<div class="hint">≈ ${usd(Number(d.amount)/(Number(d.rateUsed)||Number(S.settings.rate)))} at ${Number(d.rateUsed||S.settings.rate).toLocaleString()} LBP/USD</div>`:""}`)}
     ${f("payment","Paid with",payWithHTML(d))}
-    ${f("description","Description (optional)",`<textarea id="fDescription" rows="2" placeholder="Anything worth remembering — e.g. birthday dinner for mom, monthly generator top-up">${esc(d.description)}</textarea>`)}
+    ${isNote?"":descField()}
     ${f("items","Items (optional)",`<textarea id="fItems" placeholder="One per line">${esc(d.items)}</textarea>`)}
     ${miss.length?`<div class="missing">Still missing: ${miss.map(esc).join(", ")}. You can save now and finish later — you'll be reminded before the week closes.</div>`:""}
     <div class="actions">${d.id?`<button class="btn danger" data-action="delete">Delete</button>`:`<button class="btn ghost" data-action="close">Cancel</button>`}
@@ -1099,6 +1105,7 @@ document.addEventListener("click",async e=>{
   const a=e.target.closest("[data-action]");if(!a)return;
   const act=a.dataset.action;
   if(act==="open-add")openAdd();
+  else if(act==="add-note"){draft=blankDraft("note");touched=new Set();pendingUpload=null;renderForm()}
   else if(act==="close")closeSheet();
   else if(act==="save")saveDraft();
   else if(act==="zoom"){$("#lbImg").src=a.src;$("#lightbox").classList.add("on")}
