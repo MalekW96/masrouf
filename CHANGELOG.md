@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1.0 — 2026-12-10
+- iPhone: added the Home Screen icon (apple-touch-icon) and full-screen mode to the GitHub Pages web version
+
 ## 1.5.0.0 — 2026-12-09
 - New capture option "Just a description": type what you bought, no photo needed (a photo can be added later)
 - Typed-only expenses count in budgets, weeks, balances and the budget range like any other

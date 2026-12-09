@@ -1,11 +1,10 @@
 {
-  "version": "1.5.0.0",
+  "version": "1.5.1.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "9ae09aa7ea896f4c40f95af6f6f9fb7017f294e32abc2c063f9c5429ec99e915",
+  "sha256": "8b38bf942a6016dbb241b53715c914a6b19210f13234215f2510d0965b22ad5c",
   "notes": [
-    "New option when adding: \"Just a description\" \u2014 type what you bought, no photo needed",
-    "Typed-only expenses still count in budgets, weeks and your balances",
-    "You can add a photo to a typed expense later if you want"
+    "iPhone: the web version now has a proper Masrouf Home Screen icon and opens full-screen",
+    "No change to how the app works"
   ]
 }
