@@ -1,11 +1,11 @@
 {
-  "version": "2.0.0.0",
+  "version": "2.1.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "0eab1c8cef12f97a79cc5614c107518e1c6bfd8ad735ad3e1824bae0fab05a81",
+  "sha256": "50291dad35099a918464a2dfb6d1c346ab45fd236cb0076c5a93f902e8066d91",
   "notes": [
-    "New: create an account with a password (Settings \u2192 Account) and sign in or out",
-    "Each account on a phone has its own separate budget and expenses",
-    "Your existing data can be moved into your new account in one tap"
+    "New: synced accounts \u2014 sign in with your email and your budget follows you to every device",
+    "Forgot your password? Tap it on the sign-in screen and we'll email you a reset link",
+    "Existing data (or a device-only account) can be moved into your synced account in one tap"
   ]
 }
