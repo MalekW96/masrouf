@@ -1,0 +1,36 @@
+{
+  "name": "masrouf-desktop",
+  "productName": "Masrouf",
+  "version": "2.2.0",
+  "masroufVersion": "2.2.0.0",
+  "description": "Masrouf desktop app: budget, receipts and cash tracking.",
+  "author": "MalekW96",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.masrouf.desktop",
+    "productName": "Masrouf",
+    "directories": { "buildResources": "build", "output": "dist" },
+    "files": ["main.js", "preload.js", "web/**", "build/icon.png", "package.json"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Masrouf",
+      "artifactName": "Masrouf-Setup-${version}.${ext}"
+    }
+  }
+}

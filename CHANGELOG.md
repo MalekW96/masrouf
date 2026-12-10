@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0.0 — 2026-12-10
+- Desktop version: on wide screens the app now has a side menu, an "Add a purchase" button and two columns of cards, instead of a narrow phone column
+- New Windows app (desktop/, built by GitHub Actions as `Masrouf-Setup-2.2.0.0.exe`): own window and icon, data kept in a file on the PC, full-size receipt photos, reminders as Windows notifications, backups saved with a Save dialog, and the same in-app "Check for updates" as the phone app
+- The web version can be installed as an app from Edge or Chrome ("Install Masrouf"); it opens in its own window and works offline once loaded
+- Synced accounts work the same on desktop, phone and browser
+
 ## 2.1.0.0 — 2026-12-10
 - Synced accounts powered by Google Firebase: create an account with your email and a password, then sign in on any phone or browser to see the same budget, expenses and settings
 - Forgot your password? Tap "Forgot password?" on the sign-in screen and a reset link is emailed to you

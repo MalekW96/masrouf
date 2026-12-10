@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Masrouf — Budget &amp; Receipts</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Masrouf">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffde6e">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f5f2; --card:#ffffff; --ink:#18201b; --muted:#66706a; --line:#e3e6e1;
+  --accent:#1f7a4d; --accent-soft:#e3f2ea; --warn:#b7791f; --warn-soft:#fdf3e1;
+  --bad:#c0392b; --bad-soft:#fbe9e7; --ok:#1f7a4d;
+  --radius:16px; --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1311;--card:#181d1a;--ink:#e8ece9;--muted:#9aa49e;--line:#2a312d;
+  --accent:#3fb37a;--accent-soft:#183326;--warn:#e0a84a;--warn-soft:#33281a;--bad:#ef6b5c;--bad-soft:#3a1f1c;--shadow:none}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 110px}
+header.top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
+.brand{font-weight:700;font-size:20px;letter-spacing:-.02em}
+.brand small{display:block;font-weight:500;font-size:12px;color:var(--muted);letter-spacing:0}
+.pill{font-size:11px;padding:4px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pill.local{background:var(--warn-soft);color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;position:relative;margin:12px 0 6px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.45}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px}
+.chip.ok{background:var(--accent-soft);color:var(--ok)}
+.chip.watch{background:var(--warn-soft);color:var(--warn)}
+.chip.pace,.chip.over{background:var(--bad-soft);color:var(--bad)}
+.chip.na{background:var(--line);color:var(--muted)}
+.alert{border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.alert.warn{background:var(--warn-soft);color:var(--warn)}
+.alert.bad{background:var(--bad-soft);color:var(--bad)}
+.alert.info{background:var(--accent-soft);color:var(--accent)}
+.alert strong{display:block;color:inherit}
+.alert .act{margin-top:6px}
+.alert span.ic{font-size:18px;line-height:1}
+.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.qm{border:1px solid var(--line);border-radius:12px;padding:10px}
+.qm .n{font-size:12px;color:var(--muted);font-weight:600}
+.qm .v{font-weight:700;margin-top:4px}
+.qm .t{font-size:11px;color:var(--muted);margin-top:2px}
+.qm.cur{border-color:var(--accent)}
+.list{display:flex;flex-direction:column}
+.item{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;width:100%}
+.item:first-child{border-top:0}
+.thumb{width:46px;height:46px;border-radius:10px;object-fit:cover;background:var(--line);flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px}
+.item .mid{flex:1;min-width:0}
+.item .t1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .t2{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .amt{text-align:right;font-weight:600;white-space:nowrap}
+.item .amt small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:4px;vertical-align:middle}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.btn.small{padding:6px 11px;font-size:13px;border-radius:10px}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.link{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:0;font-size:13px}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav.bottom button{background:none;border:0;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted);gap:2px;cursor:pointer;min-width:70px}
+nav.bottom button.on{color:var(--accent);font-weight:600}
+nav.bottom button .i{font-size:20px}
+nav.bottom .add{width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;font-size:28px;margin-top:-26px;box-shadow:0 6px 18px rgba(31,122,77,.35);min-width:0;justify-content:center}
+.weekhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.weekhead .wt{font-weight:700}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+.monthnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.monthnav h1{font-size:20px;margin:0}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:16px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10;display:none}
+.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:calc(92vh - env(safe-area-inset-top));overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;z-index:11;transform:translateY(105%);transition:transform .25s ease;padding:8px 16px calc(24px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
+.sheet .inner{max-width:560px;margin:0 auto}
+.sheet h3{margin:0 0 12px;font-size:18px}
+.choices{display:grid;gap:10px}
+.choice{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.choice .ci{font-size:26px}
+.choice b{display:block}
+.choice span{font-size:13px;color:var(--muted)}
+.choice input{display:none}
+button.choice{width:100%;text-align:left;font:inherit;color:inherit}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.field textarea{min-height:64px;resize:vertical}
+.field.miss input,.field.miss select{border-color:var(--warn)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.amtrow{display:grid;grid-template-columns:1fr 96px;gap:8px}
+.photo{position:relative;border-radius:14px;overflow:hidden;background:var(--line);margin-bottom:12px;max-height:240px;display:flex;align-items:center;justify-content:center}
+.photo img{width:100%;max-height:240px;object-fit:contain;display:block}
+.aistatus{font-size:13px;padding:9px 12px;border-radius:10px;margin-bottom:12px;background:var(--accent-soft);color:var(--accent)}
+.aistatus.err{background:var(--warn-soft);color:var(--warn)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.missing{font-size:13px;color:var(--warn);margin:4px 0 12px}
+.actions{display:flex;gap:10px;margin-top:6px}
+.actions .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:20;max-width:90vw;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast.bad{background:var(--bad);color:#fff}
+.dialog{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:30;background:rgba(0,0,0,.45);padding:20px}
+.dialog.on{display:flex}
+.dialog .box{background:var(--card);border-radius:16px;padding:18px;max-width:380px;width:100%}
+.dialog p{margin:0 0 16px;line-height:1.45}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:40;display:none;align-items:center;justify-content:center}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100%;max-height:100%}
+.loading{text-align:center;color:var(--muted);padding:60px 0}
+.kv{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}
+.kv span:first-child{color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+#nav[hidden]{display:none!important}
+.authwrap{max-width:420px;margin:0 auto;padding:18px 0 40px}
+.authlogo{max-width:260px;margin:0 auto}
+.authlogo svg{width:100%;height:auto;display:block}
+.authlinks{display:flex;justify-content:space-between;gap:12px;margin-top:14px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:10px 0}
+.check input{width:auto;margin-top:3px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.item .t3{font-size:12px;color:var(--ink);opacity:.75;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.range .rgauge{position:relative;height:18px;border:2.5px solid var(--edge,#1d2420);background:var(--card);margin:16px 0 8px;border-radius:99px}
+.range .rband{position:absolute;top:0;bottom:0;background:var(--accent-soft);border-left:2px dashed var(--accent);border-right:2px dashed var(--accent)}
+.range .rmark{position:absolute;top:-7px;width:0;height:30px;border-left:3px solid var(--edge,#1d2420)}
+.range .rmark.bud{border-left-color:var(--bad)}
+.range .rmark.exp{border-left-color:var(--accent)}
+.range .rcols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px;text-align:center}
+.range .rcols .n{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.range .rcols .v{font-family:Fredoka,Nunito,sans-serif;font-size:21px;font-weight:600}
+.range .rlegend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.range .rlegend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.range .rlegend .e{background:var(--accent)}.range .rlegend .b{background:var(--bad)}
+.range .rrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:2px dashed var(--line);font-size:14px}
+.range .aibox{margin-top:12px;padding:12px;border-radius:14px;background:var(--accent-soft);border:2px solid var(--line)}
+.range .aibox ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.range .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+.money .mrow{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-top:2px dashed var(--line);gap:10px}
+.money .mrow:first-of-type{border-top:0}
+.money .mname{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.money .mamt{font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:17px;text-align:right;white-space:nowrap}
+.money .mamt small{display:block;font-family:Nunito,sans-serif;font-weight:400;font-size:11px;color:var(--muted)}
+.money .mtotal{display:flex;justify-content:space-between;align-items:baseline;padding-top:10px;margin-top:2px;border-top:2.5px solid var(--edge)}
+.money .mtotal b{font-family:Fredoka,Nunito,sans-serif;font-size:24px}
+.acctrow{display:grid;grid-template-columns:1fr 104px 74px 34px;gap:6px;margin-bottom:8px;align-items:center}
+.acctrow input,.acctrow select{width:100%;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-width:0}
+.acctrow .x{width:34px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--bad);cursor:pointer;font-size:16px}
+.acctheads{display:grid;grid-template-columns:1fr 104px 74px 34px;gap:6px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+
+/* ===== playful theme ===== */
+:root{--ink:#1d2420;--bg:#fff8ec;--card:#ffffff;--line:#efe4d2;--accent:#1f9d5c;--accent-soft:#dff5e6;--shirt:#ff8a5b;--pop:#ffd23f;--edge:#1d2420}
+@media (prefers-color-scheme:dark){:root{--bg:#14110d;--card:#1f1b16;--line:#3a3128;--ink:#f3ede4;--edge:#000;--accent:#3fcf87;--accent-soft:#16352a}}
+html,body{font-family:Nunito,system-ui,sans-serif}
+body{background-color:var(--bg);background-image:radial-gradient(rgba(0,0,0,.06) 1.2px,transparent 1.4px);background-size:18px 18px}
+.brand,.big,h1,h3,.card h2,.wt,.qm .v,.mood-title,nav.bottom .add{font-family:Fredoka,Nunito,sans-serif}
+.brand{font-size:24px}
+.brand::before{content:"💸 ";}
+.card{border:2.5px solid var(--edge);border-radius:20px;box-shadow:0 5px 0 var(--edge)}
+@media (prefers-color-scheme:dark){.card{border-color:#3a3128;box-shadow:0 5px 0 #000}}
+.card h2{font-family:Fredoka,sans-serif;font-weight:600}
+.big{font-weight:700}
+.bar{height:16px;border:2.5px solid var(--edge);background:var(--card);margin:14px 0 8px}
+.bar i{background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.28) 0 8px,transparent 8px 16px)!important;border-radius:0}
+.bar b{top:-6px;bottom:-6px;width:3px;opacity:.8}
+.chip{border:2px solid currentColor}
+.btn{border-radius:14px;box-shadow:0 3px 0 rgba(0,0,0,.35);transition:transform .08s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.btn.ghost,.btn.danger{box-shadow:0 3px 0 var(--line);border-width:2px}
+.alert{border:2px solid currentColor;border-radius:16px}
+.qm{border:2px solid var(--line);border-radius:14px}
+.qm.cur{border-color:var(--accent);background:var(--accent-soft)}
+.thumb{border:2px solid var(--line)}
+nav.bottom{border-top:2.5px solid var(--edge)}
+nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);background:var(--pop);color:var(--edge);font-weight:700}
+.choice{border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--edge)}
+.pill{border:2px solid currentColor}
+/* mood hero */
+.mood{display:flex;flex-direction:column;align-items:center;margin:-4px -4px 6px;border-radius:16px;overflow:hidden}
+.mood svg{width:100%;max-width:360px;height:auto;display:block}
+.mood-title{font-size:22px;font-weight:700;text-align:center;margin-top:2px}
+.mood-sub{font-size:14px;color:var(--muted);text-align:center;margin:2px 0 10px}
+.mood .scene-bg{transition:fill .4s}
+.anim{transform-box:fill-box;transform-origin:center}
+@keyframes floatBill{0%{transform:translateY(8px) rotate(-12deg)}50%{transform:translateY(-10px) rotate(14deg)}100%{transform:translateY(8px) rotate(-12deg)}}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes popSym{0%{opacity:0;transform:translateY(6px) scale(.6)}30%{opacity:1;transform:translateY(0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+@keyframes drip{0%{opacity:0;transform:translateY(-4px)}20%{opacity:1}100%{opacity:0;transform:translateY(16px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.5px)}75%{transform:translateX(1.5px)}}
+@keyframes flap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.25)}}
+@keyframes flyAway{0%{transform:translate(0,0) rotate(-8deg)}50%{transform:translate(10px,-8px) rotate(8deg)}100%{transform:translate(0,0) rotate(-8deg)}}
+@keyframes moth{0%{transform:translate(0,0)}25%{transform:translate(-14px,-12px)}50%{transform:translate(-4px,-26px)}75%{transform:translate(10px,-14px)}100%{transform:translate(0,0)}}
+@keyframes tap{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+.a-bill{animation:floatBill 2.4s ease-in-out infinite}
+.a-twinkle{animation:twinkle 1.8s ease-in-out infinite}
+.a-bob{animation:bob 2.2s ease-in-out infinite}
+.a-sym{animation:popSym 2.6s ease-out infinite}
+.a-drip{animation:drip 1.4s ease-in infinite}
+.a-shake{animation:shake .35s linear infinite}
+.a-flap{animation:flap .25s linear infinite}
+.a-fly{animation:flyAway 1.6s ease-in-out infinite}
+.a-moth{animation:moth 4s ease-in-out infinite}
+.a-tap{animation:tap .5s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.mood *{animation:none!important}}
+/* ---- desktop layout: side menu + two columns on big screens ---- */
+@media (min-width:960px){
+  body:has(#nav:not([hidden])){padding-left:220px}
+  nav.bottom{top:0;right:auto;bottom:0;width:220px;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;padding:78px 14px 14px;border-top:0;border-right:2.5px solid var(--edge)}
+  nav.bottom::before{content:"💸 Masrouf";position:absolute;top:24px;left:22px;font:700 24px Fredoka,Nunito,sans-serif}
+  nav.bottom button{flex-direction:row;gap:12px;font-size:15px;padding:11px 14px;border-radius:14px;min-width:0;justify-content:flex-start;text-align:left}
+  nav.bottom button:hover{background:var(--line)}
+  nav.bottom button.on{background:var(--line);color:var(--accent)}
+  nav.bottom button .i{font-size:18px;width:22px;text-align:center}
+  nav.bottom .add{order:-1;width:auto;height:auto;border-radius:14px;margin:0 0 12px;padding:12px 14px;font-size:16px;justify-content:center;box-shadow:0 4px 0 var(--edge)}
+  nav.bottom .add::after{content:" Add a purchase";font:600 15px Fredoka,Nunito,sans-serif}
+  .app{max-width:1080px;padding:28px 32px 60px;column-count:2;column-gap:20px}
+  .app>*{break-inside:avoid}
+  .app>header.top{column-span:all}
+  .app>header.top{justify-content:flex-end}
+  .app>header.top .brand{display:none}
+  .app:has(.authwrap){column-count:1;max-width:520px}
+  .sheet{left:50%;right:auto;width:min(640px,100vw);transform:translate(-50%,105%);border-radius:20px}
+  .sheet.on{transform:translate(-50%,0)}
+  .toast{bottom:32px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="loading"><span class="spin"></span>Loading your budget…</div></div>
+
+<nav class="bottom" id="nav" hidden>
+  <button data-nav="home" class="on"><span class="i">◎</span>Overview</button>
+  <button data-nav="weeks"><span class="i">▦</span>Weeks</button>
+  <button class="add" data-action="open-add" aria-label="Add purchase">+</button>
+  <button data-nav="settings"><span class="i">⚙</span>Settings</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div class="inner" id="sheetInner"></div></div>
+<div class="toast" id="toast"></div>
+<div class="dialog" id="dialog"><div class="box"><p id="dlgText"></p><div class="actions"><button class="btn ghost" id="dlgNo">Cancel</button><button class="btn" id="dlgYes">OK</button></div></div></div>
+<div class="lightbox" id="lightbox"><img id="lbImg" alt="Receipt photo"></div>
+
+<script>
+/* ===================== app version (bump on every release) ===================== */
+const APP_VERSION="2.2.0.0";
+const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
+const RELEASE_NOTES=["New: a desktop version — a roomy layout with a side menu and two columns on big screens","Install Masrouf as an app from Edge or Chrome, or use the new Windows installer","Your synced account works the same on the desktop, so everything stays in step"];
+const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
+const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
+const AI_MODEL="claude-sonnet-5-5";
+/* ===================== constants & helpers ===================== */
+const CATS=["Groceries","Dining & cafés","Fuel & transport","Generator & electricity","Utilities & telecom","Rent & housing","Health & pharmacy","Household","Clothing & personal","Education","Kids","Entertainment","Gifts & family","Other"];
+const PAY=["Cash (USD)","Cash (LBP)","Card","Bank transfer","Wallet app (Whish/OMT)","Other"];
+const TYPES={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Item photo"},checkout:{icon:"📱",label:"Checkout screen"},note:{icon:"✍️",label:"Just a description"}};
+const DEFAULTS={kind:"settings",monthlyBudget:1000,rate:89500,warnPct:85,remindDays:1,monthBudgets:{},startDate:null,accounts:[],aiRange:null};
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONTHS_L=["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const todayISO=()=>iso(new Date());
+const ymOf=s=>s.slice(0,7);
+const ymLabel=ym=>{const [y,m]=ym.split("-").map(Number);return `${MONTHS_L[m-1]} ${y}`};
+const daysInYM=ym=>{const [y,m]=ym.split("-").map(Number);return new Date(y,m,0).getDate()};
+const addMonths=(ym,n)=>{const [y,m]=ym.split("-").map(Number);const d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
+const shortDate=s=>{const d=parse(s);return `${d.getDate()} ${MONTHS[d.getMonth()]}`};
+const diffDays=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const usd=n=>"$"+(Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:2});
+const usd0=n=>"$"+Math.round(Number(n)||0).toLocaleString("en-US");
+const lbp=n=>"LBP "+Math.round(Number(n)||0).toLocaleString("en-US");
+const fmtOrig=p=>p.currency==="LBP"?lbp(p.amount):usd(p.amount);
+
+/* month-clipped weeks: Mon–Sun, split at month boundaries so every week sits inside one month */
+function weekOf(ds){
+  const d=parse(ds),dow=(d.getDay()+6)%7;
+  const mon=new Date(d);mon.setDate(d.getDate()-dow);
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  const first=new Date(d.getFullYear(),d.getMonth(),1),last=new Date(d.getFullYear(),d.getMonth()+1,0);
+  const s=mon<first?first:mon,e=sun>last?last:sun;
+  return {key:iso(s),start:iso(s),end:iso(e)};
+}
+function weeksOfMonth(ym){
+  const [y,m]=ym.split("-").map(Number);let d=new Date(y,m-1,1);const out=[];
+  while(d.getMonth()===m-1){const w=weekOf(iso(d));out.push(w);d=parse(w.end);d.setDate(d.getDate()+1)}
+  return out;
+}
+
+/* ===================== state ===================== */
+const S={settings:{...DEFAULTS},purchases:[],reviews:{},view:"home",monthCursor:ymOf(todayISO()),ready:false};
+let draft=null,touched=new Set(),pendingUpload=null,aiAbort=null;
+let caps={db:null,user:null,sample:null,assets:null,uid:null,col:null,canImages:false};
+
+/* ===================== native bridge (Android / iOS shells) ===================== */
+const Native=(()=>{
+  const wrap=r=>{const o=typeof r==="string"?JSON.parse(r):r;if(!o||!o.ok)throw new Error((o&&o.error)||"Native call failed");return o.value};
+  if(window.MasroufAndroid&&window.MasroufAndroid.call)
+    return {platform:"android",call:(cmd,args={})=>new Promise((res,rej)=>setTimeout(()=>{try{res(wrap(window.MasroufAndroid.call(cmd,JSON.stringify(args))))}catch(e){rej(e)}},0))};
+  if(window.MasroufDesktop&&window.MasroufDesktop.call)
+    return {platform:"desktop",call:(cmd,args={})=>Promise.resolve(window.MasroufDesktop.call(cmd,args)).then(wrap)};
+  const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.masrouf;
+  if(h)return {platform:"ios",call:(cmd,args={})=>h.postMessage({cmd,args}).then(wrap)};
+  return null;
+})();
+const onDesktop=()=>!!(Native&&Native.platform==="desktop");
+const installedPWA=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
+const cmpVer=(a,b)=>{const x=String(a||"0").split(".").map(Number),y=String(b||"0").split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+async function httpReq(url,method="GET",headers={},body=null,signal){
+  if(Native)return await Native.call("http",{url,method,headers,body});
+  const r=await fetch(url,{method,headers,body,signal,cache:"no-store"});return {status:r.status,text:await r.text()};
+}
+const blobToB64=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=rej;fr.readAsDataURL(b)});
+
+/* ===================== storage: account db (in Claude) · phone (native) · browser ===================== */
+const LS_KEY="masrouf_v1";
+const REG_ID="_users",UPFX="u_";
+const Store={
+  mode:"local",mem:{},raw:[],prefix:"",saving:Promise.resolve(),
+  get cloud(){return this.mode==="cloud"},
+  label(){if(Fire.sess&&this.prefix.startsWith(FBPFX))return "☁️ Synced";return {cloud:"Saved to your account",native:onDesktop()?"Saved on this computer":"Saved on this phone",local:"Saved in this browser"}[this.mode]},
+  syncOn(){return !!(Fire.sess&&this.prefix===FBPFX+Fire.sess.uid+"/")},
+  rawDocs(){return this.cloud?this.raw:Object.keys(this.mem).map(k=>({...this.mem[k],id:k}))},
+  isDefaultId(k){return !k.startsWith(UPFX)&&!k.startsWith(FBPFX)&&k!==REG_ID},
+  docs(){const p=this.prefix;
+    return this.rawDocs().filter(d=>p?d.id.startsWith(p):this.isDefaultId(d.id)).map(d=>p?{...d,id:d.id.slice(p.length)}:d)},
+  async load(){
+    if(this.mode==="native"){const t=await Native.call("loadData");this.mem=t?JSON.parse(t):{}}
+    else{try{this.mem=JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catch(e){this.mem={}}}
+  },
+  persist(){
+    const json=JSON.stringify(this.mem);
+    if(this.mode==="native"){this.saving=this.saving.then(()=>Native.call("saveData",{json})).catch(e=>toast("Couldn't save on this "+(onDesktop()?"computer":"phone"),true));return this.saving}
+    try{localStorage.setItem(LS_KEY,json)}catch(e){toast("Couldn't save in this browser (storage full?)",true)}
+    return Promise.resolve();
+  },
+  subscribe(cb){
+    const go=()=>{if(Auth.state==="boot")Auth.gate();if(Auth.state==="locked")render();else cb(this.docs())};
+    if(this.cloud){
+      let timer=setTimeout(()=>toast("Still connecting to your saved data…"),10000);
+      caps.col.onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);this.raw=snap.docs.map(d=>({...d.data(),id:d.id}));go()},
+        err=>{clearTimeout(timer);toast("Lost connection to saved data",true)});
+    }else this.load().then(go).catch(()=>{toast("Couldn't read saved data",true);this.mem={};go()});
+  },
+  async cset(key,obj){try{await caps.col.doc(key).set(obj)}catch(e){if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,800+Math.random()*700));await caps.col.doc(key).set(obj)}else throw e}},
+  async put(id,obj){
+    const key=this.prefix+id,sy=this.syncOn();
+    if(obj&&"id" in obj){const {id:_i,...r}=obj;obj=r}
+    if(sy)obj={...obj,_u:Date.now()};
+    if(this.cloud)await this.cset(key,obj);
+    else{this.mem[key]=obj;await this.persist();ingest(this.docs())}
+    if(sy)Fire.queue();
+  },
+  async putMany(entries){
+    const sy=this.syncOn(),ts=Date.now();
+    entries=entries.map(([id,o])=>{const {id:_i,...r}=o;return [id,sy?{...r,_u:ts}:r]});
+    if(this.cloud){for(const [id,obj] of entries)await this.put(id,obj)}
+    else{entries.forEach(([id,obj])=>this.mem[this.prefix+id]=obj);await this.persist();ingest(this.docs())}
+    if(sy)Fire.queue();
+  },
+  async del(id){
+    const key=this.prefix+id,sy=this.syncOn();
+    if(sy)Fire.addTomb(id);
+    if(this.cloud)await caps.col.doc(key).delete();
+    else{delete this.mem[key];await this.persist();ingest(this.docs())}
+    if(sy)Fire.queue();
+  },
+  rawGet(k){if(this.cloud){const d=this.raw.find(x=>x.id===k);if(!d)return null;const {id,...o}=d;return o}return this.mem[k]||null},
+  /* applies what the sync brought in, without sending it straight back */
+  async writeLocal(entries,dels){
+    const p=this.prefix;
+    if(this.cloud){
+      for(const [id,o] of entries){const cur=this.rawGet(p+id);if(cur&&cur._u&&cur._u>=o._u)continue;const {id:_i,...rest}=o;this.raw=this.raw.filter(x=>x.id!==p+id).concat([{id:p+id,...rest}]);await this.cset(p+id,rest)}
+      for(const id of dels){await caps.col.doc(p+id).delete();this.raw=this.raw.filter(x=>x.id!==p+id)}
+    }else{
+      for(const [id,o] of entries){const cur=this.mem[p+id];if(cur&&cur._u&&cur._u>=o._u)continue;const {id:_i,...rest}=o;this.mem[p+id]=rest}
+      dels.forEach(id=>{delete this.mem[p+id]});
+      await this.persist();
+    }
+  },
+  /* un-prefixed documents, used for the list of accounts */
+  async putRaw(id,obj){
+    if(this.cloud){this.raw=this.raw.filter(d=>d.id!==id).concat([{id,...obj}]);await this.cset(id,obj)}
+    else{this.mem[id]=obj;await this.persist()}
+  },
+  async movePrefix(from,to,stamp){
+    const ids=this.rawDocs().filter(d=>from?d.id.startsWith(from):this.isDefaultId(d.id)).map(d=>d.id);
+    const nid=id=>to+(from?id.slice(from.length):id),ts=Date.now();
+    if(this.cloud){
+      for(const id of ids){const d=this.raw.find(x=>x.id===id);const {id:_i,...obj}=d;if(stamp)obj._u=ts;await this.cset(nid(id),obj);this.raw.push({id:nid(id),...obj})}
+      for(const id of ids){await caps.col.doc(id).delete();this.raw=this.raw.filter(x=>x.id!==id)}
+    }else{ids.forEach(id=>{const o=this.mem[id];this.mem[nid(id)]=stamp?{...o,_u:ts}:o;delete this.mem[id]});await this.persist()}
+    return ids.length;
+  },
+  moveDefaultTo(prefix){return this.movePrefix("",prefix,false)},
+  async deletePrefix(prefix){
+    const ids=this.rawDocs().filter(d=>d.id.startsWith(prefix)).map(d=>d.id);
+    if(this.cloud){for(const id of ids){await caps.col.doc(id).delete();this.raw=this.raw.filter(x=>x.id!==id)}}
+    else{ids.forEach(id=>delete this.mem[id]);await this.persist()}
+  }
+};
+function ingest(docs){
+  const s=docs.find(d=>d.id==="settings");
+  S.settings={...DEFAULTS,...(s||{})};S.settings.monthBudgets={...(S.settings.monthBudgets||{})};
+  const r=docs.find(d=>d.id==="reviews");S.reviews=(r&&r.weeks)||{};
+  S.purchases=docs.filter(d=>d.kind==="purchase").sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
+  S.hasSettingsDoc=!!s;
+  if(!s&&!S.settings.startDate){S.settings.startDate=todayISO()}
+  S.ready=true;render();
+  syncReminders();
+}
+async function saveSettings(patch){
+  const next={...S.settings,...patch,kind:"settings"};
+  if(!next.startDate)next.startDate=todayISO();
+  S.settings=next;render();
+  try{await Store.put("settings",next)}catch(e){toast("Couldn't save settings",true)}
+}
+
+
+/* ===================== accounts: create, sign in, sign out (v2.0) ===================== */
+const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
+let SHA=null;
+function shaInit(){
+  const pr=[];for(let n=2;pr.length<64;n++)if(pr.every(p=>n%p))pr.push(n);
+  const fr=x=>Math.floor((x-Math.floor(x))*4294967296)>>>0;
+  SHA={K:new Uint32Array(pr.map(p=>fr(Math.cbrt(p)))),H:new Uint32Array(pr.slice(0,8).map(p=>fr(Math.sqrt(p))))};
+}
+function sha256(m){
+  if(!SHA)shaInit();
+  const l=m.length,buf=new Uint8Array(((l+9+63)>>6)*64);buf.set(m);buf[l]=128;
+  const dv=new DataView(buf.buffer);dv.setUint32(buf.length-4,(l*8)>>>0);dv.setUint32(buf.length-8,Math.floor(l*8/4294967296));
+  const h=Uint32Array.from(SHA.H),w=new Uint32Array(64),K=SHA.K;
+  for(let o=0;o<buf.length;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(rotr(a,7)^rotr(a,18)^(a>>>3))+w[i-7]+(rotr(b,17)^rotr(b,19)^(b>>>10)))|0}
+    let [a,b,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){
+      const t1=(hh+(rotr(e,6)^rotr(e,11)^rotr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+      const t2=((rotr(a,2)^rotr(a,13)^rotr(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    h[0]+=a;h[1]+=b;h[2]+=c;h[3]+=d;h[4]+=e;h[5]+=f;h[6]+=g;h[7]+=hh;
+  }
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((v,i)=>ov.setUint32(i*4,v>>>0));
+  return out;
+}
+const u8cat=(...a)=>{const o=new Uint8Array(a.reduce((t,x)=>t+x.length,0));let p=0;a.forEach(x=>{o.set(x,p);p+=x.length});return o};
+const toHex=u=>Array.from(u,b=>b.toString(16).padStart(2,"0")).join("");
+const fromHex=h=>Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16));
+async function pwHash(pw,saltHex,iter){
+  await new Promise(r=>setTimeout(r,30));
+  const salt=fromHex(saltHex),p=new TextEncoder().encode(String(pw).normalize("NFKC"));
+  let h=sha256(u8cat(salt,p));
+  for(let i=0;i<iter;i++)h=sha256(u8cat(h,salt,p));
+  return toHex(h);
+}
+const sameStr=(a,b)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
+const PW_ITER=40000;
+const Auth={
+  state:"boot",   /* boot → open (no account in use) | in (signed in) | locked (showing sign-in) */
+  user:null,ui:{},fails:0,lockUntil:0,back:null,
+  users(){const r=Store.rawDocs().find(d=>d.id===REG_ID);return(r&&Array.isArray(r.list))?r.list:[]},
+  hasDefaultData(){return Store.rawDocs().some(d=>Store.isDefaultId(d.id)&&(d.kind==="purchase"||d.kind==="settings"))},
+  sessionId(){let v=null;try{v=sessionStorage.getItem("masrouf_session")||localStorage.getItem("masrouf_session")}catch(e){}return v},
+  setSession(id,keep){try{sessionStorage.removeItem("masrouf_session");localStorage.removeItem("masrouf_session");if(id)(keep?localStorage:sessionStorage).setItem("masrouf_session",id)}catch(e){}},
+  gate(){
+    if(Fire.loadSess()){const e=Fire.sess.email;this.state="in";this.user={id:Fire.sess.uid,name:e.split("@")[0],email:e,fb:true};Store.prefix=FBPFX+Fire.sess.uid+"/";this.ui={};Fire.start();return}
+    const us=this.users();
+    if(!us.length){this.state="open";Store.prefix="";this.user=null;return}
+    const me=us.find(u=>u.id===this.sessionId());
+    if(me){this.enterQuiet(me);return}
+    this.toSignIn(null);
+  },
+  toSignIn(back){this.state="locked";this.back=back;const us=this.users();this.ui=us.length===1?{view:"login",pick:us[0].id}:{view:"pick"}},
+  enterQuiet(u){this.state="in";this.user={id:u.id,name:u.name};Store.prefix=UPFX+u.id+"/";this.ui={}},
+  enter(u,keep){this.enterQuiet(u);this.setSession(u.id,keep);S.view="home";S.monthCursor=ymOf(todayISO());ingest(Store.docs())},
+  leave(){
+    this.setSession(null);this.user=null;Store.prefix="";S.ready=false;S.purchases=[];S.reviews={};S.settings={...DEFAULTS};
+    closeSheet();this.toSignIn(null);render();window.scrollTo(0,0);
+  },
+  async enterFb(){
+    const s=Fire.sess;Store.prefix=FBPFX+s.uid+"/";
+    try{await Fire.sync()}catch(e){}
+    this.state="in";this.user={id:s.uid,name:s.email.split("@")[0],email:s.email,fb:true};this.ui={};this.back=null;this.setSession(null);
+    S.view="home";S.monthCursor=ymOf(todayISO());ingest(Store.docs());Fire.start();
+  },
+  fbLeave(){
+    Fire.sess=null;Fire.saveSess();Fire.status="idle";this.user=null;Store.prefix="";S.ready=false;S.purchases=[];S.reviews={};S.settings={...DEFAULTS};
+    closeSheet();this.state="locked";this.back=null;this.ui={view:"pick"};render();window.scrollTo(0,0);
+  },
+  guest(){this.state="open";this.user=null;Store.prefix="";this.ui={};this.back=null;S.view="home";ingest(Store.docs())}
+};
+function authHTML(){
+  const u=Auth.ui,us=Auth.users();
+  const msg=u.msg?`<div class="alert warn" style="margin:12px 0 0"><span class="ic">⚠️</span><div>${esc(u.msg)}</div></div>`:"";
+  const cancel=Auth.back?`<button class="link" data-action="auth-cancel">Cancel</button>`:"";
+  let body="";
+  if(u.view==="create"){
+    body=`<h2>Create your account</h2>
+      <div class="field"><label>Name</label><input id="auName" autocomplete="username" maxlength="30" value="${esc(u.name||"")}" placeholder="e.g. Malek"></div>
+      <div class="field"><label>Password</label><input id="auPw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+      <div class="field"><label>Repeat password</label><input id="auPw2" type="password" autocomplete="new-password"></div>
+      ${Auth.hasDefaultData()?`<label class="check"><input type="checkbox" id="auMove" ${u.move===false?"":"checked"}> Bring my existing budget and expenses into this account</label>`:""}
+      <label class="check"><input type="checkbox" id="auKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
+      ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-create">Create account</button>
+      <div class="authlinks"><button class="link" data-action="auth-back">← Back</button></div>`;
+  }else if(u.view==="login"){
+    const usr=us.find(x=>x.id===u.pick)||{name:"?"};
+    body=`<h2>Welcome back, ${esc(usr.name)}</h2>
+      <div class="field"><label>Password</label><input id="auPw" type="password" autocomplete="current-password" autofocus></div>
+      <label class="check"><input type="checkbox" id="auKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
+      ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-login">Sign in</button>
+      <div class="authlinks"><button class="link" data-action="auth-forgot">Forgot password?</button><button class="link" data-action="auth-back">${us.length>1?"← Other accounts":"Other options"}</button></div>`;
+  }else if(u.view==="forgot"){
+    const usr=us.find(x=>x.id===u.pick)||{name:"?"};
+    body=`<h2>Forgot your password?</h2>
+      <p style="font-size:14px;margin:0 0 10px">Passwords can't be recovered — they're only stored on this device, in scrambled form. If you have a backup file (Settings → Backup), you can start fresh and restore it.</p>
+      <p style="font-size:14px;margin:0 0 14px">You can erase <b>${esc(usr.name)}</b> and everything in it, then create the account again.</p>
+      <button class="btn danger" style="width:100%" data-action="auth-reset">Erase ${esc(usr.name)} and start over</button>
+      <div class="authlinks"><button class="link" data-action="auth-back-login">← Try again</button></div>`;
+  }else if(u.view==="fb-login"){
+    body=`<h2>Sign in</h2>
+      <div class="field"><label>Email</label><input id="fbEmail" type="email" inputmode="email" autocomplete="email" value="${esc(u.email||"")}" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="fbPw" type="password" autocomplete="current-password"></div>
+      <label class="check"><input type="checkbox" id="fbKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
+      ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-fb-login">Sign in</button>
+      <div class="authlinks"><button class="link" data-action="auth-fb-forgot-view">Forgot password?</button><button class="link" data-action="auth-back">← Back</button></div>`;
+  }else if(u.view==="fb-create"){
+    const mv=u.moveFrom!==undefined?`<div class="hint" style="margin:6px 0">Your current budget and expenses will move into the new account.</div>`
+      :Auth.hasDefaultData()?`<label class="check"><input type="checkbox" id="fbMove" ${u.move===false?"":"checked"}> Bring my existing budget and expenses into this account</label>`:"";
+    body=`<h2>Create a synced account</h2>
+      <div class="field"><label>Email</label><input id="fbEmail" type="email" inputmode="email" autocomplete="email" value="${esc(u.email||"")}" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="fbPw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+      <div class="field"><label>Repeat password</label><input id="fbPw2" type="password" autocomplete="new-password"></div>
+      ${mv}
+      <label class="check"><input type="checkbox" id="fbKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
+      ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-fb-create">Create account</button>
+      <div class="hint" style="margin-top:8px">Use a real email — it's how you'll reset your password if you forget it.</div>
+      <div class="authlinks">${Auth.back?cancel:`<button class="link" data-action="auth-back">← Back</button>`}</div>`;
+  }else if(u.view==="fb-forgot"){
+    body=`<h2>Forgot your password?</h2>
+      <p style="font-size:14px;margin:0 0 10px">Enter your account email and we'll send you a link to choose a new password.</p>
+      <div class="field"><label>Email</label><input id="fbEmail" type="email" inputmode="email" autocomplete="email" value="${esc(u.email||"")}" placeholder="you@example.com"></div>
+      ${u.sent?`<div class="alert info" style="margin:12px 0 0"><span class="ic">✉️</span><div>If there's an account for <b>${esc(u.email)}</b>, a reset link is on its way. Check your inbox (and spam folder).</div></div>`:msg}
+      <button class="btn" style="width:100%;margin-top:14px" data-action="auth-fb-send">${u.sent?"Send again":"Send reset link"}</button>
+      <div class="authlinks"><button class="link" data-action="auth-fb-login-view">← Back to sign in</button></div>`;
+  }else{
+    body=`<h2>Welcome to Masrouf</h2>
+      <div class="choices">
+      <button type="button" class="choice" data-action="auth-fb-login-view"><span class="ci">☁️</span><div><b>Sign in</b><span>Email + password · your data follows you to every device</span></div></button>
+      <button type="button" class="choice" data-action="auth-fb-create-view"><span class="ci">✨</span><div><b>Create a synced account</b><span>Syncs across devices · reset your password by email</span></div></button>
+      ${us.map(x=>`<button type="button" class="choice" data-action="auth-pick" data-id="${esc(x.id)}"><span class="ci">👤</span><div><b>${esc(x.name)}</b><span>Device-only account · tap to sign in</span></div></button>`).join("")}
+      <button type="button" class="choice" data-action="auth-create-view"><span class="ci">📱</span><div><b>Create a device-only account</b><span>Password on this device, no sync</span></div></button></div>
+      <div class="authlinks"><button class="link" data-action="auth-guest">Use without an account</button>${cancel}</div>`;
+  }
+  return `<div class="authwrap"><div class="authlogo">${moodSVG("fresh")}</div><div class="brand" style="text-align:center;margin:6px 0 14px">Masrouf<small>Every dollar, traced</small></div><section class="card">${body}</section>
+    <div class="hint" style="text-align:center;margin-top:12px">Synced accounts keep your budget safely online so you can use it on any device. Device-only accounts and no-account mode stay on this ${Store.mode==="cloud"?"Claude account":"device"} and aren't encrypted, so keep a backup (Settings → Backup).${Store.cloud?" Inside Claude, signing in online may be blocked — use the web or phone app for synced accounts.":""}</div></div>`;
+}
+function authErr(msg){Auth.ui={...Auth.ui,msg};render()}
+async function authAction(act,a){
+  const us=Auth.users(),ui=Auth.ui;
+  if(act==="auth-pick"){Auth.ui={view:"login",pick:a.dataset.id};render()}
+  else if(act==="auth-create-view"){Auth.ui={view:"create"};render()}
+  else if(act==="auth-back"){Auth.ui={view:"pick"};render()}
+  else if(act==="auth-back-login"){Auth.ui={view:"login",pick:ui.pick};render()}
+  else if(act==="auth-forgot"){Auth.ui={view:"forgot",pick:ui.pick};render()}
+  else if(act==="auth-guest"){Auth.guest()}
+  else if(act==="auth-cancel"){const b=Auth.back;Auth.back=null;Auth.state=b||"open";Auth.ui={};render()}
+  else if(act==="auth-open"){Auth.back=Auth.state;Auth.state="locked";Auth.ui={view:"pick"};render();window.scrollTo(0,0)}
+  else if(act==="auth-signout"){if(await ask("Sign out of "+(Auth.user?Auth.user.name:"this account")+"?","Sign out"))Auth.leave()}
+  else if(act==="auth-login"){
+    const usr=us.find(x=>x.id===ui.pick);if(!usr)return;
+    const wait=Math.ceil((Auth.lockUntil-Date.now())/1000);
+    if(wait>0)return authErr(`Too many tries. Wait ${wait} seconds and try again.`);
+    const pw=$("#auPw").value,keep=$("#auKeep").checked;
+    if(!pw)return authErr("Enter your password.");
+    const h=await pwHash(pw,usr.salt,usr.iter||PW_ITER);
+    if(!sameStr(h,usr.hash)){Auth.fails++;if(Auth.fails>=5){Auth.fails=0;Auth.lockUntil=Date.now()+30000;return authErr("Wrong password. Too many tries — wait 30 seconds.")}return authErr("Wrong password. Try again.")}
+    Auth.fails=0;Auth.back=null;Auth.enter(usr,keep);
+  }
+  else if(act==="auth-create"){
+    const name=$("#auName").value.trim().replace(/\s+/g," "),pw=$("#auPw").value,pw2=$("#auPw2").value;
+    const mv=$("#auMove"),move=mv?mv.checked:false,keep=$("#auKeep").checked;
+    Auth.ui={...ui,name,move,keep};
+    if(name.length<2)return authErr("Enter a name (at least 2 letters).");
+    if(us.some(x=>x.name.toLowerCase()===name.toLowerCase()))return authErr("That name is already used on this device. Pick another.");
+    if(pw.length<6)return authErr("Password must be at least 6 characters.");
+    if(pw!==pw2)return authErr("The two passwords don't match.");
+    const salt=toHex(crypto.getRandomValues(new Uint8Array(16))),hash=await pwHash(pw,salt,PW_ITER);
+    const id="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    const user={id,name,salt,iter:PW_ITER,hash,created:Date.now()};
+    try{
+      await Store.putRaw(REG_ID,{kind:"users",list:[...us,user]});
+      if(move&&Auth.hasDefaultData())await Store.moveDefaultTo(UPFX+id+"/");
+    }catch(e){return authErr("Couldn't create the account. Please try again.")}
+    Auth.back=null;Auth.enter(user,keep);toast("Account created — welcome, "+name);
+  }
+  else if(act==="auth-reset"){
+    const usr=us.find(x=>x.id===ui.pick);if(!usr)return;
+    if(!await ask(`Erase ${usr.name} and ALL of its budget and expenses? This can't be undone.`,"Erase everything"))return;
+    try{await Store.deletePrefix(UPFX+usr.id+"/");await Store.putRaw(REG_ID,{kind:"users",list:us.filter(x=>x.id!==usr.id)})}catch(e){return authErr("Couldn't erase the account. Please try again.")}
+    Auth.toSignIn(null);Auth.ui={view:"pick"};render();toast("Account erased");
+  }
+  else if(act==="auth-chpw"){
+    openSheet(`<h3>Change password</h3>
+      <div class="field"><label>Current password</label><input id="cpOld" type="password" autocomplete="current-password"></div>
+      <div class="field"><label>New password</label><input id="cpNew" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+      <div class="field"><label>Repeat new password</label><input id="cpNew2" type="password" autocomplete="new-password"></div>
+      <div id="cpMsg" class="hint" style="color:var(--bad);min-height:18px"></div>
+      <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn" data-action="auth-chpw-save">Save</button></div>`);
+  }
+  else if(act==="auth-chpw-save"){
+    const usr=us.find(x=>x.id===(Auth.user&&Auth.user.id));if(!usr)return;
+    const msg=t=>{$("#cpMsg").textContent=t};
+    const o=$("#cpOld").value,n=$("#cpNew").value,n2=$("#cpNew2").value;
+    if(n.length<6)return msg("New password must be at least 6 characters.");
+    if(n!==n2)return msg("The new passwords don't match.");
+    if(!sameStr(await pwHash(o,usr.salt,usr.iter||PW_ITER),usr.hash))return msg("Current password is wrong.");
+    const salt=toHex(crypto.getRandomValues(new Uint8Array(16))),hash=await pwHash(n,salt,PW_ITER);
+    try{await Store.putRaw(REG_ID,{kind:"users",list:us.map(x=>x.id===usr.id?{...x,salt,iter:PW_ITER,hash}:x)})}catch(e){return msg("Couldn't save. Please try again.")}
+    closeSheet();toast("Password changed");
+  }
+  else if(act==="auth-del"){
+    openSheet(`<h3>Delete this account?</h3><p style="font-size:14px;margin:0 0 12px">This permanently erases <b>${esc(Auth.user.name)}</b> and all of its budget, expenses and settings from this ${Store.mode==="cloud"?"Claude account":"device"}. Make a backup first if you might need it.</p>
+      <div class="field"><label>Type your password to confirm</label><input id="dlOld" type="password" autocomplete="current-password"></div>
+      <div id="dlMsg" class="hint" style="color:var(--bad);min-height:18px"></div>
+      <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn danger" data-action="auth-del-go">Delete forever</button></div>`);
+  }
+  else if(act==="auth-del-go"){
+    const usr=us.find(x=>x.id===(Auth.user&&Auth.user.id));if(!usr)return;
+    if(!sameStr(await pwHash($("#dlOld").value,usr.salt,usr.iter||PW_ITER),usr.hash)){$("#dlMsg").textContent="Wrong password.";return}
+    try{
+      if(Native)for(const pp of S.purchases)if(pp.photoPath)Native.call("deletePhoto",{name:pp.photoPath.replace(/^photos\//,"").split("?")[0]}).catch(()=>{});
+      await Store.deletePrefix(UPFX+usr.id+"/");await Store.putRaw(REG_ID,{kind:"users",list:us.filter(x=>x.id!==usr.id)});
+    }catch(e){$("#dlMsg").textContent="Couldn't delete. Please try again.";return}
+    Auth.leave();toast("Account deleted");
+  }
+  else if(act==="auth-fb-login-view"){Auth.ui={view:"fb-login",email:ui.email||""};render()}
+  else if(act==="auth-fb-create-view"){Auth.ui={view:"fb-create",email:ui.email||""};render()}
+  else if(act==="auth-fb-forgot-view"){Auth.ui={view:"fb-forgot",email:(($("#fbEmail")||{}).value||ui.email||"").trim()};render()}
+  else if(act==="auth-fb-login"){
+    const email=$("#fbEmail").value.trim(),pw=$("#fbPw").value,keep=$("#fbKeep").checked;
+    Auth.ui={...ui,email,keep};
+    if(!looksEmail(email))return authErr("Enter a valid email address.");
+    if(!pw)return authErr("Enter your password.");
+    const done=busyBtn(a,"Signing in…");
+    try{await Fire.signIn(email,pw,keep)}catch(e){done();return authErr(e.message||"Couldn't sign in.")}
+    await Auth.enterFb();toast("Signed in as "+email);
+  }
+  else if(act==="auth-fb-create"){
+    const email=$("#fbEmail").value.trim(),pw=$("#fbPw").value,pw2=$("#fbPw2").value,keep=$("#fbKeep").checked,mv=$("#fbMove");
+    Auth.ui={...ui,email,keep,move:mv?mv.checked:ui.move};
+    if(!looksEmail(email))return authErr("Enter a valid email address.");
+    if(pw.length<6)return authErr("Password must be at least 6 characters.");
+    if(pw!==pw2)return authErr("The two passwords don't match.");
+    const done=busyBtn(a,"Creating…");
+    try{await Fire.signUp(email,pw,keep)}catch(e){done();return authErr(e.message||"Couldn't create the account.")}
+    const from=ui.moveFrom!==undefined?ui.moveFrom:(mv&&mv.checked&&Auth.hasDefaultData()?"":null);
+    if(from!==null){
+      try{
+        await Store.movePrefix(from,FBPFX+Fire.sess.uid+"/",true);
+        if(from!==""){const lid=from.slice(UPFX.length,-1);await Store.putRaw(REG_ID,{kind:"users",list:Auth.users().filter(x=>x.id!==lid)})}
+      }catch(e){toast("Couldn't move your existing data — it's still on this device",true)}
+    }
+    await Auth.enterFb();toast("Account created — welcome!");
+  }
+  else if(act==="auth-fb-send"){
+    const email=$("#fbEmail").value.trim();Auth.ui={...ui,email,sent:false};
+    if(!looksEmail(email))return authErr("Enter a valid email address.");
+    const done=busyBtn(a,"Sending…");
+    try{await Fire.sendReset(email)}catch(e){done();return authErr(String(e.code).startsWith("EMAIL_NOT_FOUND")?"There's no account with that email.":(e.message||"Couldn't send the email."))}
+    Auth.ui={view:"fb-forgot",email,sent:true};render();
+  }
+  else if(act==="auth-fb-upgrade"){Auth.back=Auth.state;Auth.state="locked";Auth.ui={view:"fb-create",moveFrom:Store.prefix};render();window.scrollTo(0,0)}
+  else if(act==="auth-fb-sync"){busyBtn(a,"Syncing…");await Fire.sync();render();toast(Fire.status==="ok"?"Everything is up to date":(Fire.err||"Couldn't sync"),Fire.status!=="ok")}
+  else if(act==="auth-fb-signout"){
+    if(!await ask("Sign out of "+Auth.user.email+"? Your budget stays safe in your account — sign in again to get it back.","Sign out"))return;
+    try{await Fire.sync()}catch(e){}
+    if(Fire.status!=="ok"&&!await ask("Some recent changes haven't reached your account yet and will be lost. Sign out anyway?","Sign out anyway"))return;
+    const pre=Store.prefix,uid=Fire.sess.uid;
+    try{await Store.deletePrefix(pre)}catch(e){}
+    try{localStorage.removeItem("masrouf_tomb_"+uid)}catch(e){}
+    Auth.fbLeave();
+  }
+  else if(act==="auth-fb-chpw"){
+    openSheet(`<h3>Change password</h3>
+      <div class="field"><label>Current password</label><input id="fcOld" type="password" autocomplete="current-password"></div>
+      <div class="field"><label>New password</label><input id="fcNew" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+      <div class="field"><label>Repeat new password</label><input id="fcNew2" type="password" autocomplete="new-password"></div>
+      <div id="fcMsg" class="hint" style="color:var(--bad);min-height:18px"></div>
+      <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn" data-action="auth-fb-chpw-save">Save</button></div>`);
+  }
+  else if(act==="auth-fb-chpw-save"){
+    const msg=t=>{$("#fcMsg").textContent=t};
+    const o=$("#fcOld").value,n=$("#fcNew").value,n2=$("#fcNew2").value;
+    if(!o)return msg("Enter your current password.");
+    if(n.length<6)return msg("New password must be at least 6 characters.");
+    if(n!==n2)return msg("The new passwords don't match.");
+    const done=busyBtn(a,"Saving…");
+    try{await Fire.changePassword(o,n)}catch(e){done();return msg(e.message||"Couldn't change the password.")}
+    closeSheet();toast("Password changed");
+  }
+  else if(act==="auth-fb-del"){
+    openSheet(`<h3>Delete this account?</h3><p style="font-size:14px;margin:0 0 12px">This permanently erases <b>${esc(Auth.user.email)}</b> and all of its budget, expenses and settings — online and on this device. Make a backup first if you might need it.</p>
+      <div class="field"><label>Type your password to confirm</label><input id="fdOld" type="password" autocomplete="current-password"></div>
+      <div id="fdMsg" class="hint" style="color:var(--bad);min-height:18px"></div>
+      <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn danger" data-action="auth-fb-del-go">Delete forever</button></div>`);
+  }
+  else if(act==="auth-fb-del-go"){
+    const pw=$("#fdOld").value;if(!pw){$("#fdMsg").textContent="Enter your password.";return}
+    const done=busyBtn(a,"Deleting…");
+    try{await Fire.deleteAccount(pw)}catch(e){done();$("#fdMsg").textContent=e.message||"Couldn't delete the account.";return}
+    if(Native)for(const pp of S.purchases)if(pp.photoPath)Native.call("deletePhoto",{name:pp.photoPath.replace(/^photos\//,"").split("?")[0]}).catch(()=>{});
+    try{await Store.deletePrefix(Store.prefix)}catch(e){}
+    Auth.fbLeave();toast("Account deleted");
+  }
+}
+function busyBtn(a,t){
+  if(!a||!a.matches||!a.matches("button"))return()=>{};
+  const old=a.textContent;a.disabled=true;a.textContent=t;
+  return()=>{a.disabled=false;a.textContent=old};
+}
+function accountCardHTML(){
+  const us=Auth.users(),where=Store.mode==="cloud"?"Claude account":"device";
+  if(Auth.user&&Auth.user.fb)return `<section class="card"><h2>Account</h2>
+    <div><b>☁️ ${esc(Auth.user.email)}</b><div class="sub" id="fbStatus">${esc(Fire.statusText())}</div></div>
+    <div class="btnrow"><button class="btn small" data-action="auth-fb-sync">Sync now</button><button class="btn small ghost" data-action="auth-fb-signout">Sign out</button><button class="btn small ghost" data-action="auth-fb-chpw">Change password</button><button class="btn small ghost" data-action="auth-fb-del">Delete account</button></div>
+    <div class="hint">Your budget and expenses sync to your account, so every device you sign in on shows the same data. Receipt photos sync as thumbnails — full-size photos stay on the device that took them. Forgot your password? Tap "Forgot password?" on the sign-in screen and we'll email you a reset link.</div></section>`;
+  if(Auth.user)return `<section class="card"><h2>Account</h2>
+    <div><b>👤 ${esc(Auth.user.name)}</b><div class="sub">Device-only account. Its budget and expenses are separate from other accounts on this ${where}.</div></div>
+    <div class="btnrow"><button class="btn small" data-action="auth-fb-upgrade">Upgrade to synced account</button><button class="btn small ghost" data-action="auth-signout">Sign out</button><button class="btn small ghost" data-action="auth-chpw">Change password</button><button class="btn small ghost" data-action="auth-del">Delete account</button></div>
+    <div class="hint">A synced account keeps your data online, so you can use it on other devices and reset a forgotten password by email. Device-only accounts can't recover a lost password — keep a backup below.</div></section>`;
+  return `<section class="card"><h2>Account</h2>
+    <div style="font-size:14px">${us.length?"You're using Masrouf without an account.":"Sign in or create an account to sync your budget across your devices and never lose it."}</div>
+    <div class="btnrow"><button class="btn small" data-action="auth-open">Sign in or create an account</button></div>
+    <div class="hint">Without an account your data stays on this ${where} only.</div></section>`;
+}
+
+/* ===================== synced accounts via Firebase (v2.1) ===================== */
+const FB={apiKey:"AIzaSyCkvvy7XWVlrCaCmWHeQCiJo7khiwEjjJs",projectId:"masrouf-16004"};
+const FBPFX="fb_";
+const FB_AUTH="https://identitytoolkit.googleapis.com/v1/accounts:";
+const FB_ROOT=`projects/${FB.projectId}/databases/(default)/documents`;
+const FB_DOCS=`https://firestore.googleapis.com/v1/${FB_ROOT}`;
+const looksEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+function fbMsg(c){
+  c=String(c||"");
+  const m={EMAIL_EXISTS:"That email already has an account. Sign in instead.",INVALID_LOGIN_CREDENTIALS:"Wrong email or password.",INVALID_PASSWORD:"Wrong email or password.",EMAIL_NOT_FOUND:"Wrong email or password.",
+    INVALID_EMAIL:"That email address doesn't look right.",MISSING_EMAIL:"Enter your email address.",MISSING_PASSWORD:"Enter your password.",USER_DISABLED:"This account has been disabled.",
+    OPERATION_NOT_ALLOWED:"Email sign-in isn't switched on for this app yet.",CREDENTIAL_TOO_OLD_LOGIN_AGAIN:"Please sign out, sign in again and retry.",
+    TOKEN_EXPIRED:"Your sign-in expired. Please sign in again.",INVALID_REFRESH_TOKEN:"Your sign-in expired. Please sign in again.",USER_NOT_FOUND:"This account no longer exists.",
+    PERMISSION_DENIED:"The server refused this request. Please sign out and in again.",SESSION:"Your sign-in expired. Please sign out and in again."};
+  for(const k in m)if(c.startsWith(k))return m[k];
+  if(c.startsWith("TOO_MANY_ATTEMPTS"))return "Too many tries. Wait a few minutes and try again.";
+  if(c.startsWith("WEAK_PASSWORD"))return "Password must be at least 6 characters.";
+  if(c==="NETWORK")return "Couldn't reach the server. Check your internet connection.";
+  return "Something went wrong ("+c.slice(0,60)+").";
+}
+/* what goes to the server: photos that only exist on this device are replaced by the small thumbnail */
+function syncJSON(o){
+  const c={...o};delete c._u;delete c.id;
+  if(c.photoPath||c.photoAssetId){if(!c.photoData&&c.thumb)c.photoData=c.thumb;c.photoPath=null;c.photoAssetId=null}
+  let j=JSON.stringify(c);
+  if(j.length>900000&&c.photoData&&c.photoData!==c.thumb){c.photoData=c.thumb||null;j=JSON.stringify(c)}
+  return j;
+}
+const Fire={
+  sess:null,keep:true,status:"idle",last:0,err:"",busy:null,again:false,pushT:null,wired:false,
+  loadSess(){
+    let v=null,keep=true;
+    try{v=localStorage.getItem("masrouf_fb");if(!v){v=sessionStorage.getItem("masrouf_fb");keep=false}}catch(e){}
+    try{this.sess=v?JSON.parse(v):null}catch(e){this.sess=null}
+    this.keep=keep;return this.sess;
+  },
+  saveSess(){try{localStorage.removeItem("masrouf_fb");sessionStorage.removeItem("masrouf_fb");if(this.sess)(this.keep?localStorage:sessionStorage).setItem("masrouf_fb",JSON.stringify(this.sess))}catch(e){}},
+  setSess(j,keep,email){
+    this.sess={uid:j.localId,email:j.email||email,refresh:j.refreshToken,id:j.idToken,exp:Date.now()+Number(j.expiresIn||3600)*1000};
+    this.keep=keep!==false;this.saveSess();
+  },
+  active(){return !!(this.sess&&Store.prefix===FBPFX+this.sess.uid+"/")},
+  async call(url,method,body,auth,raw){
+    const headers={};
+    if(body!=null)headers["Content-Type"]=raw?"application/x-www-form-urlencoded":"application/json";
+    if(auth)headers.Authorization="Bearer "+await this.token();
+    let r;
+    try{r=await httpReq(url,method,headers,body==null?null:(raw?body:JSON.stringify(body)))}catch(e){throw {code:"NETWORK",message:fbMsg("NETWORK")}}
+    let j={};try{j=r.text?JSON.parse(r.text):{}}catch(e){}
+    if(r.status>=400){
+      const er=(Array.isArray(j)?(j[0]&&j[0].error):j.error)||{};
+      let c=String(er.message||"");if(!/^[A-Z][A-Z_]+/.test(c))c=er.status||c||("HTTP "+r.status);
+      throw {code:c,status:r.status,message:fbMsg(c)};
+    }
+    return j;
+  },
+  async token(){
+    const s=this.sess;if(!s)throw {code:"SESSION",message:fbMsg("SESSION")};
+    if(Date.now()<s.exp-60000)return s.id;
+    let j;
+    try{j=await this.call(`https://securetoken.googleapis.com/v1/token?key=${FB.apiKey}`,"POST","grant_type=refresh_token&refresh_token="+encodeURIComponent(s.refresh),false,true)}
+    catch(e){if(e.code==="NETWORK")throw e;throw {code:"SESSION",message:fbMsg("SESSION")}}
+    s.id=j.id_token;s.refresh=j.refresh_token||s.refresh;s.exp=Date.now()+Number(j.expires_in||3600)*1000;this.saveSess();
+    return s.id;
+  },
+  async signUp(email,pw,keep){this.setSess(await this.call(FB_AUTH+"signUp?key="+FB.apiKey,"POST",{email,password:pw,returnSecureToken:true}),keep,email)},
+  async signIn(email,pw,keep){this.setSess(await this.call(FB_AUTH+"signInWithPassword?key="+FB.apiKey,"POST",{email,password:pw,returnSecureToken:true}),keep,email)},
+  verify(pw){return this.call(FB_AUTH+"signInWithPassword?key="+FB.apiKey,"POST",{email:this.sess.email,password:pw,returnSecureToken:true})},
+  sendReset(email){return this.call(FB_AUTH+"sendOobCode?key="+FB.apiKey,"POST",{requestType:"PASSWORD_RESET",email})},
+  async changePassword(oldPw,newPw){
+    const v=await this.verify(oldPw);
+    const j=await this.call(FB_AUTH+"update?key="+FB.apiKey,"POST",{idToken:v.idToken,password:newPw,returnSecureToken:true});
+    this.setSess(j,this.keep,this.sess.email);
+  },
+  async deleteAccount(pw){
+    const v=await this.verify(pw);
+    const ids=[...(await this.listMeta()).keys()];
+    await this.commit(ids.map(id=>({delete:`${FB_ROOT}/users/${this.sess.uid}/docs/${encodeURIComponent(id)}`})));
+    await this.call(FB_AUTH+"delete?key="+FB.apiKey,"POST",{idToken:v.idToken});
+    this.clearTombs();
+  },
+  /* ---- Firestore ---- */
+  docName(id){return `${FB_ROOT}/users/${this.sess.uid}/docs/${encodeURIComponent(id)}`},
+  wr(id,json,u,del){return {update:{name:this.docName(id),fields:{data:{stringValue:json},updated:{integerValue:String(u)},deleted:{booleanValue:!!del}}},updateMask:{fieldPaths:["data","updated","deleted"]},_sz:json.length}},
+  async listMeta(){
+    const out=new Map();let tok="";
+    do{
+      const u=`${FB_DOCS}/users/${this.sess.uid}/docs?pageSize=300&mask.fieldPaths=updated&mask.fieldPaths=deleted${tok?"&pageToken="+encodeURIComponent(tok):""}`;
+      const j=await this.call(u,"GET",null,true);
+      (j.documents||[]).forEach(d=>{const f=d.fields||{};out.set(decodeURIComponent(d.name.split("/").pop()),{u:Number(f.updated&&f.updated.integerValue)||0,del:!!(f.deleted&&f.deleted.booleanValue)})});
+      tok=j.nextPageToken||"";
+    }while(tok);
+    return out;
+  },
+  async fetchDocs(ids){
+    const out=new Map();
+    for(let i=0;i<ids.length;i+=15){
+      const j=await this.call(FB_DOCS+":batchGet","POST",{documents:ids.slice(i,i+15).map(id=>this.docName(id))},true);
+      (Array.isArray(j)?j:[]).forEach(x=>{
+        if(!x.found)return;const f=x.found.fields||{};
+        try{const o=JSON.parse((f.data&&f.data.stringValue)||"null");if(o&&typeof o==="object")out.set(decodeURIComponent(x.found.name.split("/").pop()),{o,u:Number(f.updated&&f.updated.integerValue)||0})}catch(e){}
+      });
+    }
+    return out;
+  },
+  async commit(writes){
+    for(let i=0;i<writes.length;){
+      let n=0,sz=0;while(i+n<writes.length&&n<100&&sz<3e6){sz+=writes[i+n]._sz||0;n++}
+      await this.call(FB_DOCS+":commit","POST",{writes:writes.slice(i,i+n).map(w=>{const {_sz,...r}=w;return r})},true);
+      i+=n;
+    }
+  },
+  /* ---- deletions made while signed in, waiting to reach the server ---- */
+  tombs(){try{return JSON.parse(localStorage.getItem("masrouf_tomb_"+this.sess.uid)||"{}")}catch(e){return{}}},
+  setTombs(o){try{localStorage.setItem("masrouf_tomb_"+this.sess.uid,JSON.stringify(o))}catch(e){}},
+  addTomb(id){const t=this.tombs();t[id]=Date.now();this.setTombs(t)},
+  clearTombs(){try{localStorage.removeItem("masrouf_tomb_"+this.sess.uid)}catch(e){}},
+  /* ---- two-way sync: newest edit of each document wins ---- */
+  sync(){
+    if(!this.active())return Promise.resolve();
+    if(this.busy){this.again=true;return this.busy}
+    this.busy=this._sync().finally(()=>{this.busy=null;if(this.again){this.again=false;this.queue()}});
+    return this.busy;
+  },
+  queue(){
+    if(!this.active())return;
+    clearTimeout(this.pushT);this.status="pending";this.paint();
+    this.pushT=setTimeout(()=>this.sync(),1500);
+  },
+  async _sync(){
+    const uid=this.sess.uid,pfx=Store.prefix;
+    this.status="syncing";this.paint();
+    try{
+      const remote=await this.listMeta(),tomb=this.tombs();
+      const local=new Map(Store.docs().filter(d=>d.id[0]!=="_").map(d=>[d.id,d]));
+      const push=[],pull=[],dropLocal=[],tombPush=[],tombDone=[];
+      for(const [id,ts] of Object.entries(tomb)){
+        const r=remote.get(id);
+        if(r&&!r.del&&r.u>ts){delete tomb[id];tombDone.push(id);continue}   /* edited elsewhere after the delete: keep it */
+        if(r&&r.del&&r.u>=ts){tombDone.push(id);continue}
+        tombPush.push([id,ts]);
+      }
+      const skip=new Set([...tombPush.map(x=>x[0])]);
+      for(const [id,d] of local){
+        if(skip.has(id))continue;
+        const u=Number(d._u)||0,r=remote.get(id);
+        if(!r)push.push(id);
+        else if(r.del){if(r.u>=u)dropLocal.push(id);else push.push(id)}
+        else if(r.u>u)pull.push(id);
+        else if(r.u<u)push.push(id);
+      }
+      for(const [id,r] of remote)if(!local.has(id)&&!r.del&&!skip.has(id))pull.push(id);
+      const got=pull.length?await this.fetchDocs(pull):new Map();
+      const apply=[];
+      got.forEach((v,id)=>{
+        const cur=local.get(id),o={...v.o};
+        if(cur&&cur.photoPath&&!o.photoPath){o.photoPath=cur.photoPath;o.photoAssetId=cur.photoAssetId||null;o.photoData=cur.photoData||null}
+        o._u=v.u;apply.push([id,o]);
+      });
+      const now=Date.now(),writes=[];
+      push.forEach(id=>{
+        const d=local.get(id);let u=Number(d._u)||0;
+        if(!u){u=now;apply.push([id,{...d,_u:u}])}
+        writes.push(this.wr(id,syncJSON(d),u,false));
+      });
+      tombPush.forEach(([id,ts])=>writes.push(this.wr(id,"",ts,true)));
+      if(writes.length)await this.commit(writes);
+      if(!this.sess||this.sess.uid!==uid||Store.prefix!==pfx)return;
+      tombPush.forEach(([id])=>delete tomb[id]);tombDone.forEach(id=>delete tomb[id]);this.setTombs(tomb);
+      if(apply.length||dropLocal.length){
+        await Store.writeLocal(apply,dropLocal);
+        if(got.size||dropLocal.length)ingest(Store.docs());
+      }
+      this.status="ok";this.last=Date.now();this.err="";
+    }catch(e){
+      this.status=e&&e.code==="NETWORK"?"offline":"error";
+      this.err=(e&&e.message)||"Sync failed";
+    }
+    this.paint();
+  },
+  statusText(){
+    const ago=()=>{const s=Math.round((Date.now()-this.last)/1000);return s<10?"just now":s<60?s+" seconds ago":s<3600?Math.round(s/60)+" min ago":"a while ago"};
+    return {syncing:"Syncing…",pending:"Waiting to sync…",ok:"Synced "+ago(),offline:"Offline — your changes will sync when you're back online",error:"Couldn't sync: "+this.err,idle:"Signed in"}[this.status]||"";
+  },
+  paint(){const el=document.getElementById("fbStatus");if(el)el.textContent=this.statusText()},
+  start(){
+    if(!this.wired){
+      this.wired=true;
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)this.sync()});
+      window.addEventListener("online",()=>this.sync());
+      setInterval(()=>{if(!document.hidden)this.sync()},60000);
+    }
+    setTimeout(()=>this.sync(),200);
+  }
+};
+
+/* ===================== budget maths ===================== */
+const budgetFor=ym=>Number(S.settings.monthBudgets[ym]??S.settings.monthlyBudget)||0;
+const inMonth=ym=>S.purchases.filter(p=>p.date&&ymOf(p.date)===ym);
+const spentIn=ym=>inMonth(ym).reduce((a,p)=>a+(Number(p.amountUSD)||0),0);
+function trackedSince(){
+  const dates=S.purchases.map(p=>p.date).filter(Boolean).sort();
+  const st=S.settings.startDate||todayISO();
+  return dates.length&&dates[0]<st?dates[0]:st;
+}
+function status(spent,projected,budget){
+  if(!budget)return "na";
+  if(spent>budget)return "over";
+  if(projected>budget)return "pace";
+  const w=budget*(Number(S.settings.warnPct)||85)/100;
+  if(spent>=w||projected>=w)return "watch";
+  return "ok";
+}
+const STATUS_TXT={ok:"On track",watch:"Getting close",pace:"On pace to exceed",over:"Over budget",na:"No budget set"};
+function monthStats(ym){
+  const t=todayISO(),cur=ymOf(t),budget=budgetFor(ym),spent=spentIn(ym),dim=daysInYM(ym);
+  let projected=spent,kind="past",early=false;
+  if(ym===cur){kind="current";
+    const start=trackedSince();
+    const firstDay=ymOf(start)===ym?Number(start.slice(8,10)):1;
+    const elapsed=Number(t.slice(8,10))-firstDay+1, span=dim-firstDay+1;
+    projected=elapsed>0?spent/elapsed*span:spent; early=elapsed<4;
+    projected=Math.max(projected,spent);
+  }else if(ym>cur){kind="future";projected=0}
+  return {ym,budget,spent,projected,kind,early,status:status(spent,projected,budget),dim};
+}
+function quarterOf(ym){const [y,m]=ym.split("-").map(Number);const q=Math.floor((m-1)/3);return {y,q:q+1,months:[0,1,2].map(i=>`${y}-${pad(q*3+i+1)}`)}}
+function quarterStats(ym){
+  const Q=quarterOf(ym),startYM=ymOf(trackedSince());
+  const ms=Q.months.map(m=>({...monthStats(m),tracked:m>=startYM}));
+  const known=ms.filter(m=>m.tracked&&m.kind!=="future");
+  const avg=known.length?known.reduce((a,m)=>a+m.projected,0)/known.length:0;
+  ms.forEach(m=>{if(m.kind==="future"&&m.tracked){m.projected=avg;m.estimated=true}});
+  const t=ms.filter(m=>m.tracked);
+  const budget=t.reduce((a,m)=>a+m.budget,0),spent=t.reduce((a,m)=>a+m.spent,0),projected=t.reduce((a,m)=>a+m.projected,0);
+  return {...Q,ms,budget,spent,projected,status:status(spent,projected,budget),partial:t.length<3};
+}
+
+/* completeness: what still needs filling in */
+function missingOf(p){
+  const m=[];
+  if(p.type!=="note"&&!p.photoAssetId&&!p.photoPath&&!p.thumb)m.push("photo");
+  if(p.type==="note"&&!(p.description||p.notes||"").trim())m.push("description");
+  if(!p.merchant)m.push("what / where");
+  if(!p.location)m.push("location");
+  if(!p.date)m.push("date");
+  if(!(Number(p.amount)>0))m.push("amount");
+  if(!p.category)m.push("category");
+  if(!p.accountId&&!p.payment)m.push("payment method");
+  return m;
+}
+
+
+/* ===================== mood cartoon ===================== */
+function moodOf(m){
+  if(m.status==="over")return "broke";
+  if(m.status==="pace"||m.status==="watch")return "tight";
+  if(!m.budget)return "calc";
+  return m.spent/m.budget>=0.35?"calc":"fresh";
+}
+function moodSVG(mood){
+  const O='stroke="#1d2420" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+  const SK="#f6c79a",SH="var(--shirt)";
+  const bgc={fresh:"#d9f5df",calc:"#dde9fb",tight:"#ffefc2",broke:"#fde0db"}[mood];
+  const arm=(d,hx,hy)=>`<path d="${d}" fill="none" stroke="#1d2420" stroke-width="17" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${SH}" stroke-width="11" stroke-linecap="round"/><circle cx="${hx}" cy="${hy}" r="8.5" fill="${SK}" ${O}/>`;
+  const bill=(x,y,delay,sc=1)=>`<g transform="translate(${x} ${y}) scale(${sc})"><g class="anim a-bill" style="animation-delay:${delay}s"><rect x="-17" y="-10" width="34" height="20" rx="3" fill="#8fdc9c" ${O.replace('3"','2.2"')}/><circle cx="0" cy="0" r="5.5" fill="none" stroke="#2f7a45" stroke-width="1.8"/><text x="0" y="3.6" font-size="9" font-weight="800" text-anchor="middle" fill="#2f7a45" font-family="Fredoka,sans-serif">$</text></g></g>`;
+  const star=(x,y,d)=>`<g transform="translate(${x} ${y})"><path class="anim a-twinkle" style="animation-delay:${d}s" d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z" fill="#ffd23f" stroke="#1d2420" stroke-width="1.5"/></g>`;
+  const body=`<ellipse cx="160" cy="206" rx="72" ry="6" fill="rgba(0,0,0,.10)"/><path d="M116 210 Q114 152 160 148 Q206 152 204 210 Z" fill="${SH}" ${O}/><path d="M150 150 L160 164 L170 150" fill="none" ${O}/>`;
+  const head=`<circle cx="160" cy="110" r="33" fill="${SK}" ${O}/><path d="M128 104 Q130 72 162 74 Q193 75 193 102 Q182 89 164 93 Q150 86 128 104Z" fill="#3b2a20" ${O}/><circle cx="140" cy="122" r="5" fill="#ff9c8a" opacity=".7"/><circle cx="180" cy="122" r="5" fill="#ff9c8a" opacity=".7"/>`;
+  let back="",arms="",face="",front="",wrapCls="";
+  if(mood==="fresh"){
+    back=bill(70,60,0)+bill(250,52,.5)+bill(110,28,1)+bill(214,22,.3,.85)+bill(40,120,.8,.8)+bill(282,112,1.2,.8)+star(150,30,0)+star(268,84,.6)+star(56,86,1.1);
+    arms=arm("M130 162 Q104 144 96 112",95,106)+arm("M190 162 Q216 144 224 112",225,106);
+    face=`<path d="M144 108 q5 -7 10 0" fill="none" ${O}/><path d="M166 108 q5 -7 10 0" fill="none" ${O}/><path d="M146 119 Q160 138 174 119 Z" fill="#8a2f2f" ${O}/><path d="M152 127 Q160 133 168 127" fill="#ff8f8f" stroke="none"/>`;
+    front=bill(95,96,.2,.9)+bill(225,96,.7,.9);
+  }else if(mood==="calc"){
+    const sym=(t,x,y,d)=>`<text class="anim a-sym" style="animation-delay:${d}s" x="${x}" y="${y}" font-size="20" font-weight="700" text-anchor="middle" fill="#3a6fd8" font-family="Fredoka,sans-serif">${t}</text>`;
+    back=sym("+",96,70,0)+sym("÷",226,58,.6)+sym("%",250,100,1.3)+sym("×",82,112,1.9)+sym("=",120,40,2.2)+`<g transform="translate(232 30)"><g class="anim a-bob"><rect x="-26" y="-14" width="52" height="26" rx="13" fill="#fff" ${O.replace('3"','2"')}/><text x="0" y="5" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2420" font-family="Fredoka,sans-serif">hmm…</text></g></g>`;
+    arms=arm("M130 162 Q116 140 140 130",141,130)+`<path d="M141 130 L151 108" stroke="#1d2420" stroke-width="7" stroke-linecap="round"/><path d="M141 130 L151 108" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/>`;
+    face=`<path d="M141 99 l12 2" ${O}/><path d="M179 99 l-12 2" ${O}/><circle cx="151" cy="110" r="3.4" fill="#1d2420"/><circle cx="171" cy="110" r="3.4" fill="#1d2420"/><path d="M152 125 q8 3 15 -2" fill="none" ${O}/>`;
+    front=`<g class="anim a-tap"><rect x="180" y="152" width="40" height="52" rx="6" fill="#e8ebf0" ${O}/><rect x="186" y="158" width="28" height="12" rx="2" fill="#b9e4c9" stroke="#1d2420" stroke-width="2"/>`+
+      [0,1,2].map(r=>[0,1,2].map(c=>`<rect x="${187+c*9}" y="${175+r*9}" width="6" height="6" rx="1.5" fill="${r===2&&c===2?'#ff8a5b':'#9aa3ad'}"/>`).join("")).join("")+`</g>`+arm("M190 162 Q204 186 196 192",196,192);
+  }else if(mood==="tight"){
+    wrapCls="a-shake";
+    back=`<g transform="translate(258 52)"><g class="anim a-fly"><g class="anim a-flap" style="transform-origin:0 0"><path d="M-6 -4 Q-22 -22 -30 -6 Q-18 -6 -6 0Z" fill="#fff" ${O.replace('3"','2"')}/><path d="M6 -4 Q22 -22 30 -6 Q18 -6 6 0Z" fill="#fff" ${O.replace('3"','2"')}/></g><rect x="-15" y="-6" width="30" height="16" rx="3" fill="#8fdc9c" ${O.replace('3"','2"')}/><text x="0" y="6" font-size="9" font-weight="800" text-anchor="middle" fill="#2f7a45" font-family="Fredoka,sans-serif">$</text></g></g>`+
+      `<text x="80" y="64" font-size="26" font-weight="700" fill="#e0a023" font-family="Fredoka,sans-serif" class="anim a-bob">!</text>`;
+    arms=`<circle cx="160" cy="166" r="11" fill="#ffd23f" ${O}/><text x="160" y="170.5" font-size="11" font-weight="800" text-anchor="middle" fill="#9a6b00" font-family="Fredoka,sans-serif">$</text>`+arm("M130 162 Q140 182 152 172",152,172)+arm("M190 162 Q180 182 168 172",168,172);
+    face=`<path d="M141 96 l11 -4" ${O}/><path d="M179 96 l-11 -4" ${O}/><circle cx="150" cy="108" r="6.5" fill="#fff" ${O.replace('3"','2"')}/><circle cx="170" cy="108" r="6.5" fill="#fff" ${O.replace('3"','2"')}/><circle cx="150" cy="109" r="2.4" fill="#1d2420"/><circle cx="170" cy="109" r="2.4" fill="#1d2420"/><path d="M146 126 q3.5 -4 7 0 q3.5 4 7 0 q3.5 -4 7 0 q3.5 4 7 0" fill="none" ${O}/>`;
+    front=`<g transform="translate(195 88)"><path class="anim a-drip" d="M0 0 Q-5 8 0 11 Q5 8 0 0Z" fill="#7cc8ff" stroke="#1d2420" stroke-width="1.6"/></g><g transform="translate(126 94)"><path class="anim a-drip" style="animation-delay:.7s" d="M0 0 Q-4 7 0 9 Q4 7 0 0Z" fill="#7cc8ff" stroke="#1d2420" stroke-width="1.6"/></g>`;
+  }else{
+    back=`<g transform="translate(262 180)"><path d="M-26 0 L-26 22 L26 22 L26 0 Z" fill="#8b5a3c" ${O}/><path d="M-26 0 L-20 -16 L20 -16 L26 0Z" fill="#a8714e" ${O}/><path d="M-14 6 h28" stroke="#5e3a25" stroke-width="2"/></g>`+
+      `<g transform="translate(262 150)"><g class="anim a-moth"><g class="anim a-flap"><path d="M0 0 Q-12 -10 -14 2 Q-6 4 0 0Z" fill="#cfc6b8" stroke="#1d2420" stroke-width="1.6"/><path d="M0 0 Q12 -10 14 2 Q6 4 0 0Z" fill="#cfc6b8" stroke="#1d2420" stroke-width="1.6"/></g><ellipse cx="0" cy="1" rx="2.5" ry="5" fill="#6b625a"/></g></g>`+
+      `<g transform="translate(70 70)"><g class="anim a-bob"><rect x="-22" y="-14" width="44" height="26" rx="13" fill="#fff" ${O.replace('3"','2"')}/><text x="0" y="5" font-size="14" font-weight="700" text-anchor="middle" fill="#1d2420" font-family="Fredoka,sans-serif">…</text></g></g>`;
+    arms=arm("M130 162 Q112 176 110 188",110,190)+arm("M190 162 Q208 176 210 188",210,190)+
+      `<path d="M98 194 Q110 216 122 194 Z" fill="#fff" ${O}/><path d="M198 194 Q210 216 222 194 Z" fill="#fff" ${O}/>`;
+    face=`<path d="M142 100 l11 3" ${O}/><path d="M178 100 l-11 3" ${O}/><path d="M145 110 q5 4 10 0" fill="none" ${O}/><path d="M165 110 q5 4 10 0" fill="none" ${O}/><path d="M150 130 Q160 121 170 130" fill="none" ${O}/><g transform="translate(147 116)"><path class="anim a-drip" d="M0 0 Q-3 6 0 8 Q3 6 0 0Z" fill="#7cc8ff" stroke="#1d2420" stroke-width="1.4"/></g>`;
+  }
+  return `<svg viewBox="0 0 320 214" role="img" aria-label="${{fresh:"Cartoon person happily throwing money in the air",calc:"Cartoon person doing sums on a calculator",tight:"Nervous cartoon person clutching their last coin",broke:"Cartoon person showing empty pockets next to an empty wallet"}[mood]}">
+    <rect class="scene-bg" x="0" y="0" width="320" height="214" rx="16" fill="${bgc}"/>${back}<g class="anim ${wrapCls}">${body}${arms}${head}${face}</g>${front}</svg>`;
+}
+function moodHTML(m){
+  const mood=moodOf(m),pct=m.budget?Math.round(m.spent/m.budget*100):0,left=Math.max(0,m.budget-m.spent);
+  const T={fresh:["Make it rain!",`Budget's fresh — ${usd0(left)} to play with.`],
+    calc:["Crunching the numbers…",`${pct}% spent. Still on track — keep counting.`],
+    tight:["Easy, tiger.",`${pct}% spent · heading for ${usd0(m.projected)} by month end.`],
+    broke:["Pockets: officially empty.",`Over budget by ${usd0(m.spent-m.budget)}.`]}[mood];
+  return `<div class="mood">${moodSVG(mood)}<div class="mood-title">${T[0]}</div><div class="mood-sub">${T[1]}</div></div>`;
+}
+
+/* ===================== rendering ===================== */
+function render(){
+  if(Auth.state==="locked"){$("#nav").hidden=true;$("#app").innerHTML=authHTML();return}
+  if(!S.ready)return;
+  $("#nav").hidden=false;
+  document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.view));
+  const head=`<header class="top"><div class="brand">Masrouf<small>Every dollar, traced</small></div>
+    <span class="pill ${Store.mode==="local"?"local":""}">${Auth.user?"👤 "+esc(Auth.user.name)+" · ":""}${Store.label()}</span></header>`;
+  const body=S.view==="weeks"?renderWeeks():S.view==="settings"?renderSettings():renderHome();
+  $("#app").innerHTML=head+body;
+}
+
+function alertsHTML(){
+  const out=[],t=todayISO(),wk=weekOf(t),left=diffDays(wk.end,t);
+  const remind=Number(S.settings.remindDays);
+  const inWeek=w=>S.purchases.filter(p=>p.date&&p.date>=w.start&&p.date<=w.end);
+  const incThis=inWeek(wk).filter(p=>missingOf(p).length);
+  if(left<=remind&&!S.reviews[wk.key]){
+    const when=left===0?"today":left===1?"tomorrow":`in ${left} days`;
+    out.push(`<div class="alert ${incThis.length?"warn":"info"}"><span class="ic">⏰</span><div><strong>This week closes ${when} (${shortDate(wk.end)})</strong>
+      ${incThis.length?`${incThis.length} purchase${incThis.length>1?"s are":" is"} missing details. Finish them before the week closes.`:"Everything this week is complete. Did you forget to log anything?"}
+      <div class="act"><button class="btn small" data-action="goto-week" data-ym="${ymOf(wk.start)}">Review this week</button></div></div></div>`);
+  }
+  // overdue: earlier weeks (within tracking) that have incomplete entries
+  const overdue=S.purchases.filter(p=>p.date&&p.date<wk.start&&missingOf(p).length);
+  if(overdue.length){
+    out.push(`<div class="alert bad"><span class="ic">⚠️</span><div><strong>${overdue.length} older purchase${overdue.length>1?"s":""} still incomplete</strong>From weeks that already closed.
+      <div class="act"><button class="btn small" data-action="open-edit" data-id="${esc(overdue[0].id)}">Fix the first one</button></div></div></div>`);
+  }
+  const m=monthStats(ymOf(t)),q=quarterStats(ymOf(t));
+  if(m.status==="over")out.push(`<div class="alert bad"><span class="ic">🚨</span><div><strong>${ymLabel(m.ym)} budget exceeded</strong>You've spent ${usd0(m.spent)} of ${usd0(m.budget)}.</div></div>`);
+  else if(m.status==="pace")out.push(`<div class="alert bad"><span class="ic">📈</span><div><strong>On pace to exceed this month</strong>At this rate you'll reach about ${usd0(m.projected)} against ${usd0(m.budget)}.${m.early?" (Early estimate.)":""}</div></div>`);
+  if(q.status==="over"||q.status==="pace")out.push(`<div class="alert warn"><span class="ic">🗓️</span><div><strong>Q${q.q} heading over budget</strong>Projected ${usd0(q.projected)} vs. ${usd0(q.budget)} for the quarter.</div></div>`);
+  return out.join("");
+}
+
+function barHTML(spent,projected,budget){
+  const max=Math.max(budget,projected,spent,1);
+  const sp=Math.min(100,spent/max*100),bmark=budget/max*100;
+  const st=status(spent,projected,budget);
+  const col=st==="over"||st==="pace"?"var(--bad)":st==="watch"?"var(--warn)":"var(--accent)";
+  return `<div class="bar"><i style="width:${sp}%;background:${col}"></i>${budget?`<b style="left:calc(${bmark}% - 1px)"></b>`:""}</div>`;
+}
+
+const ACCT_SUGGEST=["Cash","Cash (LBP)","Whish","OMT","Credit card","Debit card","Bank account","Savings"];
+const acctUSD=a=>a.currency==="LBP"?(Number(a.amount)||0)/(Number(S.settings.rate)||89500):(Number(a.amount)||0);
+function moneyHTML(){
+  const list=Array.isArray(S.settings.accounts)?S.settings.accounts:[];
+  const total=list.reduce((t,a)=>t+acctUSD(a),0);
+  const rows=list.map(a=>`<div class="mrow"><div class="mname">${esc(a.name||"Unnamed")}</div>
+    <div class="mamt">${esc(a.currency==="LBP"?lbp(a.amount):usd(a.amount))}${a.currency==="LBP"?`<small>≈ ${usd(acctUSD(a))}</small>`:""}</div></div>`).join("");
+  return `<section class="card money"><h2>💰 My money <button class="link" data-action="edit-accounts">${list.length?"Edit":"Add"}</button></h2>
+    ${list.length?`${rows}<div class="mtotal"><span class="sub">Total</span><b>${usd(total)}</b></div>`
+    :`<div class="empty">List where your money is — Cash, Whish, credit cards — and how much is in each.</div><button class="btn small" data-action="edit-accounts">Add my money</button>`}
+  </section>`;
+}
+let acctDraft=null,acctReturn=false;
+function openAccounts(){
+  const cur=Array.isArray(S.settings.accounts)?S.settings.accounts:[];
+  acctDraft=cur.length?cur.map(a=>({...a})):[{id:"a_"+Date.now(),name:"Cash",amount:"",currency:"USD"}];
+  renderAccounts();
+}
+function renderAccounts(){
+  openSheetKeep(`<h3>My money</h3>
+    <div class="acctheads"><span>Form</span><span>How much</span><span>Currency</span><span></span></div>
+    ${acctDraft.map((a,i)=>`<div class="acctrow"><input list="dlAcct" data-ai="${i}" data-f="name" value="${esc(a.name)}" placeholder="e.g. Whish" aria-label="Form"><input type="number" inputmode="decimal" step="any" data-ai="${i}" data-f="amount" value="${esc(a.amount)}" placeholder="0" aria-label="Amount">
+      <select data-ai="${i}" data-f="currency" aria-label="Currency"><option ${a.currency!=="LBP"?"selected":""}>USD</option><option ${a.currency==="LBP"?"selected":""}>LBP</option></select>
+      <button class="x" data-action="acct-del" data-i="${i}" aria-label="Remove">✕</button></div>`).join("")}
+    <datalist id="dlAcct">${ACCT_SUGGEST.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
+    <button class="btn ghost small" data-action="acct-add" style="margin:4px 0 12px">+ Add another</button>
+    <div class="hint" style="margin-bottom:12px">Type your own name or pick a suggestion. LBP amounts are shown in USD too, at ${Number(S.settings.rate).toLocaleString()} LBP/USD.</div>
+    <div class="actions"><button class="btn ghost" data-action="acct-cancel">Cancel</button><button class="btn" data-action="acct-save">Save</button></div>`);
+}
+function readAccounts(){
+  document.querySelectorAll("#sheet [data-ai]").forEach(el=>{const a=acctDraft[Number(el.dataset.ai)];if(a)a[el.dataset.f]=el.value});
+}
+function renderHome(){
+  const t=todayISO(),ym=ymOf(t),m=monthStats(ym),q=quarterStats(ym),wk=weekOf(t);
+  const left=Math.max(0,m.budget-m.spent);
+  const weekItems=S.purchases.filter(p=>p.date&&p.date>=wk.start&&p.date<=wk.end);
+  const weekTotal=weekItems.reduce((a,p)=>a+(Number(p.amountUSD)||0),0);
+  const wIdx=weeksOfMonth(ym).findIndex(w=>w.key===wk.key)+1;
+  const upd=U.state==="available"?`<div class="alert info"><span class="ic">🎁</span><div><strong>Update ${esc(U.manifest.version)} is available</strong><div class="act"><button class="btn small" data-action="install-update">Install now</button></div></div></div>`
+    :U.state==="shell"?`<div class="alert info"><span class="ic">📲</span><div><strong>A new app version (${esc(U.manifest.version)}) is available</strong><div class="act"><button class="btn small" data-action="open-releases">Download</button></div></div></div>`:"";
+  return `${moneyHTML()}${upd}${alertsHTML()}
+  <section class="card"><h2>${ymLabel(ym)} <span class="chip ${m.status}">${STATUS_TXT[m.status]}</span></h2>
+    ${moodHTML(m)}
+    <div class="row between"><div><div class="big">${usd0(m.spent)}</div><div class="sub">spent of ${usd0(m.budget)} budget</div></div>
+    <div style="text-align:right"><div style="font-weight:700">${usd0(left)}</div><div class="sub">left</div></div></div>
+    ${barHTML(m.spent,m.projected,m.budget)}
+    <div class="row between sub"><span>Projected month end: <b style="color:var(--ink)">${usd0(m.projected)}</b>${m.early?" · early estimate":""}</span>
+    <button class="link" data-action="edit-month-budget" data-ym="${ym}">Edit budget</button></div>
+  </section>
+  <section class="card"><h2>Q${q.q} ${q.y} · ${q.months.map(x=>MONTHS[Number(x.slice(5))-1]).join("–")} <span class="chip ${q.status}">${STATUS_TXT[q.status]}</span></h2>
+    <div class="row between"><div><div class="big">${usd0(q.projected)}</div><div class="sub">projected quarter spend vs ${usd0(q.budget)}</div></div></div>
+    ${barHTML(q.spent,q.projected,q.budget)}
+    <div class="sub">Spent so far: ${usd0(q.spent)}${q.partial?" · you started tracking partway through this quarter, so earlier months aren't counted":""}</div>
+    <div class="qgrid">${q.ms.map(x=>`<div class="qm ${x.kind==="current"?"cur":""}"><div class="n">${MONTHS[Number(x.ym.slice(5))-1]}</div>
+      ${x.tracked?`<div class="v">${usd0(x.kind==="past"?x.spent:x.projected)}</div><div class="t">${x.kind==="past"?"actual":x.kind==="current"?"projected":"estimated"} · budget ${usd0(x.budget)}</div>`
+      :`<div class="v" style="color:var(--muted)">—</div><div class="t">not tracked</div>`}</div>`).join("")}</div>
+  </section>
+  ${rangeHTML()}
+  <section class="card"><h2>Week ${wIdx} · ${shortDate(wk.start)}–${shortDate(wk.end)} <span class="sub" style="text-transform:none;letter-spacing:0">${usd(weekTotal)}</span></h2>
+    ${weekItems.length?`<div class="list">${weekItems.map(itemHTML).join("")}</div>`:`<div class="empty">Nothing logged this week yet. Tap <b>+</b> after every purchase.</div>`}
+  </section>`;
+}
+
+/* ===================== budget range (app + AI) ===================== */
+const addDaysISO=(ds,n)=>{const d=parse(ds);d.setDate(d.getDate()+n);return iso(d)};
+function mondayOf(ds){const d=parse(ds),dow=(d.getDay()+6)%7;d.setDate(d.getDate()-dow);return iso(d)}
+/* complete Mon–Sun weeks since tracking began (this week excluded), zero-spend weeks included */
+function weeklySeries(){
+  const t=todayISO(),start=trackedSince();
+  let first=mondayOf(start);if(first<start)first=addDaysISO(first,7);
+  const lastMon=mondayOf(t),weeks=[];
+  for(let d=first;d<lastMon;d=addDaysISO(d,7))weeks.push({start:d,total:0,cats:{}});
+  const idx=new Map(weeks.map(w=>[w.start,w]));
+  S.purchases.forEach(p=>{if(!p.date)return;const w=idx.get(mondayOf(p.date));if(!w)return;
+    const v=Number(p.amountUSD)||0;w.total+=v;const c=p.category||"Other";w.cats[c]=(w.cats[c]||0)+v});
+  return weeks.slice(-26);
+}
+function spreadOf(arr){
+  const a=[...arr].sort((x,y)=>x-y),n=a.length,h=Math.ceil(n/2);
+  const avg=x=>x.reduce((t,v)=>t+v,0)/x.length;
+  return {mean:avg(a),lean:avg(a.slice(0,h)),heavy:avg(a.slice(n-h))};
+}
+function budgetRange(){
+  const weeks=weeklySeries();
+  if(weeks.length<2)return {ok:false,n:weeks.length};
+  const ym=ymOf(todayISO()),Q=quarterOf(ym);
+  const f=daysInYM(ym)/7,fq=Q.months.reduce((t,m)=>t+daysInYM(m),0)/7;
+  const sp=spreadOf(weeks.map(w=>w.total));
+  const cats=[...new Set(weeks.flatMap(w=>Object.keys(w.cats)))].map(name=>{
+    const c=spreadOf(weeks.map(w=>w.cats[name]||0));
+    return {name,min:c.lean*f,exp:c.mean*f,max:c.heavy*f};
+  }).filter(c=>c.exp>0).sort((a,b)=>b.exp-a.exp).slice(0,5);
+  const startYM=ymOf(trackedSince());
+  const past=[];for(let i=1;i<=12;i++){const m=addMonths(ym,-i);if(m>=startYM&&inMonth(m).length)past.push(spentIn(m))}
+  return {ok:true,n:weeks.length,
+    conf:weeks.length<4?"rough":weeks.length<8?"fair":"solid",
+    month:{min:sp.lean*f,exp:sp.mean*f,max:sp.heavy*f},
+    quarter:{min:sp.lean*fq,exp:sp.mean*fq,max:sp.heavy*fq},
+    cats,past:past.length?{min:Math.min(...past),max:Math.max(...past),n:past.length}:null};
+}
+const aiAvailable=()=>!!(caps.sample||S.apiKey);
+async function claudeText(prompt,signal){
+  const body=JSON.stringify({model:AI_MODEL,max_tokens:900,messages:[{role:"user",content:prompt}]});
+  const headers={"content-type":"application/json","x-api-key":S.apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"};
+  const r=await httpReq("https://api.anthropic.com/v1/messages","POST",headers,body,signal);
+  if(r.status!==200){let msg="HTTP "+r.status;try{msg=JSON.parse(r.text).error.message||msg}catch(e){}const err=new Error(msg);err.status=r.status;throw err}
+  return (JSON.parse(r.text).content||[]).filter(c=>c.type==="text").map(c=>c.text).join("");
+}
+async function askAIJson(prompt){
+  let out;
+  if(caps.sample){
+    const opts={modelTier:"default"};
+    if(typeof caps.sample.json==="function")out=await caps.sample.json(prompt,opts);
+    else{const r=await caps.sample(prompt,opts);out=r.text}
+  }else if(S.apiKey)out=await claudeText(prompt);
+  else{const e=new Error("nokey");e.code="nokey";throw e}
+  if(typeof out==="string"){const m=out.match(/\{[\s\S]*\}/);out=m?JSON.parse(m[0]):null}
+  return out;
+}
+function rangePrompt(r){
+  const weeks=weeklySeries().slice(-16).map(w=>Math.round(w.total));
+  const cats=r.cats.map(c=>`${c.name}: lean ${Math.round(c.min)}, typical ${Math.round(c.exp)}, heavy ${Math.round(c.max)}`).join("; ");
+  return `You help a household in Lebanon plan a realistic monthly budget in USD from their own spending history. Today is ${todayISO()}.
+
+Data (all USD):
+- Weekly totals of complete weeks, oldest to newest: ${JSON.stringify(weeks)}
+- Their current monthly budget: ${budgetFor(ymOf(todayISO()))}
+- The app's own estimate for a month: lean ${Math.round(r.month.min)}, typical ${Math.round(r.month.exp)}, heavy ${Math.round(r.month.max)}
+- Top categories as monthly lean/typical/heavy: ${cats||"none yet"}
+${r.past?`- Completed past months so far ranged from ${Math.round(r.past.min)} to ${Math.round(r.past.max)} (${r.past.n} month${r.past.n>1?"s":""})`:"- No completed month yet"}
+
+Return ONLY a JSON object, no prose, with exactly these keys:
+{"min": number, "expected": number, "max": number, "confidence": "low"|"medium"|"high", "summary": string, "tips": [string]}
+
+Rules:
+- min = a lean but realistic MONTH, max = a heavy but plausible month (lumpy bills like generator, school, medical can land in one month), expected = a normal month. min <= expected <= max.
+- Base everything on the data. Do not invent spending. If data is thin, widen the range and say so in the summary.
+- summary: at most 220 characters, plain text, no markdown.
+- tips: at most 3 short, practical strings tied to the categories above. Empty array if nothing useful.`;
+}
+async function refreshAIRange(silent){
+  if(S.rangeBusy)return;
+  const r=budgetRange();
+  if(!r.ok){if(!silent)toast("Keep logging — I need 2 full weeks first",true);return}
+  if(!aiAvailable()){if(!silent)toast("Add your Claude API key in Settings to use AI here",true);return}
+  S.rangeBusy=true;render();
+  try{
+    const o=await askAIJson(rangePrompt(r));
+    const nums=[o&&o.min,o&&o.expected,o&&o.max].map(Number);
+    if(nums.some(n=>!isFinite(n)||n<=0)||Math.max(...nums)>20*Math.max(r.month.max,1,budgetFor(ymOf(todayISO()))))throw new Error("bad");
+    nums.sort((a,b)=>a-b);
+    const aiRange={at:new Date().toISOString(),min:Math.round(nums[0]),expected:Math.round(nums[1]),max:Math.round(nums[2]),
+      confidence:["low","medium","high"].includes(o.confidence)?o.confidence:"medium",
+      summary:typeof o.summary==="string"?o.summary.slice(0,260):"",
+      tips:Array.isArray(o.tips)?o.tips.filter(x=>typeof x==="string").slice(0,3).map(x=>x.slice(0,180)):[],
+      basedOn:S.purchases.length,weeks:r.n};
+    S.rangeBusy=false;await saveSettings({aiRange});if(!silent)toast("AI checked your range");
+  }catch(e){
+    S.rangeBusy=false;render();
+    if(!silent)toast(e&&e.code==="nokey"?"Add your Claude API key in Settings to use AI here":e&&e.status===401?"Your Claude API key was rejected":"AI couldn't check this right now — try again shortly",true);
+  }
+}
+function maybeAutoAI(){
+  const a=S.settings.aiRange;
+  if(a&&aiAvailable()&&S.purchases.length-(a.basedOn||0)>=8)refreshAIRange(true);
+}
+function rangeVerdict(cur,r){
+  if(!cur)return "You haven't set a budget yet — the expected figure is a good starting point.";
+  if(cur<r.month.min)return `Your budget is below even your leanest weeks — it will probably feel too tight.`;
+  if(cur<r.month.exp)return `Your budget is between your lean and normal month — possible, but only if you spend carefully.`;
+  if(cur<=r.month.max)return `Your budget covers a normal month and leaves some room, but a heavy month would go over.`;
+  return `Your budget is above even a heavy month — you could lower it if you want to stretch it.`;
+}
+function rangeHTML(){
+  const ym=ymOf(todayISO()),cur=budgetFor(ym),r=budgetRange(),ai=S.settings.aiRange;
+  if(!r.ok)return `<section class="card range"><h2>📊 Budget range</h2><div class="empty">Keep logging expenses. After 2 full weeks (Mon–Sun) I'll work out your lean, expected and heavy month, and AI can check it. Full weeks so far: ${r.n}.</div></section>`;
+  const scale=Math.max(r.month.max,cur,ai?ai.max:0)*1.12||1,pc=x=>Math.max(0,Math.min(100,x/scale*100)).toFixed(1);
+  const stale=ai?S.purchases.length-(ai.basedOn||0):0;
+  const aiBox=S.rangeBusy?`<div class="aibox">🤖 AI is looking at your spending…</div>`
+    :ai?`<div class="aibox"><div class="row between"><b>🤖 AI's view</b><span class="sub">${usd0(ai.min)} – ${usd0(ai.max)} · expected ${usd0(ai.expected)}</span></div>
+        ${ai.summary?`<div style="font-size:14px;margin-top:6px">${esc(ai.summary)}</div>`:""}
+        ${ai.tips.length?`<ul>${ai.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+        <div class="sub" style="margin-top:8px">Checked ${shortDate(ai.at.slice(0,10))} · ${stale>0?`${stale} new expense${stale>1?"s":""} since`:"up to date"} · <button class="link" data-action="range-ai">Refresh</button></div>
+        <div class="btnrow"><button class="btn small ghost" data-action="range-apply" data-src="ai" data-v="expected">Use AI expected (${usd0(ai.expected)})</button><button class="btn small ghost" data-action="range-apply" data-src="ai" data-v="max">Use AI max (${usd0(ai.max)})</button></div></div>`
+    :`<div class="aibox"><div style="font-size:14px">Want a second opinion? AI looks at your weekly totals and categories (no photos or store names) and checks whether this range is realistic.</div>
+        <div class="btnrow"><button class="btn small" data-action="range-ai">Ask AI to check this</button></div>
+        ${aiAvailable()?"":`<div class="hint">Needs your Claude API key — add it in Settings.</div>`}</div>`;
+  return `<section class="card range"><h2>📊 Budget range <span class="chip na">${r.n} week${r.n>1?"s":""} · ${r.conf}</span></h2>
+    <div class="rcols"><div><div class="n">Min · lean</div><div class="v">${usd0(r.month.min)}</div></div>
+      <div><div class="n">Expected</div><div class="v">${usd0(r.month.exp)}</div></div>
+      <div><div class="n">Max · heavy</div><div class="v">${usd0(r.month.max)}</div></div></div>
+    <div class="rgauge"><i class="rband" style="left:${pc(r.month.min)}%;width:${(pc(r.month.max)-pc(r.month.min)).toFixed(1)}%"></i>
+      <b class="rmark exp" style="left:${pc(r.month.exp)}%"></b>${cur?`<b class="rmark bud" style="left:${pc(cur)}%"></b>`:""}</div>
+    <div class="rlegend"><span><b class="e"></b>Expected</span>${cur?`<span><b class="b"></b>Your budget ${usd0(cur)}</span>`:""}</div>
+    <div style="font-size:14px;margin-top:10px">${esc(rangeVerdict(cur,r))}</div>
+    <div class="sub" style="margin-top:6px">Quarter: ${usd0(r.quarter.min)} – ${usd0(r.quarter.max)} (expected ${usd0(r.quarter.exp)})${r.past?` · finished months so far: ${usd0(r.past.min)}${r.past.n>1?" – "+usd0(r.past.max):""}`:""}</div>
+    <div class="btnrow"><button class="btn small ghost" data-action="range-apply" data-src="app" data-v="exp">Use expected (${usd0(r.month.exp)})</button><button class="btn small ghost" data-action="range-apply" data-src="app" data-v="max">Use max (${usd0(r.month.max)})</button></div>
+    ${r.cats.length?`<div style="margin-top:12px"><div class="sub" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:11px">Where it goes · typical month, up to heavy</div>${r.cats.map(c=>`<div class="rrow"><span>${esc(c.name)}</span><span><b>${usd0(c.exp)}</b> <span class="sub">up to ${usd0(c.max)}</span></span></div>`).join("")}</div>`:""}
+    ${aiBox}
+    <div class="hint">Based on your complete weeks only. It updates by itself as you log — more weeks make it more accurate.</div>
+  </section>`;
+}
+
+function itemHTML(p){
+  const miss=missingOf(p);
+  const img=p.thumb?`<img class="thumb" src="${esc(p.thumb)}" alt="">`:`<div class="thumb">${(TYPES[p.type]||{}).icon||"🧾"}</div>`;
+  return `<button class="item" data-action="open-edit" data-id="${esc(p.id)}">${img}
+    <div class="mid"><div class="t1">${miss.length?'<span class="dot" title="Incomplete"></span>':""}${esc(p.merchant||"Untitled purchase")}</div>
+    <div class="t2">${esc(p.category||"No category")} · ${p.date?shortDate(p.date):"no date"}${p.location?" · "+esc(p.location):""}</div>${(p.description||p.notes)?`<div class="t3">${esc(p.description||p.notes)}</div>`:""}</div>
+    <div class="amt">${p.amount?esc(fmtOrig(p)):"—"}${p.currency==="LBP"&&p.amount?`<small>${usd(p.amountUSD)}</small>`:""}</div></button>`;
+}
+
+function renderWeeks(){
+  const ym=S.monthCursor,m=monthStats(ym),weeks=weeksOfMonth(ym),t=todayISO();
+  const blocks=weeks.map((w,i)=>{
+    const items=S.purchases.filter(p=>p.date&&p.date>=w.start&&p.date<=w.end);
+    const total=items.reduce((a,p)=>a+(Number(p.amountUSD)||0),0);
+    const inc=items.filter(p=>missingOf(p).length).length;
+    const reviewed=!!S.reviews[w.key],future=w.start>t,current=w.start<=t&&w.end>=t;
+    let tag="";
+    if(reviewed)tag=`<span class="chip ok">✓ Reviewed</span>`;
+    else if(inc)tag=`<span class="chip watch">${inc} incomplete</span>`;
+    else if(current)tag=`<span class="chip na">In progress</span>`;
+    return `<section class="card"><div class="weekhead"><div><div class="wt">Week ${i+1} · ${shortDate(w.start)}–${shortDate(w.end)}</div>
+      <div class="sub">${items.length} purchase${items.length===1?"":"s"} · ${usd(total)}</div></div>${tag}</div>
+      ${items.length?`<div class="list" style="margin-top:8px">${items.map(itemHTML).join("")}</div>`:future?"":`<div class="empty">No purchases logged.</div>`}
+      ${!future&&!reviewed?`<div style="margin-top:10px"><button class="btn ghost small" data-action="review-week" data-key="${w.key}" data-inc="${inc}">Mark week reviewed</button></div>`:""}
+      ${reviewed?`<div style="margin-top:8px"><button class="link" data-action="unreview-week" data-key="${w.key}">Reopen week</button></div>`:""}
+    </section>`;
+  }).join("");
+  return `<div class="monthnav"><button class="iconbtn" data-action="month-prev" aria-label="Previous month">‹</button>
+    <h1>${ymLabel(ym)}</h1><button class="iconbtn" data-action="month-next" aria-label="Next month">›</button></div>
+    <section class="card"><div class="row between"><div><div class="big" style="font-size:24px">${usd0(m.spent)}</div><div class="sub">of ${usd0(m.budget)} · ${m.kind==="current"?"projected "+usd0(m.projected):m.kind==="future"?"upcoming":"final"}</div></div>
+    <span class="chip ${m.kind==="future"?"na":m.status}">${m.kind==="future"?"Upcoming":STATUS_TXT[m.status]}</span></div>${barHTML(m.spent,m.projected,m.budget)}
+    <button class="link" data-action="edit-month-budget" data-ym="${ym}">Set budget for ${MONTHS_L[Number(ym.slice(5))-1]}</button></section>
+    ${blocks}`;
+}
+
+function renderSettings(){
+  const s=S.settings;
+  return `${accountCardHTML()}<section class="card"><h2>Budget</h2>
+    <div class="field"><label>Default monthly budget (USD)</label><input type="number" inputmode="decimal" min="0" id="setBudget" value="${esc(s.monthlyBudget)}"></div>
+    <div class="hint">Your quarterly budget is the sum of the three months. You can override any single month from the Overview or Weeks screen.</div>
+    <div class="field" style="margin-top:12px"><label>Warn me when spending or projection reaches (% of budget)</label><input type="number" min="50" max="100" id="setWarn" value="${esc(s.warnPct)}"></div>
+  </section>
+  <section class="card"><h2>Currency</h2>
+    <div class="field"><label>Exchange rate (LBP per 1 USD)</label><input type="number" inputmode="numeric" id="setRate" value="${esc(s.rate)}"></div>
+    <div class="hint">LBP purchases are converted to USD at the rate in force when you save them, so old entries don't shift when the rate changes.</div>
+  </section>
+  <section class="card"><h2>Weekly check-in</h2>
+    <div class="field"><label>Remind me before the week closes</label>
+    <select id="setRemind">${[[0,"On the last day"],[1,"1 day before"],[2,"2 days before"],[3,"3 days before"]].map(([v,l])=>`<option value="${v}" ${Number(s.remindDays)===v?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="hint">Weeks run Monday–Sunday and are split at month boundaries, so every week belongs to exactly one month.</div>
+  </section>
+  <button class="btn" style="width:100%;margin-bottom:12px" data-action="save-settings">Save settings</button>
+  ${caps.sample&&caps.canImages?"":`<section class="card"><h2>AI receipt reading</h2>
+    <div class="field"><label>Claude API key</label><input type="password" id="setKey" autocomplete="off" placeholder="sk-ant-…" value="${esc(S.apiKey||"")}"></div>
+    <div class="hint">Needed to read receipts outside the Claude app. Get one at console.anthropic.com. It's kept ${Native?(onDesktop()?"in this computer's secure storage":"in this phone's secure storage"):"in this browser"} and only sent to Anthropic.</div>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn small" data-action="save-key">Save key</button>${S.apiKey?`<button class="btn ghost small" data-action="clear-key">Remove</button><span class="chip ok">Key saved</span>`:""}</div>
+  </section>`}
+  ${Native?`<section class="card"><h2>${onDesktop()?"Desktop reminders":"Phone reminders"}</h2>
+    <div class="sub" style="margin-bottom:10px">${S.settings.notify?"On — you'll get a notification at 7 pm before each week closes, including month-end weeks.":"Get a notification before each week closes so you can finish missing details."}</div>
+    ${S.settings.notify?`<button class="btn ghost small" data-action="notify-off">Turn off reminders</button>`:`<button class="btn small" data-action="notify-on">Turn on reminders</button>`}
+  </section>`:""}
+  <section class="card"><h2>App <span class="chip na">v${APP_VERSION}</span></h2>
+    <div class="kv"><span>Version</span><span>${APP_VERSION}</span></div>
+    <div class="kv"><span>Running on</span><span>${Native?({ios:"iPhone app",desktop:"Windows app"}[Native.platform]||"Android app"):Store.cloud?"Claude":installedPWA()?"Installed web app":"Web browser"}</span></div>
+    ${Native&&S.native?`<div class="kv"><span>App shell</span><span>${esc(S.native.shellVersion)}</span></div>`:""}
+    <div style="margin:10px 0 4px;font-weight:700">What's new</div>
+    <ul style="margin:0 0 10px;padding-left:18px;font-size:14px;color:var(--muted)">${RELEASE_NOTES.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>
+    ${updateBlock()}
+    ${Native&&S.native&&S.native.activeVersion!==S.native.bundledVersion?`<button class="link" style="margin-top:10px" data-action="undo-update">Undo last update (go back to v${esc(S.native.bundledVersion)})</button>`:""}
+  </section>
+  <section class="card"><h2>Your data</h2>
+    <div class="kv"><span>Purchases logged</span><span>${S.purchases.length}</span></div>
+    <div class="kv"><span>Tracking since</span><span>${shortDate(trackedSince())} ${trackedSince().slice(0,4)}</span></div>
+    <div class="kv"><span>Storage</span><span>${Store.prefix.startsWith(FBPFX)?"Synced to your account (copy kept here)":{cloud:"Your Claude account (private to you)",native:onDesktop()?"This computer":"This phone",local:"This browser only"}[Store.mode]}</span></div>
+    <button class="btn ghost" style="width:100%;margin-top:10px" data-action="copy-csv">Copy all purchases as CSV</button>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1" data-action="export-backup">Save a backup</button>
+    <label class="btn ghost" style="flex:1;text-align:center">Restore backup<input type="file" accept="application/json,.json" data-restore hidden></label></div>
+    <div class="hint">Back up before reinstalling the app or moving to a new device. Photos stay on the device that took them; the backup keeps receipt thumbnails. A synced account keeps everything safe online too.</div>
+  </section>`;
+}
+
+/* ===================== updates ===================== */
+const U={state:"idle",manifest:null,msg:""};
+function updateBlock(){
+  if(!Native)return Store.cloud?`<div class="hint">Inside Claude you always get the latest version automatically.</div>`
+    :`<button class="btn ghost" style="width:100%" data-action="check-updates">Reload for the latest version</button>`;
+  const m=U.manifest;
+  switch(U.state){
+    case "checking":return `<button class="btn" style="width:100%" disabled><span class="spin"></span>Checking for updates…</button>`;
+    case "installing":return `<button class="btn" style="width:100%" disabled><span class="spin"></span>Installing v${esc(m.version)}…</button>`;
+    case "current":return `<div class="alert info"><span class="ic">✅</span><div><strong>You're up to date</strong>v${APP_VERSION} is the latest version.</div></div><button class="btn ghost" style="width:100%" data-action="check-updates">Check again</button>`;
+    case "available":return `<div class="alert info"><span class="ic">🎁</span><div><strong>Version ${esc(m.version)} is ready</strong>${Array.isArray(m.notes)?m.notes.map(esc).join(" · "):""}</div></div><button class="btn" style="width:100%" data-action="install-update">Install update</button>`;
+    case "shell":return `<div class="alert warn"><span class="ic">📲</span><div><strong>Version ${esc(m.version)} needs a new app download</strong>This update changes the app itself, so it has to be installed from the download page.</div></div><button class="btn" style="width:100%" data-action="open-releases">Download the new app</button>`;
+    case "error":return `<div class="alert warn"><span class="ic">⚠️</span><div>${esc(U.msg)}</div></div><button class="btn ghost" style="width:100%" data-action="check-updates">Try again</button>`;
+    default:return `<button class="btn" style="width:100%" data-action="check-updates">Check for updates</button>`;
+  }
+}
+async function checkUpdates(silent){
+  if(!Native){if(!silent&&!Store.cloud)location.reload();return}
+  if(U.state==="checking"||U.state==="installing")return;
+  U.state="checking";if(!silent)render();
+  try{
+    const r=await httpReq(UPDATE_URL+"?t="+Date.now());
+    if(r.status!==200)throw new Error("HTTP "+r.status);
+    const m=JSON.parse(r.text);if(!m||!m.version)throw new Error("bad manifest");
+    U.manifest=m;
+    U.state=cmpVer(m.version,APP_VERSION)<=0?"current":cmpVer(m.minShell||"0",(S.native&&S.native.shellVersion)||"0")>0?"shell":"available";
+  }catch(e){U.state=silent?"idle":"error";U.msg="Couldn't reach the update server. Check your internet connection and try again."}
+  try{localStorage.setItem("masrouf_lastcheck",String(Date.now()))}catch(e){}
+  if(silent&&U.state==="current")U.state="idle";
+  render();
+}
+async function installUpdate(){
+  const m=U.manifest;if(!m)return;
+  U.state="installing";render();
+  try{
+    const url=new URL(m.file||"masrouf.html",UPDATE_URL).href+"?v="+encodeURIComponent(m.version);
+    const r=await httpReq(url);
+    if(r.status!==200)throw new Error("download failed (HTTP "+r.status+")");
+    await Native.call("installUpdate",{html:r.text,version:m.version,sha256:m.sha256||""});
+    toast("Updated to v"+m.version+" — restarting…");
+    setTimeout(()=>Native.call("reload").catch(()=>location.reload()),900);
+  }catch(e){U.state="error";U.msg="The update couldn't be installed: "+(e.message||e)+". Nothing was changed.";render()}
+}
+
+/* ===================== phone reminders ===================== */
+let lastRemSig="";
+function syncReminders(){
+  if(!Native||!S.settings.notify)return;
+  const items=[],rd=Number(S.settings.remindDays)||0;let w=weekOf(todayISO());
+  for(let i=0;i<10;i++){
+    if(!S.reviews[w.key]){
+      const at=parse(w.end);at.setDate(at.getDate()-rd);if(iso(at)<w.start)at.setTime(parse(w.start).getTime());at.setHours(19,0,0,0);
+      const lead=diffDays(w.end,iso(at)),when=lead===0?"today":lead===1?"tomorrow":`in ${lead} days`;
+      const inc=S.purchases.filter(p=>p.date&&p.date>=w.start&&p.date<=w.end&&missingOf(p).length).length;
+      items.push({id:i,at:at.getTime(),title:`Week closes ${when} (${shortDate(w.end)})`,
+        body:inc?`${inc} purchase${inc>1?"s":""} still need details. Finish them before the week closes.`:"Did you capture every purchase this week? Snap anything you missed."});
+    }
+    const n=parse(w.end);n.setDate(n.getDate()+1);w=weekOf(iso(n));
+  }
+  const sig=JSON.stringify(items);if(sig===lastRemSig)return;lastRemSig=sig;
+  Native.call("scheduleReminders",{items}).catch(()=>{lastRemSig=""});
+}
+
+/* ===================== backup ===================== */
+function backupJSON(){
+  const docs={settings:{...S.settings},reviews:{kind:"reviews",weeks:S.reviews}};
+  S.purchases.forEach(p=>{const {id,...rest}=p;docs[id]={...rest,photoData:null}});
+  return JSON.stringify({app:"masrouf",version:APP_VERSION,exportedAt:new Date().toISOString(),docs});
+}
+async function exportBackup(){
+  const name=`masrouf-backup-${todayISO()}.json`,text=backupJSON();
+  if(Native){try{await Native.call("shareText",{name,text})}catch(e){toast("Couldn't share the backup",true)}return}
+  if(Store.cloud){try{await navigator.clipboard.writeText(text);toast("Backup copied to the clipboard")}catch(e){toast("Copy was blocked",true)}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+async function restoreBackup(file){
+  let data;try{data=JSON.parse(await file.text())}catch(e){toast("That file isn't a Masrouf backup",true);return}
+  if(!data||data.app!=="masrouf"||!data.docs){toast("That file isn't a Masrouf backup",true);return}
+  const entries=Object.entries(data.docs).filter(([id,d])=>d&&typeof d==="object"&&/^[A-Za-z0-9_.~:@+-]+$/.test(id));
+  const n=entries.filter(([id,d])=>d.kind==="purchase").length;
+  if(!(await ask(`Restore ${n} purchase${n===1?"":"s"} and settings from ${String(data.exportedAt||"").slice(0,10)||"this backup"}? Entries with the same ID will be replaced.`,"Restore")))return;
+  try{await Store.putMany(entries);toast("Backup restored")}catch(e){toast("Restore failed",true)}
+}
+
+/* ===================== add / edit sheet ===================== */
+function openSheet(html){$("#sheetInner").innerHTML=html;$("#scrim").classList.add("on");$("#sheet").classList.add("on");$("#sheet").scrollTop=0}
+function closeSheet(){$("#scrim").classList.remove("on");$("#sheet").classList.remove("on");if(aiAbort){aiAbort.abort();aiAbort=null}draft=null}
+
+function openAdd(){
+  openSheet(`<h3>What are you capturing?</h3><div class="choices">
+    ${Object.entries(TYPES).filter(([k])=>k!=="note").map(([k,v])=>`<label class="choice"><span class="ci">${v.icon}</span><div><b>${v.label}</b><span>${
+      k==="receipt"?"Paper or printed receipt — AI reads store, location, date and total":
+      k==="items"?"No receipt? Photograph what you bought":"Online order, app or POS screen"}</span></div>
+      <input type="file" accept="image/*" data-photo-type="${k}"></label>`).join("")}
+    <button type="button" class="choice" data-action="add-note"><span class="ci">${TYPES.note.icon}</span><div><b>${TYPES.note.label}</b><span>No photo — just type what you bought</span></div></button>
+    </div><p class="hint" style="margin-top:14px">On your phone, each photo option lets you take a photo or pick one from your gallery.</p>`);
+}
+
+function blankDraft(type){return {id:null,type,merchant:"",location:"",date:todayISO(),amount:"",currency:"USD",category:"",items:"",payment:"",description:"",notes:"",thumb:null,photoAssetId:null,photoPath:null,photoData:null,_previewURL:null,pid:"p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)}}
+
+async function onPhoto(file,type,existing){
+  if(!file)return;
+  draft=existing||blankDraft(type);if(!existing)touched=new Set();
+  draft._previewURL=URL.createObjectURL(file);
+  draft._ai={state:"working"};
+  renderForm();
+  let big,thumb;
+  try{[big,thumb]=await Promise.all([resizeImage(file,1600,.82,"blob"),resizeImage(file,360,.72,"dataurl")])}
+  catch(e){draft._ai={state:"err",msg:"Couldn't open that image. Try another photo."};renderForm();return}
+  draft.thumb=thumb;
+  if(Native){
+    const pid=draft.pid||draft.id,me=draft;
+    pendingUpload=blobToB64(big).then(b64=>Native.call("savePhoto",{name:pid+".jpg",base64:b64})).then(path=>{me.photoPath=path+"?v="+Date.now();me.photoData=null;return path})
+      .catch(async e=>{me.photoData=await resizeImage(file,1000,.7,"dataurl");return null});
+  }else if(caps.assets){
+    pendingUpload=caps.assets.upload(big).then(r=>{if(draft){draft.photoAssetId=r.id;draft.photoData=null}return r}).catch(async e=>{if(draft)draft.photoData=await resizeImage(file,1000,.7,"dataurl");return null});
+  }else{draft.photoData=await resizeImage(file,1000,.7,"dataurl");pendingUpload=null}
+  runAI(big,draft.type==="note"?"items":draft.type);
+}
+
+
+/* ===================== paid with / balances ===================== */
+const acctList=()=>Array.isArray(S.settings.accounts)?S.settings.accounts:[];
+const round2=n=>Math.round(n*100)/100;
+function convertAmt(amount,from,to,rate){return from===to?amount:from==="USD"?amount*rate:amount/rate}
+function fmtBal(a){return a.currency==="LBP"?lbp(a.amount):usd(a.amount)}
+function payWithHTML(d){
+  const list=acctList();
+  if(!list.length)return `<div class="hint" style="margin:0 0 8px">Add the places your money is kept (Cash, Whish, cards) so each expense can be taken off the right one.</div><button class="btn small" type="button" data-action="form-add-money">Set up My money</button>`;
+  const legacy=!d.accountId&&d.payment?`<option value="" selected>${esc(d.payment)} (old entry)</option>`:`<option value="">Choose…</option>`;
+  return `<select id="fPayment">${legacy}${list.map(a=>`<option value="${esc(a.id)}" ${d.accountId===a.id?"selected":""}>${esc(a.name||"Unnamed")} · ${esc(fmtBal(a))}</option>`).join("")}<option value="other" ${d.accountId==="other"?"selected":""}>Other (don't deduct)</option></select>`;
+}
+/* returns {accounts, deducted, warn} — puts back the old deduction, takes off the new one */
+function applyDeduction(prev,rec){
+  const acc=acctList().map(a=>({...a}));
+  if(prev&&prev.deducted){const a=acc.find(x=>x.id===prev.deducted.accountId);if(a)a.amount=round2((Number(a.amount)||0)+prev.deducted.amount)}
+  let deducted=null,warn="";
+  if(rec&&rec.accountId&&rec.accountId!=="other"){
+    const a=acc.find(x=>x.id===rec.accountId);
+    if(a){
+      const rate=Number(rec.rateUsed)||Number(S.settings.rate)||89500;
+      const amt=round2(convertAmt(Number(rec.amount)||0,rec.currency,a.currency==="LBP"?"LBP":"USD",rate));
+      a.amount=round2((Number(a.amount)||0)-amt);deducted={accountId:a.id,amount:amt};
+      if(a.amount<0)warn=`${a.name||"This account"} is now below zero`;
+    }
+  }
+  return {accounts:acc,deducted,warn};
+}
+
+function renderForm(){
+  if(!draft)return;
+  const d=draft,miss=missingOf({...d,thumb:d.thumb||d._previewURL});
+  const photoSrc=d._previewURL||d.photoPath||(d.photoAssetId?"/_blob/"+d.photoAssetId:d.photoData||d.thumb);
+  const ai=d._ai||{};
+  const locs=[...new Set(S.purchases.map(p=>p.location).filter(Boolean))].slice(0,30);
+  const merch=[...new Set(S.purchases.map(p=>p.merchant).filter(Boolean))].slice(0,30);
+  const isNote=d.type==="note";
+  const descField=()=>`<div class="field ${miss.includes("description")?"miss":""}"><label>${isNote?"Description":"Description (optional)"}</label><textarea id="fDescription" rows="${isNote?3:2}" placeholder="${isNote?"What did you buy? e.g. 2 bags of rice and olive oil from the corner shop":"Anything worth remembering — e.g. birthday dinner for mom, monthly generator top-up"}">${esc(d.description)}</textarea></div>`;
+  const f=(k,label,inner)=>`<div class="field ${miss.some(m=>(m==="what / where"&&k==="merchant")||(m==="payment method"&&k==="payment")||m===k)?"miss":""}"><label>${label}</label>${inner}</div>`;
+  openSheetKeep(`<h3>${d.id?"Edit purchase":"New purchase"} <span class="sub" style="font-weight:500">· ${(TYPES[d.type]||TYPES.receipt).label}</span></h3>
+    ${photoSrc?`<div class="photo"><img src="${esc(photoSrc)}" alt="Purchase photo" data-action="zoom"></div>`:isNote?"":`<div class="alert warn"><span class="ic">📷</span><div><strong>No photo yet</strong>Every purchase needs a photo of the receipt, item or screen.</div></div>`}
+    <label class="btn ghost small" style="display:inline-block;margin-bottom:12px">${photoSrc?"Replace photo":isNote?"Add a photo (optional)":"Add photo"}<input type="file" accept="image/*" data-photo-replace hidden></label>
+    ${ai.state==="working"?`<div class="aistatus"><span class="spin"></span>Reading the photo… you can start typing meanwhile.</div>`:
+      ai.state==="done"?`<div class="aistatus">✓ Filled in from the photo — please double-check.${ai.note?" "+esc(ai.note):""}</div>`:
+      ai.state==="err"?`<div class="aistatus err">${esc(ai.msg)}</div>`:""}
+    ${isNote?descField():""}
+    ${f("merchant","What / where (store, service or item)",`<input id="fMerchant" list="dlMerch" value="${esc(d.merchant)}" placeholder="e.g. Spinneys, Generator subscription"><datalist id="dlMerch">${merch.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
+    ${f("location","Location",`<input id="fLocation" list="dlLoc" value="${esc(d.location)}" placeholder="e.g. Achrafieh, Beirut · or Online"><datalist id="dlLoc">${locs.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
+    <div class="two">${f("date","Date",`<input type="date" id="fDate" value="${esc(d.date)}">`)}
+    ${f("category","Category",`<select id="fCategory"><option value="">Choose…</option>${CATS.map(c=>`<option ${d.category===c?"selected":""}>${esc(c)}</option>`).join("")}</select>`)}</div>
+    ${f("amount","Amount",`<div class="amtrow"><input type="number" inputmode="decimal" step="any" id="fAmount" value="${esc(d.amount)}" placeholder="0"><select id="fCurrency"><option ${d.currency==="USD"?"selected":""}>USD</option><option ${d.currency==="LBP"?"selected":""}>LBP</option></select></div>
+      ${d.currency==="LBP"&&Number(d.amount)>0?`<div class="hint">≈ ${usd(Number(d.amount)/(Number(d.rateUsed)||Number(S.settings.rate)))} at ${Number(d.rateUsed||S.settings.rate).toLocaleString()} LBP/USD</div>`:""}`)}
+    ${f("payment","Paid with",payWithHTML(d))}
+    ${isNote?"":descField()}
+    ${f("items","Items (optional)",`<textarea id="fItems" placeholder="One per line">${esc(d.items)}</textarea>`)}
+    ${miss.length?`<div class="missing">Still missing: ${miss.map(esc).join(", ")}. You can save now and finish later — you'll be reminded before the week closes.</div>`:""}
+    <div class="actions">${d.id?`<button class="btn danger" data-action="delete">Delete</button>`:`<button class="btn ghost" data-action="close">Cancel</button>`}
+    <button class="btn" data-action="save" id="saveBtn">${miss.length?"Save for now":"Save"}</button></div>`);
+}
+function openSheetKeep(html){const y=$("#sheet").scrollTop;openSheet(html);$("#sheet").scrollTop=y}
+
+function readForm(){
+  if(!draft)return;
+  const g=id=>{const el=$("#"+id);return el?el.value:undefined};
+  const map={merchant:"fMerchant",location:"fLocation",date:"fDate",category:"fCategory",amount:"fAmount",currency:"fCurrency",accountId:"fPayment",items:"fItems",description:"fDescription"};
+  for(const [k,id] of Object.entries(map)){const v=g(id);if(v!==undefined)draft[k]=v.trim?v.trim():v}
+}
+
+/* ===================== AI reading ===================== */
+function aiPrompt(type){
+  return `You read photos for a personal expense tracker used in Lebanon. Today is ${todayISO()}.
+Photo type: ${type==="receipt"?"a paper/printed RECEIPT":type==="items"?"a photo of PURCHASED ITEMS (no receipt)":"a CHECKOUT SCREEN (online order, app, or POS display)"}.
+
+Return ONLY a JSON object, no prose, with exactly these keys:
+{"merchant": string|null, "location": string|null, "date": "YYYY-MM-DD"|null, "total": number|null, "currency": "USD"|"LBP"|null,
+ "category": one of ${JSON.stringify(CATS)} or null, "items": [string], "payment": one of ${JSON.stringify(PAY)} or null, "note": string}
+
+Rules:
+- Never invent values that are not visible. Use null when unsure.
+- merchant: store or service name as printed. For item photos, a short description of what was bought if no store is visible (e.g. "2 bags of rice, olive oil").
+- location: branch / street / area / city as printed (e.g. "Spinneys Achrafieh, Beirut"). For online orders use "Online". Null if not shown.
+- date: Lebanese receipts usually print DD/MM/YYYY — convert to YYYY-MM-DD. Null if not shown.
+- total: the final amount paid, as a plain number (no separators). Many Lebanese receipts show both LBP and USD totals: if the receipt shows which currency was paid, use that; otherwise prefer the USD total if one is printed. LBP amounts are large (e.g. 1250000).
+- items: up to 15 short item lines, each like "Milk 1L x2 — 3.50".
+- payment: only if the receipt/screen states it.
+- note: one short sentence about anything uncertain (e.g. "Date partly torn"), or "".`;
+}
+async function runAI(blob,type){
+  if(!draft)return;
+  const viaClaude=caps.sample&&caps.canImages;
+  if(!viaClaude&&!S.apiKey){draft._ai={state:"err",msg:"To read photos automatically, add your Claude API key in Settings. For now, fill in the details."};renderForm();return}
+  const myDraft=draft;aiAbort=new AbortController();
+  try{
+    const opts={images:[blob],signal:aiAbort.signal,modelTier:"default"};
+    let out;
+    if(!viaClaude){out=await claudeVision(blob,aiPrompt(type),aiAbort.signal)}
+    else if(typeof caps.sample.json==="function"){out=await caps.sample.json(aiPrompt(type),opts)}
+    else{const r=await caps.sample(aiPrompt(type),opts);out=r.text}
+    if(typeof out==="string"){const m=out.match(/\{[\s\S]*\}/);out=m?JSON.parse(m[0]):null}
+    if(draft!==myDraft)return;
+    readForm();applyAI(out||{});
+  }catch(e){
+    if(draft!==myDraft||(e&&e.name==="AbortError"))return;
+    readForm();
+    const msg=e&&e.status===401?"Your Claude API key was rejected — check it in Settings.":e&&e.status===429?"AI is busy right now — fill in manually or try again shortly.":e&&e.code==="not_granted"?"AI reading wasn't allowed. Fill in the details manually.":e&&e.code==="rate_limited"?"AI is busy right now — fill in manually or try again shortly.":"Couldn't read the photo automatically. Please fill in the details.";
+    draft._ai={state:"err",msg};renderForm();
+  }finally{aiAbort=null}
+}
+function applyAI(o){
+  const set=(k,v)=>{if(v!==null&&v!==undefined&&v!==""&&!touched.has(k))draft[k]=v};
+  set("merchant",typeof o.merchant==="string"?o.merchant.slice(0,120):null);
+  set("location",typeof o.location==="string"?o.location.slice(0,120):null);
+  if(typeof o.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(o.date))set("date",o.date);
+  if(typeof o.total==="number"&&o.total>0)set("amount",String(o.total));
+  if(o.currency==="USD"||o.currency==="LBP")set("currency",o.currency);
+  if(CATS.includes(o.category))set("category",o.category);
+  if(Array.isArray(o.items)&&o.items.length)set("items",o.items.filter(x=>typeof x==="string").slice(0,15).join("\n"));
+  draft._ai={state:"done",note:typeof o.note==="string"?o.note.slice(0,200):""};
+  renderForm();
+}
+
+async function claudeVision(blob,prompt,signal){
+  const b64=await blobToB64(blob);
+  const body=JSON.stringify({model:AI_MODEL,max_tokens:1500,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64}},{type:"text",text:prompt}]}]});
+  const headers={"content-type":"application/json","x-api-key":S.apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"};
+  const r=await httpReq("https://api.anthropic.com/v1/messages","POST",headers,body,signal);
+  if(r.status!==200){let msg="HTTP "+r.status;try{msg=JSON.parse(r.text).error.message||msg}catch(e){}const err=new Error(msg);err.status=r.status;throw err}
+  const j=JSON.parse(r.text);return (j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("");
+}
+
+/* ===================== save / delete ===================== */
+async function saveDraft(){
+  readForm();const d=draft;if(!d)return;
+  const btn=$("#saveBtn");if(btn){btn.disabled=true;btn.textContent="Saving…"}
+  if(pendingUpload){try{await pendingUpload}catch(e){}}
+  const before=monthStats(ymOf(d.date||todayISO())).status;
+  const rate=Number(d.rateUsed)||Number(S.settings.rate)||89500;
+  const amount=Number(d.amount)||0;
+  const acctSel=acctList().find(a=>a.id===d.accountId);
+  const payName=acctSel?acctSel.name:(d.accountId==="other"?"Other":(d.payment||""));
+  const rec={kind:"purchase",type:d.type||"receipt",merchant:d.merchant||"",location:d.location||"",date:d.date||"",amount,currency:d.currency||"USD",
+    amountUSD:d.currency==="LBP"?Math.round(amount/rate*100)/100:amount,rateUsed:d.currency==="LBP"?rate:null,
+    category:d.category||"",items:d.items||"",accountId:d.accountId||"",payment:payName,description:d.description||"",notes:"",
+    thumb:d.thumb||null,photoAssetId:d.photoAssetId||null,photoPath:d.photoPath||null,photoData:(d.photoAssetId||d.photoPath)?null:(d.photoData||null),
+    createdAt:d.createdAt||Date.now(),updatedAt:Date.now()};
+  rec.complete=missingOf(rec).length===0;
+  const id=d.id||d.pid||("p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7));
+  const prevRec=d.id?S.purchases.find(x=>x.id===d.id):null;
+  const ded=applyDeduction(prevRec,rec);rec.deducted=ded.deducted;
+  try{
+    await Store.put(id,rec);
+    if(ded.deducted||(prevRec&&prevRec.deducted))await saveSettings({accounts:ded.accounts});
+    closeSheet();
+    if(!S.hasSettingsDoc)saveSettings({});
+    const after=monthStats(ymOf(rec.date||todayISO()));
+    if(after.status!==before&&(after.status==="over"||after.status==="pace"||after.status==="watch"))
+      toast(after.status==="over"?`This puts you over your ${ymLabel(after.ym)} budget`:after.status==="pace"?`Heads up: you're on pace to exceed ${MONTHS_L[Number(after.ym.slice(5))-1]}'s budget`:`You've reached ${S.settings.warnPct}% of this month's budget`,true);
+    else toast(ded.warn||(rec.complete?"Saved ✓":"Saved — finish the missing details before the week closes"),!!ded.warn);
+    setTimeout(maybeAutoAI,2000);
+  }catch(e){
+    if(btn){btn.disabled=false;btn.textContent="Save"}
+    toast(e&&e.code==="quota_exceeded"?"Storage is full — delete some old entries.":"Couldn't save. Check your connection and try again.",true);
+  }
+}
+
+/* ===================== image utils ===================== */
+function resizeImage(file,max,q,as){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      if(as==="dataurl")res(c.toDataURL("image/jpeg",q));else c.toBlob(b=>b?res(b):rej(new Error("encode")),"image/jpeg",q);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("load"))};img.src=url;
+  });
+}
+
+/* ===================== small UI bits ===================== */
+let toastT;
+function toast(msg,bad){const t=$("#toast");t.textContent=msg;t.className="toast on"+(bad?" bad":"");clearTimeout(toastT);toastT=setTimeout(()=>t.className="toast",3200)}
+function ask(text,yes="OK"){return new Promise(r=>{$("#dlgText").textContent=text;$("#dlgYes").textContent=yes;$("#dialog").classList.add("on");
+  const done=v=>{$("#dialog").classList.remove("on");$("#dlgYes").onclick=$("#dlgNo").onclick=null;r(v)};$("#dlgYes").onclick=()=>done(true);$("#dlgNo").onclick=()=>done(false)})}
+function askNumber(text,val){return new Promise(r=>{$("#dlgText").innerHTML=`${esc(text)}<input type="number" inputmode="decimal" id="dlgNum" value="${esc(val)}" style="width:100%;margin-top:10px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--bg)">`;
+  $("#dlgYes").textContent="Save";$("#dialog").classList.add("on");setTimeout(()=>$("#dlgNum")&&$("#dlgNum").focus(),50);
+  const done=v=>{$("#dialog").classList.remove("on");$("#dlgYes").onclick=$("#dlgNo").onclick=null;r(v)};
+  $("#dlgYes").onclick=()=>done($("#dlgNum").value);$("#dlgNo").onclick=()=>done(null)})}
+
+/* ===================== events ===================== */
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||!e.target.matches("#auName,#auPw,#auPw2,#fbEmail,#fbPw,#fbPw2"))return;
+  const v=Auth.ui.view;authAction({create:"auth-create","fb-login":"auth-fb-login","fb-create":"auth-fb-create","fb-forgot":"auth-fb-send"}[v]||"auth-login",document.body);
+});
+document.addEventListener("click",async e=>{
+  const nav=e.target.closest("[data-nav]");if(nav){S.view=nav.dataset.nav;render();window.scrollTo(0,0);return}
+  const a=e.target.closest("[data-action]");if(!a)return;
+  const act=a.dataset.action;
+  if(act.startsWith("auth-")){authAction(act,a);return}
+  if(act==="open-add")openAdd();
+  else if(act==="add-note"){draft=blankDraft("note");touched=new Set();pendingUpload=null;renderForm()}
+  else if(act==="close")closeSheet();
+  else if(act==="save")saveDraft();
+  else if(act==="zoom"){$("#lbImg").src=a.src;$("#lightbox").classList.add("on")}
+  else if(act==="open-edit"){
+    const p=S.purchases.find(x=>x.id===a.dataset.id);if(!p)return;
+    draft={...p,pid:p.id,amount:p.amount?String(p.amount):"",description:p.description||p.notes||"",_previewURL:null,_ai:null};touched=new Set(Object.keys(p));pendingUpload=null;renderForm();
+  }
+  else if(act==="delete"){
+    if(!draft||!draft.id)return;
+    if(await ask("Delete this purchase? This can't be undone.","Delete")){
+      const gone=draft;
+      try{await Store.del(gone.id);if(gone.deducted)await saveSettings({accounts:applyDeduction(gone,null).accounts});if(Native&&gone.photoPath)Native.call("deletePhoto",{name:gone.photoPath.replace(/^photos\//,"").split("?")[0]}).catch(()=>{});closeSheet();toast("Deleted")}catch(err){toast("Couldn't delete",true)}
+    }
+  }
+  else if(act==="goto-week"){S.view="weeks";S.monthCursor=a.dataset.ym;render();window.scrollTo(0,0)}
+  else if(act==="month-prev"){S.monthCursor=addMonths(S.monthCursor,-1);render()}
+  else if(act==="month-next"){S.monthCursor=addMonths(S.monthCursor,1);render()}
+  else if(act==="edit-month-budget"){
+    const ym=a.dataset.ym;const v=await askNumber(`Budget for ${ymLabel(ym)} (USD)`,budgetFor(ym));
+    if(v!==null&&v!==""&&Number(v)>=0){saveSettings({monthBudgets:{...S.settings.monthBudgets,[ym]:Number(v)}});toast("Budget updated")}
+  }
+  else if(act==="review-week"){
+    const inc=Number(a.dataset.inc);
+    if(inc&&!(await ask(`${inc} purchase${inc>1?"s are":" is"} still incomplete in this week. Mark it reviewed anyway?`,"Mark reviewed")))return;
+    const weeks={...S.reviews,[a.dataset.key]:true};S.reviews=weeks;render();
+    try{await Store.put("reviews",{kind:"reviews",weeks})}catch(err){toast("Couldn't save",true)}
+  }
+  else if(act==="unreview-week"){
+    const weeks={...S.reviews};delete weeks[a.dataset.key];S.reviews=weeks;render();
+    try{await Store.put("reviews",{kind:"reviews",weeks})}catch(err){toast("Couldn't save",true)}
+  }
+  else if(act==="save-settings"){
+    const b=Number($("#setBudget").value),r=Number($("#setRate").value),w=Number($("#setWarn").value),rd=Number($("#setRemind").value);
+    if(!(b>=0)||!(r>0)){toast("Please enter a valid budget and rate",true);return}
+    await saveSettings({monthlyBudget:b,rate:r,warnPct:Math.min(100,Math.max(50,w||85)),remindDays:rd});toast("Settings saved");
+  }
+  else if(act==="check-updates")checkUpdates(false);
+  else if(act==="install-update")installUpdate();
+  else if(act==="open-releases"){if(Native)Native.call("openUrl",{url:RELEASES_PAGE}).catch(()=>{});else window.open(RELEASES_PAGE,"_blank")}
+  else if(act==="undo-update"){
+    if(await ask(`Go back to the built-in version v${S.native.bundledVersion}? The app will restart. Your data is kept.`,"Go back")){await Native.call("resetUpdate");Native.call("reload")}
+  }
+  else if(act==="save-key"||act==="clear-key"){
+    const v=act==="clear-key"?"":($("#setKey").value||"").trim();
+    if(act==="save-key"&&v&&!v.startsWith("sk-ant-")){toast("That doesn't look like a Claude API key (it starts with sk-ant-)",true);return}
+    try{if(Native)await Native.call("setKey",{value:v});else localStorage.setItem("masrouf_key",v)}catch(e){toast("Couldn't save the key",true);return}
+    S.apiKey=v;render();toast(v?"API key saved":"API key removed");
+  }
+  else if(act==="notify-on"){
+    let st="granted";try{st=await Native.call("notifPermission")}catch(e){}
+    if(st==="denied"){toast("Notifications are blocked — allow them for Masrouf in your phone settings",true);return}
+    lastRemSig="";await saveSettings({notify:true});syncReminders();toast("Reminders on");
+  }
+  else if(act==="notify-off"){
+    await saveSettings({notify:false});lastRemSig="";Native.call("scheduleReminders",{items:[]}).catch(()=>{});toast("Reminders off");
+  }
+  else if(act==="range-ai")refreshAIRange(false);
+  else if(act==="range-apply"){
+    const r=budgetRange(),ai=S.settings.aiRange;if(!r.ok)return;
+    const raw=a.dataset.src==="ai"?(ai&&ai[a.dataset.v]):r.month[a.dataset.v];
+    const v=Math.max(10,Math.round((Number(raw)||0)/10)*10);
+    if(await ask(`Set your monthly budget to ${usd0(v)}? This replaces your default and this month's custom budget.`,"Set budget")){
+      const ym=ymOf(todayISO()),mb={...S.settings.monthBudgets};delete mb[ym];
+      await saveSettings({monthlyBudget:v,monthBudgets:mb});toast("Budget set to "+usd0(v));
+    }
+  }
+  else if(act==="edit-accounts"){acctReturn=false;openAccounts()}
+  else if(act==="form-add-money"){readForm();acctReturn=true;openAccounts()}
+  else if(act==="acct-cancel"){if(acctReturn&&draft){acctReturn=false;renderForm()}else{acctReturn=false;closeSheet()}}
+  else if(act==="acct-add"){readAccounts();acctDraft.push({id:"a_"+Date.now()+"_"+acctDraft.length,name:"",amount:"",currency:"USD"});renderAccounts()}
+  else if(act==="acct-del"){readAccounts();acctDraft.splice(Number(a.dataset.i),1);renderAccounts()}
+  else if(act==="acct-save"){
+    readAccounts();
+    const clean=acctDraft.filter(x=>(x.name||"").trim()||Number(x.amount)).map(x=>({id:x.id,name:(x.name||"").trim()||"Unnamed",amount:Number(x.amount)||0,currency:x.currency==="LBP"?"LBP":"USD"}));
+    if(acctReturn&&draft){acctReturn=false;await saveSettings({accounts:clean});renderForm();toast("Saved — now pick it under Paid with");}
+    else{closeSheet();await saveSettings({accounts:clean});toast("Saved")}
+  }
+  else if(act==="export-backup")exportBackup();
+  else if(act==="copy-csv"){
+    const cols=["date","merchant","location","category","amount","currency","amountUSD","payment","description","items","complete"];
+    const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+    const csv=[cols.join(",")].concat(S.purchases.map(p=>cols.map(c=>q(p[c])).join(","))).join("\n");
+    try{await navigator.clipboard.writeText(csv);toast("CSV copied — paste into Excel or Sheets")}catch(err){toast("Copy was blocked by the browser",true)}
+  }
+});
+$("#lightbox").addEventListener("click",()=>$("#lightbox").classList.remove("on"));
+$("#scrim").addEventListener("click",closeSheet);
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.matches("[data-photo-type]")){onPhoto(t.files[0],t.dataset.photoType);t.value=""}
+  else if(t.matches("[data-restore]")){if(t.files[0])restoreBackup(t.files[0]);t.value=""}
+  else if(t.matches("[data-photo-replace]")){readForm();const d=draft;onPhoto(t.files[0],d.type,d);t.value=""}
+  else if(draft&&t.closest("#sheet")&&t.id&&t.id.startsWith("f")){
+    const k=t.id.slice(1).toLowerCase();touched.add(k);readForm();
+    if(k==="currency"||k==="amount"||k==="category"||k==="date")renderForm();
+  }
+});
+document.addEventListener("input",e=>{const t=e.target;if(draft&&t.id&&t.id.startsWith("f")&&t.closest("#sheet"))touched.add(t.id.slice(1).toLowerCase())});
+
+window.onNativeBack=()=>{
+  if($("#lightbox").classList.contains("on")){$("#lightbox").classList.remove("on");return true}
+  if($("#dialog").classList.contains("on")){$("#dlgNo").click();return true}
+  if($("#sheet").classList.contains("on")){closeSheet();return true}
+  if(S.view!=="home"){S.view="home";render();return true}
+  return false;
+};
+
+/* ===================== boot ===================== */
+(async function boot(){
+  const use=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+  const [db,user,sample,assets]=await Promise.all([use("db"),use("user"),use("sample"),use("assets")]);
+  caps.sample=sample;caps.assets=assets;
+  if(sample&&typeof sample.limits==="function"){try{caps.canImages=!!(await sample.limits()).images}catch(e){}}
+  if(db&&user){try{const id=await user.id();if(id){caps.uid=id;caps.col=db.collection("data/users/"+id);Store.mode="cloud"}}catch(e){}}
+  if(!Store.cloud&&Native){
+    Store.mode="native";
+    try{S.native=await Native.call("info")}catch(e){S.native=null}
+    try{S.apiKey=(await Native.call("getKey"))||""}catch(e){}
+    Native.call("appReady",{version:APP_VERSION}).catch(()=>{});
+  }else if(!Store.cloud){try{S.apiKey=localStorage.getItem("masrouf_key")||""}catch(e){}}
+  if(!Store.cloud&&!Native&&location.protocol==="https:"&&"serviceWorker" in navigator){
+    /* the hosted web version can be installed like an app (Edge / Chrome: "Install Masrouf") */
+    try{const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l);navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+  }
+  Store.subscribe(ingest);
+  if(Native){let last=0;try{last=Number(localStorage.getItem("masrouf_lastcheck"))||0}catch(e){}
+    if(Date.now()-last>6*3600e3)setTimeout(()=>checkUpdates(true),2500);}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+name: Windows build
+
+# Builds the Windows installer (Masrouf-Setup-X.Y.Z.W.exe) and publishes it on the release page of that version.
+# Runs when something in desktop/ changes on main, when you start it by hand, or when a release is published.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check versions
+        working-directory: desktop
+        run: |
+          V=$(cat web/version.txt)
+          P=$(node -p "require('./package.json').masroufVersion")
+          [ "$V" = "$P" ] || { echo "desktop/web/version.txt is $V but package.json says $P"; exit 1; }
+          echo "V=$V" >> "$GITHUB_ENV"
+
+      - name: Install
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build installer
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --win --publish never "-c.nsis.artifactName=Masrouf-Setup-${V}.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: desktop/dist/Masrouf-Setup-${{ env.V }}.exe
+
+      - name: Publish on the release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          F="desktop/dist/Masrouf-Setup-${V}.exe"
+          TAG="${{ github.event.release.tag_name }}"
+          [ -n "$TAG" ] || TAG="v${V}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$F" --clobber
+          else
+            gh release create "$TAG" "$F" --title "Masrouf ${V}" --notes "Windows installer for Masrouf ${V}. Run it once; the app then updates itself through Settings → Check for updates. Windows may show a blue 'unknown publisher' screen because the installer isn't code-signed: choose More info → Run anyway."
+          fi

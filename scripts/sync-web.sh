@@ -13,21 +13,26 @@ IFS=. read -r A B C D <<<"$V"
 AV=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' android/app/build.gradle.kts)
 IM=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)".*/\1/p' ios/project.yml)
 IB=$(sed -n 's/.*CURRENT_PROJECT_VERSION: "\(.*\)".*/\1/p' ios/project.yml)
+DV=$(sed -n 's/.*"masroufVersion": "\(.*\)".*/\1/p' desktop/package.json)
+DM=$(sed -n 's/^  "version": "\(.*\)".*/\1/p' desktop/package.json)
 
 fail=0
 [ "$AV" = "$V" ] || { echo "✗ Android versionName is $AV, expected $V"; fail=1; }
 [ "$IM" = "$A.$B.$C" ] || { echo "✗ iOS MARKETING_VERSION is $IM, expected $A.$B.$C"; fail=1; }
 [ "$IB" = "$D" ] || { echo "✗ iOS CURRENT_PROJECT_VERSION is $IB, expected $D"; fail=1; }
+[ "$DV" = "$V" ] || { echo "✗ desktop/package.json masroufVersion is $DV, expected $V"; fail=1; }
+[ "$DM" = "$A.$B.$C" ] || { echo "✗ desktop/package.json version is $DM, expected $A.$B.$C"; fail=1; }
 grep -q "## $V" CHANGELOG.md || { echo "✗ CHANGELOG.md has no '## $V' entry"; fail=1; }
 [ $fail = 0 ] || exit 1
 
-for dir in android/app/src/main/assets/web ios/Masrouf/Web; do
+for dir in android/app/src/main/assets/web ios/Masrouf/Web desktop/web; do
   mkdir -p "$dir"
   cp "$SRC" "$dir/index.html"
   printf '%s' "$V" > "$dir/version.txt"
 done
 
 mkdir -p docs
+cp docs/icon-192.png docs/apple-touch-icon.png docs/manifest.webmanifest desktop/web/
 cp "$SRC" docs/index.html          # the web version
 cp "$SRC" docs/masrouf.html        # the file phones download for in-app updates
 

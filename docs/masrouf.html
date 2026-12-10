@@ -224,6 +224,27 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 .a-moth{animation:moth 4s ease-in-out infinite}
 .a-tap{animation:tap .5s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.mood *{animation:none!important}}
+/* ---- desktop layout: side menu + two columns on big screens ---- */
+@media (min-width:960px){
+  body:has(#nav:not([hidden])){padding-left:220px}
+  nav.bottom{top:0;right:auto;bottom:0;width:220px;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;padding:78px 14px 14px;border-top:0;border-right:2.5px solid var(--edge)}
+  nav.bottom::before{content:"💸 Masrouf";position:absolute;top:24px;left:22px;font:700 24px Fredoka,Nunito,sans-serif}
+  nav.bottom button{flex-direction:row;gap:12px;font-size:15px;padding:11px 14px;border-radius:14px;min-width:0;justify-content:flex-start;text-align:left}
+  nav.bottom button:hover{background:var(--line)}
+  nav.bottom button.on{background:var(--line);color:var(--accent)}
+  nav.bottom button .i{font-size:18px;width:22px;text-align:center}
+  nav.bottom .add{order:-1;width:auto;height:auto;border-radius:14px;margin:0 0 12px;padding:12px 14px;font-size:16px;justify-content:center;box-shadow:0 4px 0 var(--edge)}
+  nav.bottom .add::after{content:" Add a purchase";font:600 15px Fredoka,Nunito,sans-serif}
+  .app{max-width:1080px;padding:28px 32px 60px;column-count:2;column-gap:20px}
+  .app>*{break-inside:avoid}
+  .app>header.top{column-span:all}
+  .app>header.top{justify-content:flex-end}
+  .app>header.top .brand{display:none}
+  .app:has(.authwrap){column-count:1;max-width:520px}
+  .sheet{left:50%;right:auto;width:min(640px,100vw);transform:translate(-50%,105%);border-radius:20px}
+  .sheet.on{transform:translate(-50%,0)}
+  .toast{bottom:32px}
+}
 </style>
 </head>
 <body>
@@ -244,9 +265,9 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="2.1.0.0";
+const APP_VERSION="2.2.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["New: synced accounts — sign in with your email and your budget follows you to every device","Forgot your password? Tap it on the sign-in screen and we'll email you a reset link","Existing data (or a device-only account) can be moved into your synced account in one tap"];
+const RELEASE_NOTES=["New: a desktop version — a roomy layout with a side menu and two columns on big screens","Install Masrouf as an app from Edge or Chrome, or use the new Windows installer","Your synced account works the same on the desktop, so everything stays in step"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -300,10 +321,14 @@ const Native=(()=>{
   const wrap=r=>{const o=typeof r==="string"?JSON.parse(r):r;if(!o||!o.ok)throw new Error((o&&o.error)||"Native call failed");return o.value};
   if(window.MasroufAndroid&&window.MasroufAndroid.call)
     return {platform:"android",call:(cmd,args={})=>new Promise((res,rej)=>setTimeout(()=>{try{res(wrap(window.MasroufAndroid.call(cmd,JSON.stringify(args))))}catch(e){rej(e)}},0))};
+  if(window.MasroufDesktop&&window.MasroufDesktop.call)
+    return {platform:"desktop",call:(cmd,args={})=>Promise.resolve(window.MasroufDesktop.call(cmd,args)).then(wrap)};
   const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.masrouf;
   if(h)return {platform:"ios",call:(cmd,args={})=>h.postMessage({cmd,args}).then(wrap)};
   return null;
 })();
+const onDesktop=()=>!!(Native&&Native.platform==="desktop");
+const installedPWA=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
 const cmpVer=(a,b)=>{const x=String(a||"0").split(".").map(Number),y=String(b||"0").split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function httpReq(url,method="GET",headers={},body=null,signal){
   if(Native)return await Native.call("http",{url,method,headers,body});
@@ -317,7 +342,7 @@ const REG_ID="_users",UPFX="u_";
 const Store={
   mode:"local",mem:{},raw:[],prefix:"",saving:Promise.resolve(),
   get cloud(){return this.mode==="cloud"},
-  label(){if(Fire.sess&&this.prefix.startsWith(FBPFX))return "☁️ Synced";return {cloud:"Saved to your account",native:"Saved on this phone",local:"Saved in this browser"}[this.mode]},
+  label(){if(Fire.sess&&this.prefix.startsWith(FBPFX))return "☁️ Synced";return {cloud:"Saved to your account",native:onDesktop()?"Saved on this computer":"Saved on this phone",local:"Saved in this browser"}[this.mode]},
   syncOn(){return !!(Fire.sess&&this.prefix===FBPFX+Fire.sess.uid+"/")},
   rawDocs(){return this.cloud?this.raw:Object.keys(this.mem).map(k=>({...this.mem[k],id:k}))},
   isDefaultId(k){return !k.startsWith(UPFX)&&!k.startsWith(FBPFX)&&k!==REG_ID},
@@ -329,7 +354,7 @@ const Store={
   },
   persist(){
     const json=JSON.stringify(this.mem);
-    if(this.mode==="native"){this.saving=this.saving.then(()=>Native.call("saveData",{json})).catch(e=>toast("Couldn't save on this phone",true));return this.saving}
+    if(this.mode==="native"){this.saving=this.saving.then(()=>Native.call("saveData",{json})).catch(e=>toast("Couldn't save on this "+(onDesktop()?"computer":"phone"),true));return this.saving}
     try{localStorage.setItem(LS_KEY,json)}catch(e){toast("Couldn't save in this browser (storage full?)",true)}
     return Promise.resolve();
   },
@@ -724,7 +749,7 @@ function accountCardHTML(){
   if(Auth.user&&Auth.user.fb)return `<section class="card"><h2>Account</h2>
     <div><b>☁️ ${esc(Auth.user.email)}</b><div class="sub" id="fbStatus">${esc(Fire.statusText())}</div></div>
     <div class="btnrow"><button class="btn small" data-action="auth-fb-sync">Sync now</button><button class="btn small ghost" data-action="auth-fb-signout">Sign out</button><button class="btn small ghost" data-action="auth-fb-chpw">Change password</button><button class="btn small ghost" data-action="auth-fb-del">Delete account</button></div>
-    <div class="hint">Your budget and expenses sync to your account, so every device you sign in on shows the same data. Receipt photos sync as thumbnails — full-size photos stay on the phone that took them. Forgot your password? Tap "Forgot password?" on the sign-in screen and we'll email you a reset link.</div></section>`;
+    <div class="hint">Your budget and expenses sync to your account, so every device you sign in on shows the same data. Receipt photos sync as thumbnails — full-size photos stay on the device that took them. Forgot your password? Tap "Forgot password?" on the sign-in screen and we'll email you a reset link.</div></section>`;
   if(Auth.user)return `<section class="card"><h2>Account</h2>
     <div><b>👤 ${esc(Auth.user.name)}</b><div class="sub">Device-only account. Its budget and expenses are separate from other accounts on this ${where}.</div></div>
     <div class="btnrow"><button class="btn small" data-action="auth-fb-upgrade">Upgrade to synced account</button><button class="btn small ghost" data-action="auth-signout">Sign out</button><button class="btn small ghost" data-action="auth-chpw">Change password</button><button class="btn small ghost" data-action="auth-del">Delete account</button></div>
@@ -1345,16 +1370,16 @@ function renderSettings(){
   <button class="btn" style="width:100%;margin-bottom:12px" data-action="save-settings">Save settings</button>
   ${caps.sample&&caps.canImages?"":`<section class="card"><h2>AI receipt reading</h2>
     <div class="field"><label>Claude API key</label><input type="password" id="setKey" autocomplete="off" placeholder="sk-ant-…" value="${esc(S.apiKey||"")}"></div>
-    <div class="hint">Needed to read receipts outside the Claude app. Get one at console.anthropic.com. It's kept ${Native?"in this phone's secure storage":"in this browser"} and only sent to Anthropic.</div>
+    <div class="hint">Needed to read receipts outside the Claude app. Get one at console.anthropic.com. It's kept ${Native?(onDesktop()?"in this computer's secure storage":"in this phone's secure storage"):"in this browser"} and only sent to Anthropic.</div>
     <div class="row" style="margin-top:10px;gap:8px"><button class="btn small" data-action="save-key">Save key</button>${S.apiKey?`<button class="btn ghost small" data-action="clear-key">Remove</button><span class="chip ok">Key saved</span>`:""}</div>
   </section>`}
-  ${Native?`<section class="card"><h2>Phone reminders</h2>
-    <div class="sub" style="margin-bottom:10px">${S.settings.notify?"On — you'll get a notification at 7 pm before each week closes, including month-end weeks.":"Get a phone notification before each week closes so you can finish missing details."}</div>
+  ${Native?`<section class="card"><h2>${onDesktop()?"Desktop reminders":"Phone reminders"}</h2>
+    <div class="sub" style="margin-bottom:10px">${S.settings.notify?"On — you'll get a notification at 7 pm before each week closes, including month-end weeks.":"Get a notification before each week closes so you can finish missing details."}</div>
     ${S.settings.notify?`<button class="btn ghost small" data-action="notify-off">Turn off reminders</button>`:`<button class="btn small" data-action="notify-on">Turn on reminders</button>`}
   </section>`:""}
   <section class="card"><h2>App <span class="chip na">v${APP_VERSION}</span></h2>
     <div class="kv"><span>Version</span><span>${APP_VERSION}</span></div>
-    <div class="kv"><span>Running on</span><span>${Native?(Native.platform==="ios"?"iPhone app":"Android app"):Store.cloud?"Claude":"Web browser"}</span></div>
+    <div class="kv"><span>Running on</span><span>${Native?({ios:"iPhone app",desktop:"Windows app"}[Native.platform]||"Android app"):Store.cloud?"Claude":installedPWA()?"Installed web app":"Web browser"}</span></div>
     ${Native&&S.native?`<div class="kv"><span>App shell</span><span>${esc(S.native.shellVersion)}</span></div>`:""}
     <div style="margin:10px 0 4px;font-weight:700">What's new</div>
     <ul style="margin:0 0 10px;padding-left:18px;font-size:14px;color:var(--muted)">${RELEASE_NOTES.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>
@@ -1364,11 +1389,11 @@ function renderSettings(){
   <section class="card"><h2>Your data</h2>
     <div class="kv"><span>Purchases logged</span><span>${S.purchases.length}</span></div>
     <div class="kv"><span>Tracking since</span><span>${shortDate(trackedSince())} ${trackedSince().slice(0,4)}</span></div>
-    <div class="kv"><span>Storage</span><span>${Store.prefix.startsWith(FBPFX)?"Synced to your account (copy kept here)":{cloud:"Your Claude account (private to you)",native:"This phone",local:"This browser only"}[Store.mode]}</span></div>
+    <div class="kv"><span>Storage</span><span>${Store.prefix.startsWith(FBPFX)?"Synced to your account (copy kept here)":{cloud:"Your Claude account (private to you)",native:onDesktop()?"This computer":"This phone",local:"This browser only"}[Store.mode]}</span></div>
     <button class="btn ghost" style="width:100%;margin-top:10px" data-action="copy-csv">Copy all purchases as CSV</button>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1" data-action="export-backup">Save a backup</button>
     <label class="btn ghost" style="flex:1;text-align:center">Restore backup<input type="file" accept="application/json,.json" data-restore hidden></label></div>
-    <div class="hint">Back up before reinstalling the app or moving to a new phone. Photos stay on the phone; the backup keeps receipt thumbnails.</div>
+    <div class="hint">Back up before reinstalling the app or moving to a new device. Photos stay on the device that took them; the backup keeps receipt thumbnails. A synced account keeps everything safe online too.</div>
   </section>`;
 }
 
@@ -1813,6 +1838,10 @@ window.onNativeBack=()=>{
     try{S.apiKey=(await Native.call("getKey"))||""}catch(e){}
     Native.call("appReady",{version:APP_VERSION}).catch(()=>{});
   }else if(!Store.cloud){try{S.apiKey=localStorage.getItem("masrouf_key")||""}catch(e){}}
+  if(!Store.cloud&&!Native&&location.protocol==="https:"&&"serviceWorker" in navigator){
+    /* the hosted web version can be installed like an app (Edge / Chrome: "Install Masrouf") */
+    try{const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l);navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+  }
   Store.subscribe(ingest);
   if(Native){let last=0;try{last=Number(localStorage.getItem("masrouf_lastcheck"))||0}catch(e){}
     if(Date.now()-last>6*3600e3)setTimeout(()=>checkUpdates(true),2500);}
