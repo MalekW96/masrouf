@@ -125,6 +125,22 @@ button.choice{width:100%;text-align:left;font:inherit;color:inherit}
 .dialog.on{display:flex}
 .dialog .box{background:var(--card);border-radius:16px;padding:18px;max-width:380px;width:100%}
 .dialog p{margin:0 0 16px;line-height:1.45}
+.scanner{position:fixed;inset:0;z-index:300;background:#15171a;display:flex;flex-direction:column;color:#fff;font-family:inherit}
+.scanner .sc-top{padding:calc(10px + env(safe-area-inset-top)) 14px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.scanner .sc-top span{font-size:12.5px;opacity:.7;text-align:right}
+.scanner .sc-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}
+.scanner canvas{touch-action:none;border-radius:8px;max-width:100%;max-height:100%}
+.scanner .sc-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+.scanner .sc-bar button{border:0;border-radius:12px;padding:11px 15px;font:inherit;font-weight:700;font-size:14px;background:#2b2f35;color:#fff;cursor:pointer}
+.scanner .sc-bar button.pri{background:var(--accent,#2f9e6e)}
+.scanner .sc-bar button.on{outline:2px solid #fff}
+.atts{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:8px}
+.att{position:relative;border-radius:12px;overflow:hidden;background:var(--line);aspect-ratio:1}
+.att img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.att .ak{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;border-radius:8px;font-size:11px;padding:2px 6px}
+.att .ax{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+.attadd{display:flex;gap:6px;flex-wrap:wrap}.attadd .btn{margin:0}
+.clip{font-size:11px;color:var(--muted);margin-left:6px;font-weight:600}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:40;display:none;align-items:center;justify-content:center}
 .lightbox.on{display:flex}
 .lightbox img{max-width:100%;max-height:100%}
@@ -265,9 +281,9 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="2.2.0.0";
+const APP_VERSION="2.3.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["New: a desktop version — a roomy layout with a side menu and two columns on big screens","Install Masrouf as an app from Edge or Chrome, or use the new Windows installer","Your synced account works the same on the desktop, so everything stays in step"];
+const RELEASE_NOTES=["New: crop and scan — after taking a receipt photo, drag the corners to the paper and get a clean, flat scan (Scan or B&W look)","New: every purchase now keeps all its attachments — receipt, items, screens — shown together at the bottom","Fixed: typing an amount could make the first tap on Save do nothing"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -654,7 +670,7 @@ async function authAction(act,a){
     const usr=us.find(x=>x.id===(Auth.user&&Auth.user.id));if(!usr)return;
     if(!sameStr(await pwHash($("#dlOld").value,usr.salt,usr.iter||PW_ITER),usr.hash)){$("#dlMsg").textContent="Wrong password.";return}
     try{
-      if(Native)for(const pp of S.purchases)if(pp.photoPath)Native.call("deletePhoto",{name:pp.photoPath.replace(/^photos\//,"").split("?")[0]}).catch(()=>{});
+      for(const pp of S.purchases)dropFiles(photoNames(pp));
       await Store.deletePrefix(UPFX+usr.id+"/");await Store.putRaw(REG_ID,{kind:"users",list:us.filter(x=>x.id!==usr.id)});
     }catch(e){$("#dlMsg").textContent="Couldn't delete. Please try again.";return}
     Auth.leave();toast("Account deleted");
@@ -734,7 +750,7 @@ async function authAction(act,a){
     const pw=$("#fdOld").value;if(!pw){$("#fdMsg").textContent="Enter your password.";return}
     const done=busyBtn(a,"Deleting…");
     try{await Fire.deleteAccount(pw)}catch(e){done();$("#fdMsg").textContent=e.message||"Couldn't delete the account.";return}
-    if(Native)for(const pp of S.purchases)if(pp.photoPath)Native.call("deletePhoto",{name:pp.photoPath.replace(/^photos\//,"").split("?")[0]}).catch(()=>{});
+    for(const pp of S.purchases)dropFiles(photoNames(pp));
     try{await Store.deletePrefix(Store.prefix)}catch(e){}
     Auth.fbLeave();toast("Account deleted");
   }
@@ -784,8 +800,13 @@ function fbMsg(c){
 function syncJSON(o){
   const c={...o};delete c._u;delete c.id;
   if(c.photoPath||c.photoAssetId){if(!c.photoData&&c.thumb)c.photoData=c.thumb;c.photoPath=null;c.photoAssetId=null}
+  if(Array.isArray(c.attachments))c.attachments=c.attachments.map(a=>{const b={...a};if(b.photoPath||b.photoAssetId){if(!b.photoData&&b.thumb)b.photoData=b.thumb;b.photoPath=null;b.photoAssetId=null}return b});
   let j=JSON.stringify(c);
-  if(j.length>900000&&c.photoData&&c.photoData!==c.thumb){c.photoData=c.thumb||null;j=JSON.stringify(c)}
+  if(j.length>900000){
+    if(c.photoData&&c.photoData!==c.thumb)c.photoData=c.thumb||null;
+    if(Array.isArray(c.attachments))c.attachments=c.attachments.map(a=>({...a,photoData:a.thumb||null}));
+    j=JSON.stringify(c);
+  }
   return j;
 }
 const Fire={
@@ -917,6 +938,7 @@ const Fire={
       got.forEach((v,id)=>{
         const cur=local.get(id),o={...v.o};
         if(cur&&cur.photoPath&&!o.photoPath){o.photoPath=cur.photoPath;o.photoAssetId=cur.photoAssetId||null;o.photoData=cur.photoData||null}
+        if(cur&&Array.isArray(cur.attachments)&&Array.isArray(o.attachments))o.attachments=o.attachments.map(a=>{const l=cur.attachments.find(x=>x.id===a.id);return l&&(l.photoPath||l.photoAssetId)?{...a,photoPath:l.photoPath||null,photoAssetId:l.photoAssetId||null,photoData:l.photoData||null}:a});
         o._u=v.u;apply.push([id,o]);
       });
       const now=Date.now(),writes=[];
@@ -1001,7 +1023,7 @@ function quarterStats(ym){
 /* completeness: what still needs filling in */
 function missingOf(p){
   const m=[];
-  if(p.type!=="note"&&!p.photoAssetId&&!p.photoPath&&!p.thumb)m.push("photo");
+  if(p.type!=="note"&&!p.photoAssetId&&!p.photoPath&&!p.thumb&&!(p.attachments&&p.attachments.length))m.push("photo");
   if(p.type==="note"&&!(p.description||p.notes||"").trim())m.push("description");
   if(!p.merchant)m.push("what / where");
   if(!p.location)m.push("location");
@@ -1320,7 +1342,7 @@ function itemHTML(p){
   const miss=missingOf(p);
   const img=p.thumb?`<img class="thumb" src="${esc(p.thumb)}" alt="">`:`<div class="thumb">${(TYPES[p.type]||{}).icon||"🧾"}</div>`;
   return `<button class="item" data-action="open-edit" data-id="${esc(p.id)}">${img}
-    <div class="mid"><div class="t1">${miss.length?'<span class="dot" title="Incomplete"></span>':""}${esc(p.merchant||"Untitled purchase")}</div>
+    <div class="mid"><div class="t1">${miss.length?'<span class="dot" title="Incomplete"></span>':""}${esc(p.merchant||"Untitled purchase")}${attsOf(p).length>1?`<span class="clip">📎 ${attsOf(p).length}</span>`:""}</div>
     <div class="t2">${esc(p.category||"No category")} · ${p.date?shortDate(p.date):"no date"}${p.location?" · "+esc(p.location):""}</div>${(p.description||p.notes)?`<div class="t3">${esc(p.description||p.notes)}</div>`:""}</div>
     <div class="amt">${p.amount?esc(fmtOrig(p)):"—"}${p.currency==="LBP"&&p.amount?`<small>${usd(p.amountUSD)}</small>`:""}</div></button>`;
 }
@@ -1463,7 +1485,7 @@ function syncReminders(){
 /* ===================== backup ===================== */
 function backupJSON(){
   const docs={settings:{...S.settings},reviews:{kind:"reviews",weeks:S.reviews}};
-  S.purchases.forEach(p=>{const {id,...rest}=p;docs[id]={...rest,photoData:null}});
+  S.purchases.forEach(p=>{const {id,...rest}=p;docs[id]={...rest,photoData:null,...(rest.attachments?{attachments:rest.attachments.map(a=>({...a,photoData:null}))}:{})}});
   return JSON.stringify({app:"masrouf",version:APP_VERSION,exportedAt:new Date().toISOString(),docs});
 }
 async function exportBackup(){
@@ -1495,28 +1517,267 @@ function openAdd(){
     </div><p class="hint" style="margin-top:14px">On your phone, each photo option lets you take a photo or pick one from your gallery.</p>`);
 }
 
-function blankDraft(type){return {id:null,type,merchant:"",location:"",date:todayISO(),amount:"",currency:"USD",category:"",items:"",payment:"",description:"",notes:"",thumb:null,photoAssetId:null,photoPath:null,photoData:null,_previewURL:null,pid:"p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)}}
+function blankDraft(type){return {id:null,type,merchant:"",location:"",date:todayISO(),amount:"",currency:"USD",category:"",items:"",payment:"",description:"",notes:"",thumb:null,photoAssetId:null,photoPath:null,photoData:null,attachments:[],_previewURL:null,pid:"p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)}}
 
+const addPending=pr=>{pendingUpload=Promise.all([pendingUpload||null,pr||null])};
 async function onPhoto(file,type,existing){
   if(!file)return;
+  const orig=file;
+  if((existing?existing.type:type)==="receipt"){
+    const r=await openScanner(file);
+    if(r===null)return;
+    if(r!=="orig")file=r;
+  }
   draft=existing||blankDraft(type);if(!existing)touched=new Set();
-  draft._previewURL=URL.createObjectURL(file);
-  draft._ai={state:"working"};
+  draft._orig=orig;
+  await setMainPhoto(file,draft,true);
+}
+async function setMainPhoto(file,d,ai){
+  d._previewURL=URL.createObjectURL(file);
+  if(ai)d._ai={state:"working"};
   renderForm();
   let big,thumb;
   try{[big,thumb]=await Promise.all([resizeImage(file,1600,.82,"blob"),resizeImage(file,360,.72,"dataurl")])}
-  catch(e){draft._ai={state:"err",msg:"Couldn't open that image. Try another photo."};renderForm();return}
-  draft.thumb=thumb;
+  catch(e){d._ai={state:"err",msg:"Couldn't open that image. Try another photo."};renderForm();return}
+  d.thumb=thumb;
   if(Native){
-    const pid=draft.pid||draft.id,me=draft;
-    pendingUpload=blobToB64(big).then(b64=>Native.call("savePhoto",{name:pid+".jpg",base64:b64})).then(path=>{me.photoPath=path+"?v="+Date.now();me.photoData=null;return path})
-      .catch(async e=>{me.photoData=await resizeImage(file,1000,.7,"dataurl");return null});
+    const pid=d.pid||d.id;
+    addPending(blobToB64(big).then(b64=>Native.call("savePhoto",{name:pid+".jpg",base64:b64})).then(path=>{d.photoPath=path+"?v="+Date.now();d.photoData=null;return path})
+      .catch(async e=>{d.photoData=await resizeImage(file,1000,.7,"dataurl");return null}));
   }else if(caps.assets){
-    pendingUpload=caps.assets.upload(big).then(r=>{if(draft){draft.photoAssetId=r.id;draft.photoData=null}return r}).catch(async e=>{if(draft)draft.photoData=await resizeImage(file,1000,.7,"dataurl");return null});
-  }else{draft.photoData=await resizeImage(file,1000,.7,"dataurl");pendingUpload=null}
-  runAI(big,draft.type==="note"?"items":draft.type);
+    addPending(caps.assets.upload(big).then(r=>{d.photoAssetId=r.id;d.photoData=null;return r}).catch(async e=>{d.photoData=await resizeImage(file,1000,.7,"dataurl");return null}));
+  }else{d.photoData=await resizeImage(file,1000,.7,"dataurl")}
+  if(ai)runAI(big,d.type==="note"?"items":d.type);
+  else if(draft===d)renderForm();
 }
 
+/* ===================== attachments (receipt, items, screens…) ===================== */
+const ATT_KINDS={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Items"},checkout:{icon:"💻",label:"Screen"},other:{icon:"📎",label:"Other"}};
+function attsOf(p){
+  const a=[];
+  if(p.thumb||p.photoPath||p.photoAssetId||p.photoData)a.push({id:"main",main:true,kind:ATT_KINDS[p.type]?p.type:"other",thumb:p.thumb,photoPath:p.photoPath,photoAssetId:p.photoAssetId,photoData:p.photoData});
+  (p.attachments||[]).forEach(x=>a.push(x));
+  return a;
+}
+const attSrc=a=>a.photoPath||(a.photoAssetId?"/_blob/"+a.photoAssetId:a.photoData||a.thumb);
+const photoNames=p=>[p.photoPath,...(p.attachments||[]).map(a=>a.photoPath)].filter(Boolean).map(x=>x.replace(/^photos\//,"").split("?")[0]);
+const dropFiles=names=>{if(Native)names.forEach(n=>Native.call("deletePhoto",{name:n}).catch(()=>{}))};
+function normalizeAtts(d){
+  if(!(d.thumb||d.photoPath||d.photoAssetId||d.photoData)&&d.attachments&&d.attachments.length){
+    const x=d.attachments.shift();
+    Object.assign(d,{thumb:x.thumb||null,photoPath:x.photoPath||null,photoAssetId:x.photoAssetId||null,photoData:x.photoData||null,_previewURL:null});
+  }
+}
+function attsHTML(d){
+  const list=attsOf(d);
+  return `<div class="field"><label>Attachments${list.length?` (${list.length})`:""}</label>
+    ${list.length?`<div class="atts">${list.map((a,i)=>`<div class="att"><img src="${esc(a.thumb||attSrc(a))}" data-full="${esc(attSrc(a))}" data-action="zoom" alt="${esc((ATT_KINDS[a.kind]||ATT_KINDS.other).label)}"><span class="ak">${(ATT_KINDS[a.kind]||ATT_KINDS.other).icon} ${(ATT_KINDS[a.kind]||ATT_KINDS.other).label}</span><button type="button" class="ax" data-action="att-remove" data-idx="${i}" aria-label="Remove attachment">×</button></div>`).join("")}</div>`:`<div class="hint" style="margin-bottom:8px">Nothing attached yet.</div>`}
+    <div class="attadd">${Object.entries(ATT_KINDS).map(([k,v])=>`<label class="btn ghost small">+ ${v.icon} ${v.label}<input type="file" accept="image/*" hidden data-att-kind="${k}"></label>`).join("")}</div></div>`;
+}
+async function addAttachment(file,kind){
+  if(!file||!draft)return;
+  const d=draft;let src=file;
+  if(kind==="receipt"){const r=await openScanner(file);if(r===null)return;if(r!=="orig")src=r}
+  if(draft!==d)return;
+  readForm();
+  const att={id:"a_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,thumb:null,photoPath:null,photoAssetId:null,photoData:null};
+  try{
+    const [big,thumb]=await Promise.all([resizeImage(src,1600,.82,"blob"),resizeImage(src,360,.72,"dataurl")]);
+    att.thumb=thumb;
+    d.attachments=(d.attachments||[]).concat(att);
+    if(Native){
+      const pid=d.pid||d.id;
+      addPending(blobToB64(big).then(b64=>Native.call("savePhoto",{name:pid+"_"+att.id+".jpg",base64:b64})).then(path=>{att.photoPath=path+"?v="+Date.now();return path})
+        .catch(async e=>{att.photoData=await resizeImage(src,1000,.7,"dataurl");return null}));
+    }else if(caps.assets){
+      addPending(caps.assets.upload(big).then(r=>{att.photoAssetId=r.id;return r}).catch(async e=>{att.photoData=await resizeImage(src,1000,.7,"dataurl");return null}));
+    }else att.photoData=await resizeImage(src,1000,.7,"dataurl");
+    normalizeAtts(d);
+  }catch(e){toast("Couldn't open that image. Try another photo.",true);return}
+  if(draft===d)renderForm();
+}
+
+/* ===================== scan editor: crop + clean-up like a scanner ===================== */
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("load"));i.src=src})}
+function solveLin(A,b){
+  const n=b.length;for(let i=0;i<n;i++)A[i].push(b[i]);
+  for(let c=0;c<n;c++){
+    let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+    [A[c],A[p]]=[A[p],A[c]];const d=A[c][c]||1e-12;
+    for(let k=c;k<=n;k++)A[c][k]/=d;
+    for(let r=0;r<n;r++)if(r!==c){const f=A[r][c];if(f)for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k]}
+  }
+  return A.map(r=>r[n]);
+}
+function homography(dst,src){
+  const A=[],b=[];
+  for(let i=0;i<4;i++){const [x,y]=dst[i],[u,v]=src[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);
+    A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+  return solveLin(A,b);
+}
+function warpQuad(base,quad,maxSide){
+  const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let W=(d(quad[0],quad[1])+d(quad[3],quad[2]))/2,H=(d(quad[0],quad[3])+d(quad[1],quad[2]))/2;
+  const k=Math.min(1,maxSide/Math.max(W,H));W=Math.max(8,Math.round(W*k));H=Math.max(8,Math.round(H*k));
+  const h=homography([[0,0],[W,0],[W,H],[0,H]],quad);
+  const sw=base.width,sh=base.height,sd=base.getContext("2d").getImageData(0,0,sw,sh).data;
+  const out=document.createElement("canvas");out.width=W;out.height=H;
+  const oc=out.getContext("2d"),od=oc.createImageData(W,H),o=od.data;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const w=h[6]*x+h[7]*y+1,u=(h[0]*x+h[1]*y+h[2])/w,v=(h[3]*x+h[4]*y+h[5])/w;
+    let x0=Math.floor(u),y0=Math.floor(v);const fx=u-x0,fy=v-y0;
+    if(x0<0)x0=0;else if(x0>sw-2)x0=sw-2;if(y0<0)y0=0;else if(y0>sh-2)y0=sh-2;
+    const i00=(y0*sw+x0)*4,i10=i00+4,i01=i00+sw*4,i11=i01+4,oi=(y*W+x)*4;
+    const cx=Math.min(1,Math.max(0,fx)),cy=Math.min(1,Math.max(0,fy));
+    for(let c=0;c<3;c++){
+      const t=sd[i00+c]*(1-cx)+sd[i10+c]*cx,bt=sd[i01+c]*(1-cx)+sd[i11+c]*cx;
+      o[oi+c]=t*(1-cy)+bt*cy;
+    }
+    o[oi+3]=255;
+  }
+  oc.putImageData(od,0,0);return out;
+}
+/* mode: orig | scan | bw */
+function enhanceCanvas(src,mode){
+  const W=src.width,H=src.height,out=document.createElement("canvas");out.width=W;out.height=H;
+  const oc=out.getContext("2d");oc.drawImage(src,0,0);
+  if(mode==="orig")return out;
+  const sw=Math.max(8,Math.round(W/10)),sh=Math.max(8,Math.round(H/10));
+  const sm=document.createElement("canvas");sm.width=sw;sm.height=sh;
+  const sc=sm.getContext("2d");sc.drawImage(src,0,0,sw,sh);
+  const sd=sc.getImageData(0,0,sw,sh),px=sd.data,lum=new Float32Array(sw*sh);
+  for(let i=0;i<lum.length;i++)lum[i]=px[i*4]*.299+px[i*4+1]*.587+px[i*4+2]*.114;
+  const pass=(a,r,fn)=>{ // separable filter on small array
+    const t=new Float32Array(a.length),o=new Float32Array(a.length);
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let v=fn.init;for(let k=-r;k<=r;k++){const xx=Math.min(sw-1,Math.max(0,x+k));v=fn.f(v,a[y*sw+xx])}t[y*sw+x]=fn.done(v,2*r+1)}
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let v=fn.init;for(let k=-r;k<=r;k++){const yy=Math.min(sh-1,Math.max(0,y+k));v=fn.f(v,t[yy*sw+x])}o[y*sw+x]=fn.done(v,2*r+1)}
+    return o;
+  };
+  const MAX={init:0,f:Math.max,done:v=>v},AVG={init:0,f:(a,b)=>a+b,done:(v,n)=>v/n};
+  let bg=pass(lum,3,MAX);bg=pass(bg,3,AVG);bg=pass(bg,3,AVG);
+  for(let i=0;i<bg.length;i++){const g=bg[i];px[i*4]=px[i*4+1]=px[i*4+2]=g;px[i*4+3]=255}
+  sc.putImageData(sd,0,0);
+  const bc=document.createElement("canvas");bc.width=W;bc.height=H;const bx=bc.getContext("2d");bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality="high";bx.drawImage(sm,0,0,W,H);
+  const img=oc.getImageData(0,0,W,H),d=img.data,bd=bx.getImageData(0,0,W,H).data;
+  for(let i=0;i<d.length;i+=4){
+    const g=Math.max(40,bd[i]);
+    let r=d[i]/g*255,gr=d[i+1]/g*255,b=d[i+2]/g*255;
+    if(mode==="bw"){
+      let y=r*.299+gr*.587+b*.114;y=(y-110)/60*255;y=y<0?0:y>255?255:y;r=gr=b=y;
+    }else{
+      r=(r-45)*1.32;gr=(gr-45)*1.32;b=(b-45)*1.32;
+    }
+    d[i]=r<0?0:r>255?255:r;d[i+1]=gr<0?0:gr>255?255:gr;d[i+2]=b<0?0:b>255?255:b;
+  }
+  oc.putImageData(img,0,0);return out;
+}
+/* a first guess at the paper: brighter-than-background region */
+function guessQuad(base){
+  const W=base.width,H=base.height,k=Math.min(1,180/Math.max(W,H)),w=Math.max(8,Math.round(W*k)),h=Math.max(8,Math.round(H*k));
+  const sm=document.createElement("canvas");sm.width=w;sm.height=h;const c=sm.getContext("2d");c.drawImage(base,0,0,w,h);
+  const px=c.getImageData(0,0,w,h).data,lum=new Uint8Array(w*h),hist=new Array(256).fill(0);
+  for(let i=0;i<lum.length;i++){const v=Math.round(px[i*4]*.299+px[i*4+1]*.587+px[i*4+2]*.114);lum[i]=v;hist[v]++}
+  let tot=lum.length,sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+  let wb=0,sb=0,best=0,thr=128;
+  for(let t=0;t<256;t++){wb+=hist[t];if(!wb)continue;const wf=tot-wb;if(!wf)break;sb+=t*hist[t];const mb=sb/wb,mf=(sum-sb)/wf,v=wb*wf*(mb-mf)*(mb-mf);if(v>best){best=v;thr=t}}
+  const rows=new Array(h).fill(0),cols=new Array(w).fill(0);let on=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(lum[y*w+x]>thr){rows[y]++;cols[x]++;on++}
+  const frac=on/tot;
+  const inset=()=>{const mx=W*.06,my=H*.06;return [[mx,my],[W-mx,my],[W-mx,H-my],[mx,H-my]]};
+  if(frac<.12||frac>.93)return inset();
+  const rt=w*.12,ct=h*.12;
+  let y0=rows.findIndex(v=>v>rt),y1=h-1-[...rows].reverse().findIndex(v=>v>rt),x0=cols.findIndex(v=>v>ct),x1=w-1-[...cols].reverse().findIndex(v=>v>ct);
+  if(y0<0||x0<0||y1-y0<h*.25||x1-x0<w*.25)return inset();
+  const cs=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],bestD=[1e12,1e12,1e12,1e12],bestP=cs.map(c=>[c[0],c[1]]);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(lum[y*w+x]>thr)for(let i=0;i<4;i++){const dd=(x-cs[i][0])**2+(y-cs[i][1])**2;if(dd<bestD[i]){bestD[i]=dd;bestP[i]=[x,y]}}
+  const q=bestP.map(([x,y])=>[x/k,y/k]);
+  const area=Math.abs(q[0][0]*q[1][1]-q[1][0]*q[0][1]+q[1][0]*q[2][1]-q[2][0]*q[1][1]+q[2][0]*q[3][1]-q[3][0]*q[2][1]+q[3][0]*q[0][1]-q[0][0]*q[3][1])/2;
+  if(area<W*H*.2)return inset();
+  return q;
+}
+function openScanner(src){
+  return new Promise(async resolve=>{
+    let url=null,img;
+    try{img=await loadImg(typeof src==="string"?src:(url=URL.createObjectURL(src)))}
+    catch(e){if(url)URL.revokeObjectURL(url);toast("Couldn't open that photo for cropping.",true);resolve(typeof src==="string"?null:"orig");return}
+    const canvasOf=im=>{const k=Math.min(1,2200/Math.max(im.naturalWidth||im.width,im.naturalHeight||im.height));const c=document.createElement("canvas");c.width=Math.round((im.naturalWidth||im.width)*k);c.height=Math.round((im.naturalHeight||im.height)*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c};
+    let base=canvasOf(img);if(url)URL.revokeObjectURL(url);
+    let quad=guessQuad(base),mode="crop",filter="scan",warped=null,cache={},drag=-1,scale=1;
+    const el=document.createElement("div");el.className="scanner";el.id="scanner";
+    el.innerHTML=`<div class="sc-top"><b id="scT">Crop &amp; scan</b><span id="scH">Drag the corners to the edges of the paper</span></div><div class="sc-stage"><canvas id="scCv"></canvas></div><div class="sc-bar" id="scBar"></div>`;
+    document.body.appendChild(el);
+    const cv=el.querySelector("#scCv"),cx=cv.getContext("2d"),bar=el.querySelector("#scBar"),stage=el.querySelector(".sc-stage");
+    const fin=v=>{window.removeEventListener("resize",layout);el.remove();resolve(v)};
+    el.cancelScan=()=>fin(null);
+    function layout(){
+      const src=mode==="crop"?base:(cache[filter]||warped);if(!src)return;
+      const r=stage.getBoundingClientRect(),aw=Math.max(80,r.width-12),ah=Math.max(80,r.height-12);
+      scale=Math.min(aw/src.width,ah/src.height);
+      cv.style.width=Math.round(src.width*scale)+"px";cv.style.height=Math.round(src.height*scale)+"px";
+      cv.width=Math.round(src.width*scale);cv.height=Math.round(src.height*scale);draw();
+    }
+    function draw(){
+      if(mode==="crop"){
+        cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(base,0,0,cv.width,cv.height);
+        const q=quad.map(([x,y])=>[x*scale,y*scale]);
+        cx.fillStyle="rgba(0,0,0,.55)";cx.beginPath();cx.rect(0,0,cv.width,cv.height);cx.moveTo(...q[0]);q.slice(1).forEach(p=>cx.lineTo(...p));cx.closePath();cx.fill("evenodd");
+        cx.strokeStyle="#fff";cx.lineWidth=2;cx.beginPath();cx.moveTo(...q[0]);q.slice(1).forEach(p=>cx.lineTo(...p));cx.closePath();cx.stroke();
+        q.forEach(p=>{cx.beginPath();cx.arc(p[0],p[1],13,0,7);cx.fillStyle="#2f9e6e";cx.fill();cx.lineWidth=3;cx.strokeStyle="#fff";cx.stroke()});
+      }else{
+        const r=cache[filter]||warped;cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(r,0,0,cv.width,cv.height);
+      }
+    }
+    function setBar(){
+      if(mode==="crop"){
+        el.querySelector("#scH").textContent="Drag the corners to the edges of the paper";
+        bar.innerHTML=`<button data-k="cancel">✕ Cancel</button><button data-k="rot">⟳ Rotate</button><button data-k="orig">Use as is</button><button class="pri" data-k="next">Scan ›</button>`;
+      }else{
+        el.querySelector("#scH").textContent="Pick a look, then use it";
+        bar.innerHTML=`<button data-k="back">‹ Adjust</button>${[["orig","Original"],["scan","Scan"],["bw","B&amp;W"]].map(([k,l])=>`<button data-f="${k}" class="${filter===k?"on":""}">${l}</button>`).join("")}<button class="pri" data-k="use">✓ Use this</button>`;
+      }
+    }
+    function showResult(){
+      mode="result";setBar();
+      if(!cache[filter])cache[filter]=enhanceCanvas(warped,filter);
+      layout();
+    }
+    bar.addEventListener("click",e=>{
+      const b=e.target.closest("button");if(!b)return;
+      if(b.dataset.f){filter=b.dataset.f;if(!cache[filter])cache[filter]=enhanceCanvas(warped,filter);setBar();layout();return}
+      const k=b.dataset.k;
+      if(k==="cancel")fin(null);
+      else if(k==="orig")fin("orig");
+      else if(k==="rot"){
+        const c=document.createElement("canvas");c.width=base.height;c.height=base.width;const t=c.getContext("2d");t.translate(c.width,0);t.rotate(Math.PI/2);t.drawImage(base,0,0);
+        base=c;quad=guessQuad(base);layout();
+      }else if(k==="next"){
+        b.disabled=true;b.textContent="Scanning…";
+        setTimeout(()=>{warped=warpQuad(base,quad,1400);cache={};showResult()},30);
+      }else if(k==="back"){mode="crop";setBar();layout()}
+      else if(k==="use"){
+        b.disabled=true;b.textContent="Saving…";
+        const out=cache[filter]||warped;
+        out.toBlob(bl=>fin(bl||"orig"),"image/jpeg",.9);
+      }
+    });
+    const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/scale,(e.clientY-r.top)/scale]};
+    cv.addEventListener("pointerdown",e=>{
+      if(mode!=="crop")return;
+      const [x,y]=pos(e);let bi=-1,bd=1e9;
+      quad.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y)*scale;if(d<bd){bd=d;bi=i}});
+      if(bd<70){drag=bi;try{cv.setPointerCapture(e.pointerId)}catch(_){}quad[bi]=[Math.min(base.width,Math.max(0,x)),Math.min(base.height,Math.max(0,y))];draw()}
+      e.preventDefault();
+    });
+    cv.addEventListener("pointermove",e=>{
+      if(drag<0)return;const [x,y]=pos(e);
+      quad[drag]=[Math.min(base.width,Math.max(0,x)),Math.min(base.height,Math.max(0,y))];draw();e.preventDefault();
+    });
+    const up=()=>{drag=-1};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+    window.addEventListener("resize",layout);
+    setBar();layout();
+  });
+}
 
 /* ===================== paid with / balances ===================== */
 const acctList=()=>Array.isArray(S.settings.accounts)?S.settings.accounts:[];
@@ -1546,6 +1807,7 @@ function applyDeduction(prev,rec){
   return {accounts:acc,deducted,warn};
 }
 
+function amtHintText(d){return d.currency==="LBP"&&Number(d.amount)>0?`≈ ${usd(Number(d.amount)/(Number(d.rateUsed)||Number(S.settings.rate)))} at ${Number(d.rateUsed||S.settings.rate).toLocaleString()} LBP/USD`:""}
 function renderForm(){
   if(!draft)return;
   const d=draft,miss=missingOf({...d,thumb:d.thumb||d._previewURL});
@@ -1557,8 +1819,8 @@ function renderForm(){
   const descField=()=>`<div class="field ${miss.includes("description")?"miss":""}"><label>${isNote?"Description":"Description (optional)"}</label><textarea id="fDescription" rows="${isNote?3:2}" placeholder="${isNote?"What did you buy? e.g. 2 bags of rice and olive oil from the corner shop":"Anything worth remembering — e.g. birthday dinner for mom, monthly generator top-up"}">${esc(d.description)}</textarea></div>`;
   const f=(k,label,inner)=>`<div class="field ${miss.some(m=>(m==="what / where"&&k==="merchant")||(m==="payment method"&&k==="payment")||m===k)?"miss":""}"><label>${label}</label>${inner}</div>`;
   openSheetKeep(`<h3>${d.id?"Edit purchase":"New purchase"} <span class="sub" style="font-weight:500">· ${(TYPES[d.type]||TYPES.receipt).label}</span></h3>
-    ${photoSrc?`<div class="photo"><img src="${esc(photoSrc)}" alt="Purchase photo" data-action="zoom"></div>`:isNote?"":`<div class="alert warn"><span class="ic">📷</span><div><strong>No photo yet</strong>Every purchase needs a photo of the receipt, item or screen.</div></div>`}
-    <label class="btn ghost small" style="display:inline-block;margin-bottom:12px">${photoSrc?"Replace photo":isNote?"Add a photo (optional)":"Add photo"}<input type="file" accept="image/*" data-photo-replace hidden></label>
+    ${photoSrc?`<div class="photo"><img src="${esc(photoSrc)}" alt="Purchase photo" data-action="zoom" data-full="${esc(photoSrc)}"></div>`:isNote?"":`<div class="alert warn"><span class="ic">📷</span><div><strong>No photo yet</strong>Every purchase needs a photo of the receipt, item or screen.</div></div>`}
+    <label class="btn ghost small" style="display:inline-block;margin-bottom:12px">${photoSrc?"Replace photo":isNote?"Add a photo (optional)":"Add photo"}<input type="file" accept="image/*" data-photo-replace hidden></label>${photoSrc?` <button type="button" class="btn ghost small" style="margin-bottom:12px" data-action="rescan">✂️ Crop &amp; scan</button>`:""}
     ${ai.state==="working"?`<div class="aistatus"><span class="spin"></span>Reading the photo… you can start typing meanwhile.</div>`:
       ai.state==="done"?`<div class="aistatus">✓ Filled in from the photo — please double-check.${ai.note?" "+esc(ai.note):""}</div>`:
       ai.state==="err"?`<div class="aistatus err">${esc(ai.msg)}</div>`:""}
@@ -1568,10 +1830,11 @@ function renderForm(){
     <div class="two">${f("date","Date",`<input type="date" id="fDate" value="${esc(d.date)}">`)}
     ${f("category","Category",`<select id="fCategory"><option value="">Choose…</option>${CATS.map(c=>`<option ${d.category===c?"selected":""}>${esc(c)}</option>`).join("")}</select>`)}</div>
     ${f("amount","Amount",`<div class="amtrow"><input type="number" inputmode="decimal" step="any" id="fAmount" value="${esc(d.amount)}" placeholder="0"><select id="fCurrency"><option ${d.currency==="USD"?"selected":""}>USD</option><option ${d.currency==="LBP"?"selected":""}>LBP</option></select></div>
-      ${d.currency==="LBP"&&Number(d.amount)>0?`<div class="hint">≈ ${usd(Number(d.amount)/(Number(d.rateUsed)||Number(S.settings.rate)))} at ${Number(d.rateUsed||S.settings.rate).toLocaleString()} LBP/USD</div>`:""}`)}
+      <div class="hint" id="amtHint">${amtHintText(d)}</div>`)}
     ${f("payment","Paid with",payWithHTML(d))}
     ${isNote?"":descField()}
     ${f("items","Items (optional)",`<textarea id="fItems" placeholder="One per line">${esc(d.items)}</textarea>`)}
+    ${attsHTML(d)}
     ${miss.length?`<div class="missing">Still missing: ${miss.map(esc).join(", ")}. You can save now and finish later — you'll be reminded before the week closes.</div>`:""}
     <div class="actions">${d.id?`<button class="btn danger" data-action="delete">Delete</button>`:`<button class="btn ghost" data-action="close">Cancel</button>`}
     <button class="btn" data-action="save" id="saveBtn">${miss.length?"Save for now":"Save"}</button></div>`);
@@ -1652,6 +1915,7 @@ async function saveDraft(){
   readForm();const d=draft;if(!d)return;
   const btn=$("#saveBtn");if(btn){btn.disabled=true;btn.textContent="Saving…"}
   if(pendingUpload){try{await pendingUpload}catch(e){}}
+  normalizeAtts(d);
   const before=monthStats(ymOf(d.date||todayISO())).status;
   const rate=Number(d.rateUsed)||Number(S.settings.rate)||89500;
   const amount=Number(d.amount)||0;
@@ -1661,6 +1925,7 @@ async function saveDraft(){
     amountUSD:d.currency==="LBP"?Math.round(amount/rate*100)/100:amount,rateUsed:d.currency==="LBP"?rate:null,
     category:d.category||"",items:d.items||"",accountId:d.accountId||"",payment:payName,description:d.description||"",notes:"",
     thumb:d.thumb||null,photoAssetId:d.photoAssetId||null,photoPath:d.photoPath||null,photoData:(d.photoAssetId||d.photoPath)?null:(d.photoData||null),
+    attachments:(d.attachments||[]).map(a=>({id:a.id,kind:a.kind,thumb:a.thumb||null,photoPath:a.photoPath||null,photoAssetId:a.photoAssetId||null,photoData:(a.photoAssetId||a.photoPath)?null:(a.photoData||null)})),
     createdAt:d.createdAt||Date.now(),updatedAt:Date.now()};
   rec.complete=missingOf(rec).length===0;
   const id=d.id||d.pid||("p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7));
@@ -1668,6 +1933,7 @@ async function saveDraft(){
   const ded=applyDeduction(prevRec,rec);rec.deducted=ded.deducted;
   try{
     await Store.put(id,rec);
+    dropFiles(d._trash||[]);
     if(ded.deducted||(prevRec&&prevRec.deducted))await saveSettings({accounts:ded.accounts});
     closeSheet();
     if(!S.hasSettingsDoc)saveSettings({});
@@ -1720,7 +1986,29 @@ document.addEventListener("click",async e=>{
   else if(act==="add-note"){draft=blankDraft("note");touched=new Set();pendingUpload=null;renderForm()}
   else if(act==="close")closeSheet();
   else if(act==="save")saveDraft();
-  else if(act==="zoom"){$("#lbImg").src=a.src;$("#lightbox").classList.add("on")}
+  else if(act==="zoom"){$("#lbImg").src=a.dataset.full||a.src;$("#lightbox").classList.add("on")}
+  else if(act==="rescan"){
+    readForm();const d=draft;if(!d)return;
+    const src=d._orig||d._previewURL||d.photoPath||(d.photoAssetId?"/_blob/"+d.photoAssetId:d.photoData||d.thumb);
+    if(!src)return;
+    const r=await openScanner(src);
+    if(!r||r==="orig"||draft!==d)return;
+    await setMainPhoto(r,d,false);
+  }
+  else if(act==="att-remove"){
+    readForm();const d=draft;if(!d)return;
+    try{if(pendingUpload)await pendingUpload}catch(e){}
+    const t=attsOf(d)[Number(a.dataset.idx)];if(!t)return;
+    d._trash=d._trash||[];
+    if(t.main){
+      if(d.photoPath)d._trash.push(d.photoPath.replace(/^photos\//,"").split("?")[0]);
+      Object.assign(d,{thumb:null,photoPath:null,photoAssetId:null,photoData:null,_previewURL:null,_orig:null});
+    }else{
+      if(t.photoPath)d._trash.push(t.photoPath.replace(/^photos\//,"").split("?")[0]);
+      d.attachments=(d.attachments||[]).filter(x=>x.id!==t.id);
+    }
+    normalizeAtts(d);renderForm();
+  }
   else if(act==="open-edit"){
     const p=S.purchases.find(x=>x.id===a.dataset.id);if(!p)return;
     draft={...p,pid:p.id,amount:p.amount?String(p.amount):"",description:p.description||p.notes||"",_previewURL:null,_ai:null};touched=new Set(Object.keys(p));pendingUpload=null;renderForm();
@@ -1729,7 +2017,7 @@ document.addEventListener("click",async e=>{
     if(!draft||!draft.id)return;
     if(await ask("Delete this purchase? This can't be undone.","Delete")){
       const gone=draft;
-      try{await Store.del(gone.id);if(gone.deducted)await saveSettings({accounts:applyDeduction(gone,null).accounts});if(Native&&gone.photoPath)Native.call("deletePhoto",{name:gone.photoPath.replace(/^photos\//,"").split("?")[0]}).catch(()=>{});closeSheet();toast("Deleted")}catch(err){toast("Couldn't delete",true)}
+      try{await Store.del(gone.id);if(gone.deducted)await saveSettings({accounts:applyDeduction(gone,null).accounts});dropFiles(photoNames(gone));closeSheet();toast("Deleted")}catch(err){toast("Couldn't delete",true)}
     }
   }
   else if(act==="goto-week"){S.view="weeks";S.monthCursor=a.dataset.ym;render();window.scrollTo(0,0)}
@@ -1809,15 +2097,18 @@ document.addEventListener("change",e=>{
   const t=e.target;
   if(t.matches("[data-photo-type]")){onPhoto(t.files[0],t.dataset.photoType);t.value=""}
   else if(t.matches("[data-restore]")){if(t.files[0])restoreBackup(t.files[0]);t.value=""}
+  else if(t.matches("[data-att-kind]")){addAttachment(t.files[0],t.dataset.attKind);t.value=""}
   else if(t.matches("[data-photo-replace]")){readForm();const d=draft;onPhoto(t.files[0],d.type,d);t.value=""}
   else if(draft&&t.closest("#sheet")&&t.id&&t.id.startsWith("f")){
     const k=t.id.slice(1).toLowerCase();touched.add(k);readForm();
-    if(k==="currency"||k==="amount"||k==="category"||k==="date")renderForm();
+    if(k==="amount"){const h=$("#amtHint");if(h)h.textContent=amtHintText(draft)}
+    else if(k==="currency"||k==="category"||k==="date")renderForm();
   }
 });
 document.addEventListener("input",e=>{const t=e.target;if(draft&&t.id&&t.id.startsWith("f")&&t.closest("#sheet"))touched.add(t.id.slice(1).toLowerCase())});
 
 window.onNativeBack=()=>{
+  const sc=document.getElementById("scanner");if(sc){sc.cancelScan&&sc.cancelScan();return true}
   if($("#lightbox").classList.contains("on")){$("#lightbox").classList.remove("on");return true}
   if($("#dialog").classList.contains("on")){$("#dlgNo").click();return true}
   if($("#sheet").classList.contains("on")){closeSheet();return true}

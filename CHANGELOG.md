@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0.0 — 2026-12-12
+- Crop and scan: after you take or pick a receipt photo, a scan editor opens. Drag the four corners to the paper (it makes a first guess), tap Scan, and the page is straightened and cleaned up — choose Original, Scan or B&W. Use "Crop & scan" on any photo to redo it later
+- Attachments: each purchase keeps several photos — receipt, items, checkout screens, other — all listed at the bottom of the purchase. Add more any time, tap to view full size, or remove them
+- Attachments sync with your account (as small previews on other devices) and are included in backups
+- Fixed: typing an amount could make the first tap on Save do nothing
+
 ## 2.2.0.0 — 2026-12-10
 - Desktop version: on wide screens the app now has a side menu, an "Add a purchase" button and two columns of cards, instead of a narrow phone column
 - New Windows app (desktop/, built by GitHub Actions as `Masrouf-Setup-2.2.0.0.exe`): own window and icon, data kept in a file on the PC, full-size receipt photos, reminders as Windows notifications, backups saved with a Save dialog, and the same in-app "Check for updates" as the phone app

@@ -1,11 +1,11 @@
 {
-  "version": "2.2.0.0",
+  "version": "2.3.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "6abe76bb65ae8ab850db52a2e820c8eaec348846e78035a9edc35e4367d2b8e4",
+  "sha256": "217c99ee24ca5ea8a00249bbae817f4dbe94aca639b7a84b65d4055bf7f0e45f",
   "notes": [
-    "New: a desktop version \u2014 a roomy layout with a side menu and two columns on big screens",
-    "Install Masrouf as an app from Edge or Chrome, or use the new Windows installer",
-    "Your synced account works the same on the desktop, so everything stays in step"
+    "New: crop and scan \u2014 after taking a receipt photo, drag the corners to the paper and get a clean, flat scan (Scan or B&W look)",
+    "New: every purchase now keeps all its attachments \u2014 receipt, items, screens \u2014 shown together at the bottom",
+    "Fixed: typing an amount could make the first tap on Save do nothing"
   ]
 }
