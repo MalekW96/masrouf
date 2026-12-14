@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.0.0.0 — 2026-12-14
+- Analytics tab: pick Week, Month or Quarter (and step back through earlier ones) to see the total, a bar chart over the period, how it compares with the same point in the previous period, where the money went by category, and how you paid
+- "Analyse with AI": a plain-language read of where the money is going, patterns, things to watch, ideas to spend smarter and a suggested monthly budget — only category/payment totals are sent, never photos or names
+- No preset budget: new installs start without one (the old $1,000 default is gone). Masrouf suggests a budget once it has seen about two weeks of spending, and you choose whether to use it; you can also remove your budget in Analytics
+- Notification bell in the header collects everything you need to know: week closing, incomplete purchases, budget or project warnings, available updates and budget suggestions
+- The yellow + now floats at the bottom right; the bottom bar is Overview, Weeks, Analytics, Settings (Projects is the folder icon in the header)
+- Tighter layout for phone screens
+
 ## 3.0.0.0 — 2026-12-14
 - Projects: a new tab for one-off budgets such as a renovation, trip or wedding. Create a project with a name and budget, then add its expenses the same way as usual — scan a receipt (with crop and scan), photograph items, or just type — with extra attachments per expense
 - Each project shows spent, left, a bar that turns amber near the budget and red over it, a "where it went" breakdown by project categories (Materials, Labor, Equipment & tools…) and its list of expenses

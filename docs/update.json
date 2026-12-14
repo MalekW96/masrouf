@@ -1,11 +1,11 @@
 {
-  "version": "3.0.0.0",
+  "version": "4.0.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "cbac41f05810ad8fe963c8ed0f881ca2e6004a874ea2230363b57e330efbe5fc",
+  "sha256": "d2b805d6bc988dfffbe704e34f18f4d23496fe65cff716c6866dc2cdcacf59a5",
   "notes": [
-    "New: Projects \u2014 a separate page for a one-off budget (renovation, trip, wedding) with its own receipts, scans and attachments",
-    "Each project shows spent, left and a warning as you near or pass its budget; its expenses stay out of your monthly budget",
-    "Project expenses still come off the right My money balance and sync with your account"
+    "New: Analytics page \u2014 week, month and quarter views of where your money goes, with comparisons and an AI analysis",
+    "No more preset budget: Masrouf learns from your spending and suggests one (you decide)",
+    "New: notification bell for anything you need to know; the + button now floats at the bottom right; a tighter layout that fits phones"
   ]
 }

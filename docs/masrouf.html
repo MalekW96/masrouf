@@ -268,16 +268,57 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
   .sheet.on{transform:translate(-50%,0)}
   .toast{bottom:32px}
 }
+
+/* ---- v4: floating +, header icons, phone fit, analytics ---- */
+.fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--pop,#ffd34d);color:var(--edge,#1c1b19);font-size:32px;line-height:1;font-weight:700;border:3px solid var(--edge,#1c1b19);box-shadow:0 4px 0 var(--edge,#1c1b19),0 8px 18px rgba(0,0,0,.25);cursor:pointer;z-index:9;display:flex;align-items:center;justify-content:center;padding:0;font-family:Fredoka,Nunito,sans-serif}
+.fab[hidden]{display:none}.fab:active{transform:translateY(2px);box-shadow:0 2px 0 var(--edge,#1c1b19)}
+.hdr{display:flex;align-items:center;gap:6px;min-width:0}
+.ib{position:relative;width:38px;height:38px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
+.ib:disabled{opacity:.35}
+.bdg{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:99px;background:var(--bad);color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center;padding:0 4px;font-style:normal;box-sizing:border-box}
+.hdr .pill{max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav.bottom button{flex:1;min-width:0}
+.seg{display:flex;gap:6px;background:var(--line);border-radius:14px;padding:4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;padding:8px 0;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.chart{display:flex;gap:6px;align-items:flex-end;height:96px;margin-top:12px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;min-width:0}
+.chart .cb{flex:1;width:100%;display:flex;align-items:flex-end}
+.chart .cb i{display:block;width:100%;background:var(--accent);border-radius:6px 6px 2px 2px;min-height:0}
+.chart span{font-size:10.5px;color:var(--muted)}
+.delta{font-weight:700}.delta.up{color:var(--bad)}.delta.down{color:var(--ok)}
+.arow{padding:7px 0;border-top:1px solid var(--line)}.arow:first-of-type{border-top:0}
+.aihead{font-weight:700;font-size:16px}
+.aisub{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 2px;font-weight:600}
+.card ul{margin:0;padding-left:18px}.card li{margin:3px 0}
+.aibud{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--accent-soft);border-radius:14px;padding:10px 12px;margin-top:12px}
+@media (max-width:480px){
+  html,body{font-size:14px}
+  .app{padding:calc(8px + env(safe-area-inset-top)) 10px calc(92px + env(safe-area-inset-bottom))}
+  header.top{margin:0 0 8px;gap:6px}
+  .brand{font-size:20px!important}.brand small{display:none}
+  .card{padding:12px!important;margin-bottom:9px!important;border-radius:16px!important;box-shadow:0 3px 0 var(--edge,#1c1b19)!important}
+  .big{font-size:26px!important}
+  .alert{padding:10px 11px;font-size:13px}
+  .item{gap:9px;padding:8px 0}
+  .thumb{width:40px!important;height:40px!important}
+  nav.bottom{padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+  nav.bottom button{font-size:10.5px}nav.bottom button .i{font-size:19px}
+  .fab{right:12px;bottom:calc(70px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:30px}
+  .qgrid{gap:6px}.qm{padding:8px}
+  .mood svg{max-height:150px}
+}
+@media (min-width:960px){.fab{bottom:28px;right:28px}}
 </style>
 </head>
 <body>
 <div class="app" id="app"><div class="loading"><span class="spin"></span>Loading your budget…</div></div>
 
+<button class="fab" id="fab" data-action="open-add" aria-label="Add purchase" hidden>+</button>
 <nav class="bottom" id="nav" hidden>
   <button data-nav="home" class="on"><span class="i">◎</span>Overview</button>
   <button data-nav="weeks"><span class="i">▦</span>Weeks</button>
-  <button data-nav="projects"><span class="i">📁</span>Projects</button>
-  <button class="add" data-action="open-add" aria-label="Add purchase">+</button>
+  <button data-nav="analytics"><span class="i">📊</span>Analytics</button>
   <button data-nav="settings"><span class="i">⚙</span>Settings</button>
 </nav>
 
@@ -289,9 +330,9 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="3.0.0.0";
+const APP_VERSION="4.0.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["New: Projects — a separate page for a one-off budget (renovation, trip, wedding) with its own receipts, scans and attachments","Each project shows spent, left and a warning as you near or pass its budget; its expenses stay out of your monthly budget","Project expenses still come off the right My money balance and sync with your account"];
+const RELEASE_NOTES=["New: Analytics page — week, month and quarter views of where your money goes, with comparisons and an AI analysis","No more preset budget: Masrouf learns from your spending and suggests one (you decide)","New: notification bell for anything you need to know; the + button now floats at the bottom right; a tighter layout that fits phones"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -302,7 +343,7 @@ const PCATS=["Materials","Labor","Equipment & tools","Services & fees","Transpor
 const catsFor=d=>d&&d.projectId?PCATS:CATS;
 const allP=()=>S.purchases.concat(S.projPurchases);
 const TYPES={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Item photo"},checkout:{icon:"📱",label:"Checkout screen"},note:{icon:"✍️",label:"Just a description"}};
-const DEFAULTS={kind:"settings",monthlyBudget:1000,rate:89500,warnPct:85,remindDays:1,monthBudgets:{},startDate:null,accounts:[],aiRange:null};
+const DEFAULTS={kind:"settings",monthlyBudget:0,aiInsights:{},rate:89500,warnPct:85,remindDays:1,monthBudgets:{},startDate:null,accounts:[],aiRange:null};
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS_L=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
@@ -339,7 +380,7 @@ function weeksOfMonth(ym){
 }
 
 /* ===================== state ===================== */
-const S={settings:{...DEFAULTS},purchases:[],projects:[],projPurchases:[],projectId:null,reviews:{},view:"home",monthCursor:ymOf(todayISO()),ready:false};
+const S={settings:{...DEFAULTS},purchases:[],projects:[],projPurchases:[],projectId:null,anP:"month",anDate:null,reviews:{},view:"home",monthCursor:ymOf(todayISO()),ready:false};
 let draft=null,touched=new Set(),pendingUpload=null,aiAbort=null;
 let caps={db:null,user:null,sample:null,assets:null,uid:null,col:null,canImages:false};
 
@@ -1109,17 +1150,18 @@ function moodHTML(m){
 
 /* ===================== rendering ===================== */
 function render(){
-  if(Auth.state==="locked"){$("#nav").hidden=true;$("#app").innerHTML=authHTML();return}
+  if(Auth.state==="locked"){$("#nav").hidden=true;$("#fab").hidden=true;$("#app").innerHTML=authHTML();return}
   if(!S.ready)return;
-  $("#nav").hidden=false;
-  document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.view||(b.dataset.nav==="projects"&&S.view==="project")));
+  $("#nav").hidden=false;$("#fab").hidden=false;
+  document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.view));
   const head=`<header class="top"><div class="brand">Masrouf<small>Every dollar, traced</small></div>
-    <span class="pill ${Store.mode==="local"?"local":""}">${Auth.user?"👤 "+esc(Auth.user.name)+" · ":""}${Store.label()}</span></header>`;
-  const body=S.view==="weeks"?renderWeeks():S.view==="settings"?renderSettings():S.view==="projects"?renderProjects():S.view==="project"?renderProject():renderHome();
+    <div class="hdr"><button class="ib" data-action="go" data-view="projects" aria-label="Projects">📁</button><button class="ib" data-action="bell" aria-label="Notifications">🔔${noticeList().length?`<i class="bdg">${noticeList().length}</i>`:""}</button>
+    <span class="pill ${Store.mode==="local"?"local":""}">${Auth.user?"👤 "+esc(Auth.user.name)+" · ":""}${Store.label()}</span></div></header>`;
+  const body=S.view==="weeks"?renderWeeks():S.view==="settings"?renderSettings():S.view==="analytics"?renderAnalytics():S.view==="projects"?renderProjects():S.view==="project"?renderProject():renderHome();
   $("#app").innerHTML=head+body;
 }
 
-function alertsHTML(){
+function alertsList(){
   const out=[],t=todayISO(),wk=weekOf(t),left=diffDays(wk.end,t);
   const remind=Number(S.settings.remindDays);
   const inWeek=w=>S.purchases.filter(p=>p.date&&p.date>=w.start&&p.date<=w.end);
@@ -1140,7 +1182,145 @@ function alertsHTML(){
   if(m.status==="over")out.push(`<div class="alert bad"><span class="ic">🚨</span><div><strong>${ymLabel(m.ym)} budget exceeded</strong>You've spent ${usd0(m.spent)} of ${usd0(m.budget)}.</div></div>`);
   else if(m.status==="pace")out.push(`<div class="alert bad"><span class="ic">📈</span><div><strong>On pace to exceed this month</strong>At this rate you'll reach about ${usd0(m.projected)} against ${usd0(m.budget)}.${m.early?" (Early estimate.)":""}</div></div>`);
   if(q.status==="over"||q.status==="pace")out.push(`<div class="alert warn"><span class="ic">🗓️</span><div><strong>Q${q.q} heading over budget</strong>Projected ${usd0(q.projected)} vs. ${usd0(q.budget)} for the quarter.</div></div>`);
-  return out.join("");
+  return out;
+}
+
+function updHTML(){return U.state==="available"?`<div class="alert info"><span class="ic">🎁</span><div><strong>Update ${esc(U.manifest.version)} is available</strong><div class="act"><button class="btn small" data-action="install-update">Install now</button></div></div></div>`
+    :U.state==="shell"?`<div class="alert info"><span class="ic">📲</span><div><strong>A new app version (${esc(U.manifest.version)}) is available</strong><div class="act"><button class="btn small" data-action="open-releases">Download</button></div></div></div>`:"";}
+function noticeList(){
+  const out=[],u=updHTML();if(u)out.push(u);
+  out.push(...alertsList());
+  S.projects.filter(x=>x.status!=="done").forEach(pr=>{
+    const st=projStats(pr.id),tone=projTone(st);
+    if(tone)out.push(`<div class="alert ${tone==="bad"?"bad":"warn"}"><span class="ic">📁</span><div><strong>${esc(pr.name)}: ${tone==="bad"?"over budget":"getting close"}</strong>${usd0(st.spent)} of ${usd0(st.budget)} used.<div class="act"><button class="btn small" data-action="proj-open" data-id="${esc(pr.id)}">Open project</button></div></div></div>`);
+  });
+  const ym=ymOf(todayISO());
+  if(!budgetFor(ym)&&budgetRange().ok)out.push(`<div class="alert info"><span class="ic">💡</span><div><strong>A budget suggestion is ready</strong>You've logged enough to see where your money goes. Have a look and decide your budget.<div class="act"><button class="btn small" data-action="go" data-view="analytics">See analytics</button></div></div></div>`);
+  return out;
+}
+function openBell(){
+  const l=noticeList();
+  openSheet(`<h3>Notifications</h3><div id="bellList">${l.length?l.join(""):`<div class="empty">All clear 🎉<br>Nothing needs your attention right now.</div>`}</div><div class="actions"><button class="btn ghost" data-action="close">Close</button></div>`);
+}
+document.addEventListener("click",e=>{if(e.target.closest("#bellList button"))closeSheet()},true);
+
+/* ===================== analytics ===================== */
+const addD=(ds,n)=>{const d=parse(ds);d.setDate(d.getDate()+n);return iso(d)};
+function anRangeAt(kind,ds){
+  if(kind==="week"){const w=weekOf(ds);return {kind,start:w.start,end:w.end,label:`${shortDate(w.start)} – ${shortDate(w.end)}`,noun:"week"}}
+  if(kind==="month"){const ym=ymOf(ds);return {kind,start:ym+"-01",end:ym+"-"+pad(daysInYM(ym)),label:ymLabel(ym),noun:"month"}}
+  const Q=quarterOf(ymOf(ds)),last=Q.months[2];
+  return {kind,start:Q.months[0]+"-01",end:last+"-"+pad(daysInYM(last)),label:`Q${Q.q} ${Q.y}`,noun:"quarter"};
+}
+function anData(r,upto){
+  const items=S.purchases.filter(p=>p.date&&p.date>=r.start&&p.date<=(upto||r.end));
+  const total=items.reduce((a,p)=>a+(Number(p.amountUSD)||0),0);
+  const cats={},pay={};let big=null;
+  items.forEach(p=>{const v=Number(p.amountUSD)||0,c=p.category||"Uncategorised",m=p.payment||"Not recorded";
+    cats[c]=(cats[c]||0)+v;pay[m]=(pay[m]||0)+v;if(!big||v>big.v)big={v,c}});
+  return {items,total,cats,pay,big,count:items.length};
+}
+function anBuckets(r){
+  if(r.kind==="week"){const out=[];for(let d=r.start;d<=r.end;d=addD(d,1))out.push({label:["Su","Mo","Tu","We","Th","Fr","Sa"][parse(d).getDay()],from:d,to:d});return out}
+  if(r.kind==="month")return weeksOfMonth(ymOf(r.start)).map(w=>({label:String(Number(w.start.slice(8))),from:w.start,to:w.end}));
+  return quarterOf(ymOf(r.start)).months.map(m=>({label:MONTHS[Number(m.slice(5))-1],from:m+"-01",to:m+"-"+pad(daysInYM(m))}));
+}
+function anCompute(){
+  const kind=S.anP,t=todayISO(),anchor=S.anDate||t;
+  const r=anRangeAt(kind,anchor),prev=anRangeAt(kind,addD(r.start,-1));
+  const live=r.start<=t&&t<=r.end;
+  const elapsed=live?diffDays(t,r.start)+1:diffDays(r.end,r.start)+1;
+  const cur=anData(r),pAll=anData(prev);
+  const pSame=live?anData(prev,addD(prev.start,elapsed-1)):pAll;
+  const hist=[];let hr=prev;
+  for(let i=0;i<5;i++){hist.unshift({label:hr.label,total:Math.round(anData(hr).total)});hr=anRangeAt(kind,addD(hr.start,-1))}
+  return {r,prev,live,elapsed,cur,pAll,pSame,hist,key:kind+"|"+r.start};
+}
+function deltaHTML(cur,base,lbl){
+  if(!(base>0))return cur>0?`<span class="sub">No earlier data to compare</span>`:"";
+  const d=cur-base,pc=d/base*100,cls=Math.abs(pc)<3?"":d>0?"up":"down";
+  return `<span class="delta ${cls}">${d>0?"▲":d<0?"▼":"●"} ${usd0(Math.abs(d))} (${Math.abs(pc).toFixed(0)}%)</span> <span class="sub">${lbl}</span>`;
+}
+function anPrompt(A){
+  const cats=Object.entries(A.cur.cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>({category:c,usd:Math.round(v),share_pct:A.cur.total?Math.round(v/A.cur.total*100):0,previous_usd:Math.round(A.pSame.cats[c]||0)}));
+  const pay=Object.entries(A.cur.pay).sort((a,b)=>b[1]-a[1]).map(([c,v])=>({method:c,usd:Math.round(v)}));
+  const series=anBuckets(A.r).map(b=>({bucket:b.label,usd:Math.round(S.purchases.filter(p=>p.date>=b.from&&p.date<=b.to).reduce((a,p)=>a+(Number(p.amountUSD)||0),0))}));
+  const cb=budgetFor(ymOf(todayISO()));
+  const data={period:A.r.kind,label:A.r.label,still_in_progress:A.live,days_elapsed:A.elapsed,total_usd:Math.round(A.cur.total),purchases:A.cur.count,
+    same_point_previous_period_usd:Math.round(A.pSame.total),full_previous_period_usd:Math.round(A.pAll.total),earlier_periods:A.hist,categories:cats,payment_methods:pay,series,
+    largest_purchase:A.cur.big?{usd:Math.round(A.cur.big.v),category:A.cur.big.c}:null,current_monthly_budget_usd:cb||null};
+  return `You are a friendly money coach inside a personal expense tracker for someone living in Lebanon (cash-heavy economy, USD and LBP, generator and utility bills, inflation). Today is ${todayISO()}.
+Analyse where the money is going for the ${A.r.kind} below. The person has NOT fixed a budget up front — they want you to learn from their spending and tell them what a sensible budget would be.
+
+DATA (all amounts USD):
+${JSON.stringify(data)}
+
+Return ONLY a JSON object with exactly these keys:
+{"headline": string (max 90 chars, the one-line takeaway),
+ "summary": string (2-3 sentences: where the money went and how it compares with before),
+ "categories": [{"name": string, "note": string (max 110 chars)}] (up to 4, the ones that matter most),
+ "patterns": [string] (up to 3 observations, e.g. rhythm across the period, one big purchase skewing the total),
+ "watch": [string] (up to 3 things to keep an eye on, can be empty),
+ "tips": [string] (up to 3 practical, specific ways to spend less or smarter),
+ "suggested_monthly_budget": number|null (USD, rounded to 10; null if there is too little data),
+ "budget_reason": string (one sentence)}
+Rules: use only the numbers given, never invent purchases or merchants, be kind and concrete, no judgement. If the data is thin (few purchases or days), say so and keep the budget null.`;
+}
+async function runAnalysis(){
+  if(S.anBusy)return;
+  if(!aiAvailable()){toast("Add your Claude API key in Settings to use AI here",true);return}
+  const A=anCompute();
+  if(!A.cur.count){toast("Nothing logged in this period yet",true);return}
+  S.anBusy=true;render();
+  try{
+    const o=await askAIJson(anPrompt(A));
+    if(!o||typeof o.summary!=="string")throw new Error("bad");
+    const arr=(v,n,l)=>Array.isArray(v)?v.filter(x=>typeof x==="string").slice(0,n).map(x=>x.slice(0,l)):[];
+    const bud=Number(o.suggested_monthly_budget);
+    const data={headline:String(o.headline||"").slice(0,120),summary:o.summary.slice(0,600),
+      categories:(Array.isArray(o.categories)?o.categories:[]).filter(c=>c&&typeof c.name==="string").slice(0,4).map(c=>({name:c.name.slice(0,40),note:String(c.note||"").slice(0,160)})),
+      patterns:arr(o.patterns,3,200),watch:arr(o.watch,3,200),tips:arr(o.tips,3,200),
+      budget:isFinite(bud)&&bud>0&&bud<1e7?Math.round(bud/10)*10:null,reason:String(o.budget_reason||"").slice(0,220)};
+    const all={...(S.settings.aiInsights||{}),[A.key]:{at:new Date().toISOString(),basedOn:A.cur.count,data}};
+    const keys=Object.keys(all).sort((a,b)=>String(all[b].at).localeCompare(String(all[a].at))).slice(0,12);
+    const keep={};keys.forEach(k=>keep[k]=all[k]);
+    S.anBusy=false;await saveSettings({aiInsights:keep});
+  }catch(e){
+    S.anBusy=false;render();
+    toast(e&&e.code==="nokey"?"Add your Claude API key in Settings to use AI here":e&&e.status===401?"Your Claude API key was rejected":"AI couldn't analyse this right now — try again shortly",true);
+  }
+}
+function renderAnalytics(){
+  const A=anCompute(),{r,cur}=A,t=todayISO(),ym=ymOf(t),cb=budgetFor(ym);
+  const tabs=["week","month","quarter"].map(k=>`<button class="${S.anP===k?"on":""}" data-action="an-p" data-p="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join("");
+  const canNext=r.end<t;
+  const days=Math.max(1,A.elapsed);
+  const buckets=anBuckets(r).map(b=>({...b,v:S.purchases.filter(p=>p.date&&p.date>=b.from&&p.date<=b.to).reduce((a,p)=>a+(Number(p.amountUSD)||0),0),fut:b.from>t}));
+  const bmax=Math.max(1,...buckets.map(b=>b.v));
+  const cats=Object.entries(cur.cats).sort((a,b)=>b[1]-a[1]);
+  const pays=Object.entries(cur.pay).sort((a,b)=>b[1]-a[1]);
+  const ins=(S.settings.aiInsights||{})[A.key],nw=ins?cur.count-(ins.basedOn||0):0;
+  const rng=budgetRange();
+  const sugg=cb?"":(rng.ok?`<div class="hint" style="margin:0 0 10px">Based on your ${rng.n} full weeks so far, a typical month is about <b>${usd0(rng.month.exp)}</b> (lean ${usd0(rng.month.min)}, heavy ${usd0(rng.month.max)}).</div><button class="btn small" data-action="range-apply" data-src="app" data-v="exp">Use ${usd0(Math.round(rng.month.exp/10)*10)} as my monthly budget</button>`:`<div class="hint">Keep logging — after about two full weeks I can suggest a budget from your real spending.</div>`);
+  const aiBody=ins?`<div class="aihead">${esc(ins.data.headline)}</div><p style="margin:6px 0 10px">${esc(ins.data.summary)}</p>
+    ${ins.data.categories.length?`<div class="aisub">Where it's going</div><ul>${ins.data.categories.map(c=>`<li><b>${esc(c.name)}</b> — ${esc(c.note)}</li>`).join("")}</ul>`:""}
+    ${ins.data.patterns.length?`<div class="aisub">Patterns</div><ul>${ins.data.patterns.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+    ${ins.data.watch.length?`<div class="aisub">Keep an eye on</div><ul>${ins.data.watch.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+    ${ins.data.tips.length?`<div class="aisub">Ideas</div><ul>${ins.data.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+    ${ins.data.budget?`<div class="aibud"><div>Suggested monthly budget: <b>${usd0(ins.data.budget)}</b><div class="sub">${esc(ins.data.reason)}</div></div><button class="btn small" data-action="an-apply" data-v="${ins.data.budget}">Use it</button></div>`:""}
+    <div class="sub" style="margin-top:8px">Analysed ${esc(String(ins.at).slice(0,10))}${nw>0?` · ${nw} new expense${nw>1?"s":""} since`:""}</div>`:
+    `<div class="hint">Let AI look at this ${r.noun}'s spending and explain where the money is going. Only totals by category and payment method are sent — no photos, names or descriptions.</div>`;
+  return `<div class="card"><div class="seg">${tabs}</div>
+    <div class="row between" style="margin-top:12px"><button class="ib" data-action="an-prev" aria-label="Previous">‹</button><div style="text-align:center"><div style="font-weight:700;font-size:16px">${esc(r.label)}</div><div class="sub">${A.live?"in progress":"finished"}</div></div><button class="ib" data-action="an-next" aria-label="Next" ${canNext?"":"disabled"}>›</button></div></div>
+  <div class="card"><div class="big">${usd0(cur.total)}</div><div class="sub">spent in ${cur.count} purchase${cur.count===1?"":"s"} · about ${usd0(cur.total/days)} a day</div>
+    <div style="margin-top:6px">${deltaHTML(cur.total,A.pSame.total,A.live?"vs. same point last "+r.noun:"vs. previous "+r.noun)}</div>
+    ${buckets.length>1?`<div class="chart">${buckets.map(b=>`<div class="col"><div class="cb"><i style="height:${b.fut?0:Math.max(b.v>0?3:0,b.v/bmax*100)}%"></i></div><span>${esc(b.label)}</span></div>`).join("")}</div>`:""}
+    ${A.hist.some(h=>h.total>0)?`<div class="sub" style="margin-top:8px">Earlier: ${A.hist.map(h=>`${esc(h.label)} ${usd0(h.total)}`).join(" · ")}</div>`:""}</div>
+  <div class="card"><h2>Where the money went</h2>${cats.length?cats.map(([c,v])=>{const pv=A.pSame.cats[c]||0,d=v-pv;return `<div class="arow"><div class="row between"><span>${esc(c)}</span><span><b>${usd0(v)}</b> <span class="sub">${cur.total?Math.round(v/cur.total*100):0}%</span></span></div><div class="bar" style="margin:4px 0 2px"><i style="width:${cur.total?v/cur.total*100:0}%"></i></div>${pv>0?`<div class="sub"><span class="delta ${Math.abs(d)<1?"":d>0?"up":"down"}">${d>0?"▲":d<0?"▼":"●"} ${usd0(Math.abs(d))}</span> vs. before</div>`:`<div class="sub">new this ${r.noun}</div>`}</div>`}).join(""):`<div class="empty">Nothing logged in this ${r.noun} yet.</div>`}</div>
+  ${pays.length&&cur.total?`<div class="card"><h2>How you paid</h2>${pays.map(([c,v])=>`<div class="pcat"><span>${esc(c)}</span><b>${usd0(v)}</b></div>`).join("")}</div>`:""}
+  <div class="card"><h2>✨ AI analysis <span class="sub" style="text-transform:none;letter-spacing:0">${esc(r.label)}</span></h2>${aiBody}
+    <div style="margin-top:10px"><button class="btn small" data-action="an-ai" ${S.anBusy?"disabled":""}>${S.anBusy?"Analysing…":ins?"Analyse again":"Analyse with AI"}</button></div></div>
+  <div class="card"><h2>Your budget</h2>${cb?`<div class="row between"><div><div class="big">${usd0(cb)}</div><div class="sub">per month${S.settings.monthBudgets[ym]?" (custom for this month)":""}</div></div><button class="btn ghost small" data-action="an-clear">Remove budget</button></div>${rng.ok?`<div class="hint" style="margin-top:8px">${esc(rangeVerdict(cb,rng))}</div>`:""}`:`<div class="hint" style="margin:0 0 8px">No budget is set. Masrouf won't guess one — it learns from what you actually spend.</div>${sugg}`}</div>`;
 }
 
 function barHTML(spent,projected,budget){
@@ -1189,20 +1369,18 @@ function renderHome(){
   const weekItems=S.purchases.filter(p=>p.date&&p.date>=wk.start&&p.date<=wk.end);
   const weekTotal=weekItems.reduce((a,p)=>a+(Number(p.amountUSD)||0),0);
   const wIdx=weeksOfMonth(ym).findIndex(w=>w.key===wk.key)+1;
-  const upd=U.state==="available"?`<div class="alert info"><span class="ic">🎁</span><div><strong>Update ${esc(U.manifest.version)} is available</strong><div class="act"><button class="btn small" data-action="install-update">Install now</button></div></div></div>`
-    :U.state==="shell"?`<div class="alert info"><span class="ic">📲</span><div><strong>A new app version (${esc(U.manifest.version)}) is available</strong><div class="act"><button class="btn small" data-action="open-releases">Download</button></div></div></div>`:"";
-  return `${moneyHTML()}${upd}${alertsHTML()}
+  return `${moneyHTML()}
   <section class="card"><h2>${ymLabel(ym)} <span class="chip ${m.status}">${STATUS_TXT[m.status]}</span></h2>
     ${moodHTML(m)}
-    <div class="row between"><div><div class="big">${usd0(m.spent)}</div><div class="sub">spent of ${usd0(m.budget)} budget</div></div>
-    <div style="text-align:right"><div style="font-weight:700">${usd0(left)}</div><div class="sub">left</div></div></div>
-    ${barHTML(m.spent,m.projected,m.budget)}
+    <div class="row between"><div><div class="big">${usd0(m.spent)}</div><div class="sub">${m.budget?`spent of ${usd0(m.budget)} budget`:"spent this month"}</div></div>
+    ${m.budget?`<div style="text-align:right"><div style="font-weight:700">${usd0(left)}</div><div class="sub">left</div></div>`:""}</div>
+    ${m.budget?barHTML(m.spent,m.projected,m.budget):`<div class="hint" style="margin:10px 0 0">No budget yet — Masrouf learns from your spending and will suggest one. <button class="link" data-action="go" data-view="analytics">See analytics</button></div>`}
     <div class="row between sub"><span>Projected month end: <b style="color:var(--ink)">${usd0(m.projected)}</b>${m.early?" · early estimate":""}</span>
-    <button class="link" data-action="edit-month-budget" data-ym="${ym}">Edit budget</button></div>
+    <button class="link" data-action="edit-month-budget" data-ym="${ym}">${m.budget?"Edit budget":"Set a budget"}</button></div>
   </section>
   <section class="card"><h2>Q${q.q} ${q.y} · ${q.months.map(x=>MONTHS[Number(x.slice(5))-1]).join("–")} <span class="chip ${q.status}">${STATUS_TXT[q.status]}</span></h2>
-    <div class="row between"><div><div class="big">${usd0(q.projected)}</div><div class="sub">projected quarter spend vs ${usd0(q.budget)}</div></div></div>
-    ${barHTML(q.spent,q.projected,q.budget)}
+    <div class="row between"><div><div class="big">${usd0(q.projected)}</div><div class="sub">projected quarter spend${q.budget?` vs ${usd0(q.budget)}`:""}</div></div></div>
+    ${q.budget?barHTML(q.spent,q.projected,q.budget):""}
     <div class="sub">Spent so far: ${usd0(q.spent)}${q.partial?" · you started tracking partway through this quarter, so earlier months aren't counted":""}</div>
     <div class="qgrid">${q.ms.map(x=>`<div class="qm ${x.kind==="current"?"cur":""}"><div class="n">${MONTHS[Number(x.ym.slice(5))-1]}</div>
       ${x.tracked?`<div class="v">${usd0(x.kind==="past"?x.spent:x.projected)}</div><div class="t">${x.kind==="past"?"actual":x.kind==="current"?"projected":"estimated"} · budget ${usd0(x.budget)}</div>`
@@ -1392,7 +1570,7 @@ function renderWeeks(){
 function renderSettings(){
   const s=S.settings;
   return `${accountCardHTML()}<section class="card"><h2>Budget</h2>
-    <div class="field"><label>Default monthly budget (USD)</label><input type="number" inputmode="decimal" min="0" id="setBudget" value="${esc(s.monthlyBudget)}"></div>
+    <div class="field"><label>Default monthly budget (USD)</label><input type="number" inputmode="decimal" min="0" id="setBudget" value="${s.monthlyBudget?esc(s.monthlyBudget):""}" placeholder="Not set — let Masrouf suggest one"></div>
     <div class="hint">Your quarterly budget is the sum of the three months. You can override any single month from the Overview or Weeks screen.</div>
     <div class="field" style="margin-top:12px"><label>Warn me when spending or projection reaches (% of budget)</label><input type="number" min="50" max="100" id="setWarn" value="${esc(s.warnPct)}"></div>
   </section>
@@ -2069,7 +2247,9 @@ document.addEventListener("click",async e=>{
   const a=e.target.closest("[data-action]");if(!a)return;
   const act=a.dataset.action;
   if(act.startsWith("auth-")){authAction(act,a);return}
-  if(act==="open-add")openAdd();
+  if(act==="open-add")openAdd(S.view==="project"?S.projectId:null);
+  else if(act==="go"){S.view=a.dataset.view;render();window.scrollTo(0,0)}
+  else if(act==="bell")openBell();
   else if(act==="proj-add")openAdd(S.projectId);
   else if(act==="proj-new")projectForm(null);
   else if(act==="proj-edit")projectForm(S.projectId);
@@ -2158,6 +2338,17 @@ document.addEventListener("click",async e=>{
     await saveSettings({notify:false});lastRemSig="";Native.call("scheduleReminders",{items:[]}).catch(()=>{});toast("Reminders off");
   }
   else if(act==="range-ai")refreshAIRange(false);
+  else if(act==="an-p"){S.anP=a.dataset.p;S.anDate=null;render()}
+  else if(act==="an-prev"){const r=anRangeAt(S.anP,S.anDate||todayISO());S.anDate=addD(r.start,-1);render()}
+  else if(act==="an-next"){const r=anRangeAt(S.anP,S.anDate||todayISO());const n=addD(r.end,1);S.anDate=n>todayISO()?null:n;render()}
+  else if(act==="an-ai")runAnalysis();
+  else if(act==="an-apply"){
+    const v=Math.max(10,Number(a.dataset.v)||0);
+    if(await ask(`Set your monthly budget to ${usd0(v)}?`,"Set budget")){const ym=ymOf(todayISO()),mb={...S.settings.monthBudgets};delete mb[ym];await saveSettings({monthlyBudget:v,monthBudgets:mb});toast("Budget set to "+usd0(v))}
+  }
+  else if(act==="an-clear"){
+    if(await ask("Remove your budget? Masrouf will keep tracking spending without a limit.","Remove")){await saveSettings({monthlyBudget:0,monthBudgets:{}});toast("Budget removed")}
+  }
   else if(act==="range-apply"){
     const r=budgetRange(),ai=S.settings.aiRange;if(!r.ok)return;
     const raw=a.dataset.src==="ai"?(ai&&ai[a.dataset.v]):r.month[a.dataset.v];
