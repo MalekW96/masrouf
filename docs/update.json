@@ -1,11 +1,11 @@
 {
-  "version": "2.3.0.0",
+  "version": "3.0.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "217c99ee24ca5ea8a00249bbae817f4dbe94aca639b7a84b65d4055bf7f0e45f",
+  "sha256": "cbac41f05810ad8fe963c8ed0f881ca2e6004a874ea2230363b57e330efbe5fc",
   "notes": [
-    "New: crop and scan \u2014 after taking a receipt photo, drag the corners to the paper and get a clean, flat scan (Scan or B&W look)",
-    "New: every purchase now keeps all its attachments \u2014 receipt, items, screens \u2014 shown together at the bottom",
-    "Fixed: typing an amount could make the first tap on Save do nothing"
+    "New: Projects \u2014 a separate page for a one-off budget (renovation, trip, wedding) with its own receipts, scans and attachments",
+    "Each project shows spent, left and a warning as you near or pass its budget; its expenses stay out of your monthly budget",
+    "Project expenses still come off the right My money balance and sync with your account"
   ]
 }

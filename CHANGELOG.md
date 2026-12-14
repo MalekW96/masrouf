@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.0.0 — 2026-12-14
+- Projects: a new tab for one-off budgets such as a renovation, trip or wedding. Create a project with a name and budget, then add its expenses the same way as usual — scan a receipt (with crop and scan), photograph items, or just type — with extra attachments per expense
+- Each project shows spent, left, a bar that turns amber near the budget and red over it, a "where it went" breakdown by project categories (Materials, Labor, Equipment & tools…) and its list of expenses
+- Project expenses are kept separate: they don't count toward the monthly or quarterly budget, weeks or the budget range, but they are still taken off the My money balance you paid with
+- Projects can be marked finished, edited or deleted (money paid from My money is put back); they sync with your account and are included in backups
+
 ## 2.3.0.0 — 2026-12-12
 - Crop and scan: after you take or pick a receipt photo, a scan editor opens. Drag the four corners to the paper (it makes a first guess), tap Scan, and the page is straightened and cleaned up — choose Original, Scan or B&W. Use "Crop & scan" on any photo to redo it later
 - Attachments: each purchase keeps several photos — receipt, items, checkout screens, other — all listed at the bottom of the purchase. Add more any time, tap to view full size, or remove them

@@ -125,6 +125,13 @@ button.choice{width:100%;text-align:left;font:inherit;color:inherit}
 .dialog.on{display:flex}
 .dialog .box{background:var(--card);border-radius:16px;padding:18px;max-width:380px;width:100%}
 .dialog p{margin:0 0 16px;line-height:1.45}
+.pcard{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.pcard .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pcard .pn{font-weight:700;font-size:17px}
+.pcard .ps{font-size:13px;color:var(--muted)}
+.bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}
+.pstat{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}.pstat div{font-size:12px;color:var(--muted)}.pstat b{display:block;font-size:19px;color:var(--ink)}
+.pcat{display:flex;justify-content:space-between;font-size:14px;padding:4px 0}
 .scanner{position:fixed;inset:0;z-index:300;background:#15171a;display:flex;flex-direction:column;color:#fff;font-family:inherit}
 .scanner .sc-top{padding:calc(10px + env(safe-area-inset-top)) 14px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .scanner .sc-top span{font-size:12.5px;opacity:.7;text-align:right}
@@ -269,6 +276,7 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 <nav class="bottom" id="nav" hidden>
   <button data-nav="home" class="on"><span class="i">◎</span>Overview</button>
   <button data-nav="weeks"><span class="i">▦</span>Weeks</button>
+  <button data-nav="projects"><span class="i">📁</span>Projects</button>
   <button class="add" data-action="open-add" aria-label="Add purchase">+</button>
   <button data-nav="settings"><span class="i">⚙</span>Settings</button>
 </nav>
@@ -281,15 +289,18 @@ nav.bottom .add{border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);back
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="2.3.0.0";
+const APP_VERSION="3.0.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["New: crop and scan — after taking a receipt photo, drag the corners to the paper and get a clean, flat scan (Scan or B&W look)","New: every purchase now keeps all its attachments — receipt, items, screens — shown together at the bottom","Fixed: typing an amount could make the first tap on Save do nothing"];
+const RELEASE_NOTES=["New: Projects — a separate page for a one-off budget (renovation, trip, wedding) with its own receipts, scans and attachments","Each project shows spent, left and a warning as you near or pass its budget; its expenses stay out of your monthly budget","Project expenses still come off the right My money balance and sync with your account"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
 /* ===================== constants & helpers ===================== */
 const CATS=["Groceries","Dining & cafés","Fuel & transport","Generator & electricity","Utilities & telecom","Rent & housing","Health & pharmacy","Household","Clothing & personal","Education","Kids","Entertainment","Gifts & family","Other"];
 const PAY=["Cash (USD)","Cash (LBP)","Card","Bank transfer","Wallet app (Whish/OMT)","Other"];
+const PCATS=["Materials","Labor","Equipment & tools","Services & fees","Transport","Permits & paperwork","Food & drinks","Other"];
+const catsFor=d=>d&&d.projectId?PCATS:CATS;
+const allP=()=>S.purchases.concat(S.projPurchases);
 const TYPES={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Item photo"},checkout:{icon:"📱",label:"Checkout screen"},note:{icon:"✍️",label:"Just a description"}};
 const DEFAULTS={kind:"settings",monthlyBudget:1000,rate:89500,warnPct:85,remindDays:1,monthBudgets:{},startDate:null,accounts:[],aiRange:null};
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -328,7 +339,7 @@ function weeksOfMonth(ym){
 }
 
 /* ===================== state ===================== */
-const S={settings:{...DEFAULTS},purchases:[],reviews:{},view:"home",monthCursor:ymOf(todayISO()),ready:false};
+const S={settings:{...DEFAULTS},purchases:[],projects:[],projPurchases:[],projectId:null,reviews:{},view:"home",monthCursor:ymOf(todayISO()),ready:false};
 let draft=null,touched=new Set(),pendingUpload=null,aiAbort=null;
 let caps={db:null,user:null,sample:null,assets:null,uid:null,col:null,canImages:false};
 
@@ -443,7 +454,12 @@ function ingest(docs){
   const s=docs.find(d=>d.id==="settings");
   S.settings={...DEFAULTS,...(s||{})};S.settings.monthBudgets={...(S.settings.monthBudgets||{})};
   const r=docs.find(d=>d.id==="reviews");S.reviews=(r&&r.weeks)||{};
-  S.purchases=docs.filter(d=>d.kind==="purchase").sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
+  const byDate=(a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0);
+  const allp=docs.filter(d=>d.kind==="purchase");
+  S.purchases=allp.filter(d=>!d.projectId).sort(byDate);
+  S.projPurchases=allp.filter(d=>d.projectId).sort(byDate);
+  S.projects=docs.filter(d=>d.kind==="project").sort((a,b)=>(a.status==="done")-(b.status==="done")||(b.createdAt||0)-(a.createdAt||0));
+  if(S.projectId&&!S.projects.some(x=>x.id===S.projectId)){S.projectId=null;if(S.view==="project")S.view="projects"}
   S.hasSettingsDoc=!!s;
   if(!s&&!S.settings.startDate){S.settings.startDate=todayISO()}
   S.ready=true;render();
@@ -515,7 +531,7 @@ const Auth={
   enterQuiet(u){this.state="in";this.user={id:u.id,name:u.name};Store.prefix=UPFX+u.id+"/";this.ui={}},
   enter(u,keep){this.enterQuiet(u);this.setSession(u.id,keep);S.view="home";S.monthCursor=ymOf(todayISO());ingest(Store.docs())},
   leave(){
-    this.setSession(null);this.user=null;Store.prefix="";S.ready=false;S.purchases=[];S.reviews={};S.settings={...DEFAULTS};
+    this.setSession(null);this.user=null;Store.prefix="";S.ready=false;S.purchases=[];S.projects=[];S.projPurchases=[];S.reviews={};S.settings={...DEFAULTS};
     closeSheet();this.toSignIn(null);render();window.scrollTo(0,0);
   },
   async enterFb(){
@@ -525,7 +541,7 @@ const Auth={
     S.view="home";S.monthCursor=ymOf(todayISO());ingest(Store.docs());Fire.start();
   },
   fbLeave(){
-    Fire.sess=null;Fire.saveSess();Fire.status="idle";this.user=null;Store.prefix="";S.ready=false;S.purchases=[];S.reviews={};S.settings={...DEFAULTS};
+    Fire.sess=null;Fire.saveSess();Fire.status="idle";this.user=null;Store.prefix="";S.ready=false;S.purchases=[];S.projects=[];S.projPurchases=[];S.reviews={};S.settings={...DEFAULTS};
     closeSheet();this.state="locked";this.back=null;this.ui={view:"pick"};render();window.scrollTo(0,0);
   },
   guest(){this.state="open";this.user=null;Store.prefix="";this.ui={};this.back=null;S.view="home";ingest(Store.docs())}
@@ -670,7 +686,7 @@ async function authAction(act,a){
     const usr=us.find(x=>x.id===(Auth.user&&Auth.user.id));if(!usr)return;
     if(!sameStr(await pwHash($("#dlOld").value,usr.salt,usr.iter||PW_ITER),usr.hash)){$("#dlMsg").textContent="Wrong password.";return}
     try{
-      for(const pp of S.purchases)dropFiles(photoNames(pp));
+      for(const pp of allP())dropFiles(photoNames(pp));
       await Store.deletePrefix(UPFX+usr.id+"/");await Store.putRaw(REG_ID,{kind:"users",list:us.filter(x=>x.id!==usr.id)});
     }catch(e){$("#dlMsg").textContent="Couldn't delete. Please try again.";return}
     Auth.leave();toast("Account deleted");
@@ -750,7 +766,7 @@ async function authAction(act,a){
     const pw=$("#fdOld").value;if(!pw){$("#fdMsg").textContent="Enter your password.";return}
     const done=busyBtn(a,"Deleting…");
     try{await Fire.deleteAccount(pw)}catch(e){done();$("#fdMsg").textContent=e.message||"Couldn't delete the account.";return}
-    for(const pp of S.purchases)dropFiles(photoNames(pp));
+    for(const pp of allP())dropFiles(photoNames(pp));
     try{await Store.deletePrefix(Store.prefix)}catch(e){}
     Auth.fbLeave();toast("Account deleted");
   }
@@ -1096,10 +1112,10 @@ function render(){
   if(Auth.state==="locked"){$("#nav").hidden=true;$("#app").innerHTML=authHTML();return}
   if(!S.ready)return;
   $("#nav").hidden=false;
-  document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.view));
+  document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.view||(b.dataset.nav==="projects"&&S.view==="project")));
   const head=`<header class="top"><div class="brand">Masrouf<small>Every dollar, traced</small></div>
     <span class="pill ${Store.mode==="local"?"local":""}">${Auth.user?"👤 "+esc(Auth.user.name)+" · ":""}${Store.label()}</span></header>`;
-  const body=S.view==="weeks"?renderWeeks():S.view==="settings"?renderSettings():renderHome();
+  const body=S.view==="weeks"?renderWeeks():S.view==="settings"?renderSettings():S.view==="projects"?renderProjects():S.view==="project"?renderProject():renderHome();
   $("#app").innerHTML=head+body;
 }
 
@@ -1485,7 +1501,8 @@ function syncReminders(){
 /* ===================== backup ===================== */
 function backupJSON(){
   const docs={settings:{...S.settings},reviews:{kind:"reviews",weeks:S.reviews}};
-  S.purchases.forEach(p=>{const {id,...rest}=p;docs[id]={...rest,photoData:null,...(rest.attachments?{attachments:rest.attachments.map(a=>({...a,photoData:null}))}:{})}});
+  S.projects.forEach(pr=>{const {id,...rest}=pr;docs[id]=rest});
+  allP().forEach(p=>{const {id,...rest}=p;docs[id]={...rest,photoData:null,...(rest.attachments?{attachments:rest.attachments.map(a=>({...a,photoData:null}))}:{})}});
   return JSON.stringify({app:"masrouf",version:APP_VERSION,exportedAt:new Date().toISOString(),docs});
 }
 async function exportBackup(){
@@ -1505,9 +1522,10 @@ async function restoreBackup(file){
 
 /* ===================== add / edit sheet ===================== */
 function openSheet(html){$("#sheetInner").innerHTML=html;$("#scrim").classList.add("on");$("#sheet").classList.add("on");$("#sheet").scrollTop=0}
-function closeSheet(){$("#scrim").classList.remove("on");$("#sheet").classList.remove("on");if(aiAbort){aiAbort.abort();aiAbort=null}draft=null}
+function closeSheet(){$("#scrim").classList.remove("on");$("#sheet").classList.remove("on");if(aiAbort){aiAbort.abort();aiAbort=null}draft=null;addProjectId=null}
 
-function openAdd(){
+function openAdd(pid){
+  addProjectId=pid||null;
   openSheet(`<h3>What are you capturing?</h3><div class="choices">
     ${Object.entries(TYPES).filter(([k])=>k!=="note").map(([k,v])=>`<label class="choice"><span class="ci">${v.icon}</span><div><b>${v.label}</b><span>${
       k==="receipt"?"Paper or printed receipt — AI reads store, location, date and total":
@@ -1517,7 +1535,8 @@ function openAdd(){
     </div><p class="hint" style="margin-top:14px">On your phone, each photo option lets you take a photo or pick one from your gallery.</p>`);
 }
 
-function blankDraft(type){return {id:null,type,merchant:"",location:"",date:todayISO(),amount:"",currency:"USD",category:"",items:"",payment:"",description:"",notes:"",thumb:null,photoAssetId:null,photoPath:null,photoData:null,attachments:[],_previewURL:null,pid:"p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)}}
+let addProjectId=null;
+function blankDraft(type){return {id:null,projectId:addProjectId,type,merchant:"",location:"",date:todayISO(),amount:"",currency:"USD",category:"",items:"",payment:"",description:"",notes:"",thumb:null,photoAssetId:null,photoPath:null,photoData:null,attachments:[],_previewURL:null,pid:"p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)}}
 
 const addPending=pr=>{pendingUpload=Promise.all([pendingUpload||null,pr||null])};
 async function onPhoto(file,type,existing){
@@ -1779,6 +1798,65 @@ function openScanner(src){
   });
 }
 
+/* ===================== projects (v3) ===================== */
+function projStats(id){
+  const pr=S.projects.find(x=>x.id===id),items=S.projPurchases.filter(p=>p.projectId===id);
+  const spent=items.reduce((a,p)=>a+(Number(p.amountUSD)||0),0),budget=pr?Number(pr.budget)||0:0;
+  const cats={};items.forEach(p=>{const c=p.category||"Uncategorised";cats[c]=(cats[c]||0)+(Number(p.amountUSD)||0)});
+  const inc=items.filter(p=>missingOf(p).length).length;
+  return {items,spent,budget,left:budget-spent,pct:budget>0?spent/budget*100:0,cats,inc};
+}
+const projTone=st=>st.budget>0&&st.pct>=100?"bad":st.budget>0&&st.pct>=Number(S.settings.warnPct)?"warn":"";
+function renderProjects(){
+  const act=S.projects.filter(x=>x.status!=="done"),done=S.projects.filter(x=>x.status==="done");
+  const card=pr=>{const st=projStats(pr.id),tone=projTone(st);
+    return `<button class="card pcard" data-action="proj-open" data-id="${esc(pr.id)}"><div class="ph"><span class="pn">${esc(pr.emoji||"📁")} ${esc(pr.name)}</span><span class="ps">${st.items.length} expense${st.items.length===1?"":"s"}</span></div>
+      <div class="bar"><i class="${tone}" style="width:${Math.min(100,st.pct).toFixed(1)}%"></i></div>
+      <div class="ps">${usd0(st.spent)} of ${usd0(st.budget)} · ${st.left>=0?usd0(st.left)+" left":usd0(-st.left)+" over"}${st.inc?` · ${st.inc} need details`:""}</div></button>`};
+  return `<div class="card"><h2>Projects</h2><div class="hint" style="margin:0 0 10px">A project is its own budget — a renovation, a trip, a wedding. Its expenses are tracked here and don't count toward your monthly budget.</div><button class="btn" data-action="proj-new">+ New project</button></div>
+    ${act.map(card).join("")||`<div class="card"><div class="hint">No projects yet. Create one, then add its receipts one by one.</div></div>`}
+    ${done.length?`<div class="card"><h2>Finished</h2></div>${done.map(card).join("")}`:""}`;
+}
+function renderProject(){
+  const pr=S.projects.find(x=>x.id===S.projectId);
+  if(!pr)return `<div class="card"><button class="btn ghost small" data-action="proj-back">‹ Projects</button></div>`;
+  const st=projStats(pr.id),tone=projTone(st),cats=Object.entries(st.cats).sort((a,b)=>b[1]-a[1]);
+  return `<div class="card"><button class="btn ghost small" data-action="proj-back" style="margin-bottom:10px">‹ Projects</button>
+    <h2>${esc(pr.emoji||"📁")} ${esc(pr.name)}${pr.status==="done"?" · finished":""}</h2>
+    ${tone==="bad"?`<div class="alert bad"><span class="ic">🚨</span><div><strong>Over budget</strong>${usd0(-st.left)} over the ${usd0(st.budget)} budget.</div></div>`:tone==="warn"?`<div class="alert warn"><span class="ic">⚠️</span><div><strong>Getting close</strong>${st.pct.toFixed(0)}% of the budget is used.</div></div>`:""}
+    <div class="bar"><i class="${tone}" style="width:${Math.min(100,st.pct).toFixed(1)}%"></i></div>
+    <div class="pstat"><div>Spent<b>${usd0(st.spent)}</b></div><div>Budget<b>${usd0(st.budget)}</b></div><div>${st.left>=0?"Left":"Over"}<b>${usd0(Math.abs(st.left))}</b></div></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn" data-action="proj-add">+ Add expense</button><button class="btn ghost small" data-action="proj-edit">Edit</button><button class="btn ghost small" data-action="proj-done">${pr.status==="done"?"Reopen":"Mark finished"}</button></div></div>
+    ${cats.length?`<div class="card"><h2>Where it went</h2>${cats.map(([c,v])=>`<div class="pcat"><span>${esc(c)}</span><b>${usd0(v)}</b></div>`).join("")}</div>`:""}
+    <div class="card"><h2>Expenses${st.inc?` <span class="pill local">${st.inc} need details</span>`:""}</h2>
+      ${st.items.length?`<div class="list">${st.items.map(itemHTML).join("")}</div>`:`<div class="hint">No expenses yet. Tap “Add expense” and scan a receipt.</div>`}</div>`;
+}
+function projectForm(id){
+  const pr=id?S.projects.find(x=>x.id===id):null;
+  openSheet(`<h3>${pr?"Edit project":"New project"}</h3>
+    <div class="field"><label>Project name</label><input id="pName" value="${esc(pr?pr.name:"")}" placeholder="e.g. Apartment renovation"></div>
+    <div class="two"><div class="field"><label>Budget (USD)</label><input id="pBudget" type="number" inputmode="decimal" step="any" value="${pr?esc(pr.budget):""}" placeholder="5000"></div>
+    <div class="field"><label>Icon</label><input id="pEmoji" maxlength="4" value="${esc(pr?pr.emoji||"":"🏗️")}"></div></div>
+    <div class="actions">${pr?`<button class="btn danger" data-action="proj-del" data-id="${esc(pr.id)}">Delete</button>`:`<button class="btn ghost" data-action="close">Cancel</button>`}<button class="btn" data-action="proj-save" data-id="${pr?esc(pr.id):""}">Save</button></div>`);
+}
+async function saveProject(id){
+  const name=($("#pName").value||"").trim(),budget=Number($("#pBudget").value);
+  if(!name){toast("Give the project a name",true);return}
+  if(!(budget>0)){toast("Enter the project budget",true);return}
+  const old=id?S.projects.find(x=>x.id===id):null,nid=id||"proj_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const rec={...(old||{}),kind:"project",name:name.slice(0,80),budget,emoji:($("#pEmoji").value||"").trim()||"📁",status:old?old.status||"active":"active",createdAt:old?old.createdAt:Date.now()};
+  try{await Store.put(nid,rec);closeSheet();if(!id){S.projectId=nid;S.view="project";render();window.scrollTo(0,0)}toast("Project saved ✓")}catch(e){toast("Couldn't save the project",true)}
+}
+async function deleteProject(id){
+  const pr=S.projects.find(x=>x.id===id);if(!pr)return;
+  const items=S.projPurchases.filter(p=>p.projectId===id);
+  if(!(await ask(`Delete "${pr.name}"${items.length?` and its ${items.length} expense${items.length===1?"":"s"} (money paid from My money is put back)`:""}? This can't be undone.`,"Delete")))return;
+  try{
+    for(const p of items){if(p.deducted)await saveSettings({accounts:applyDeduction(p,null).accounts});await Store.del(p.id);dropFiles(photoNames(p))}
+    await Store.del(id);closeSheet();S.view="projects";S.projectId=null;render();toast("Project deleted");
+  }catch(e){toast("Couldn't delete everything",true)}
+}
+
 /* ===================== paid with / balances ===================== */
 const acctList=()=>Array.isArray(S.settings.accounts)?S.settings.accounts:[];
 const round2=n=>Math.round(n*100)/100;
@@ -1818,7 +1896,7 @@ function renderForm(){
   const isNote=d.type==="note";
   const descField=()=>`<div class="field ${miss.includes("description")?"miss":""}"><label>${isNote?"Description":"Description (optional)"}</label><textarea id="fDescription" rows="${isNote?3:2}" placeholder="${isNote?"What did you buy? e.g. 2 bags of rice and olive oil from the corner shop":"Anything worth remembering — e.g. birthday dinner for mom, monthly generator top-up"}">${esc(d.description)}</textarea></div>`;
   const f=(k,label,inner)=>`<div class="field ${miss.some(m=>(m==="what / where"&&k==="merchant")||(m==="payment method"&&k==="payment")||m===k)?"miss":""}"><label>${label}</label>${inner}</div>`;
-  openSheetKeep(`<h3>${d.id?"Edit purchase":"New purchase"} <span class="sub" style="font-weight:500">· ${(TYPES[d.type]||TYPES.receipt).label}</span></h3>
+  openSheetKeep(`<h3>${d.id?"Edit purchase":"New purchase"} <span class="sub" style="font-weight:500">· ${(TYPES[d.type]||TYPES.receipt).label}</span></h3>${d.projectId&&S.projects.find(x=>x.id===d.projectId)?`<div class="pill" style="display:inline-block;margin:0 0 10px">📁 ${esc(S.projects.find(x=>x.id===d.projectId).name)}</div>`:""}
     ${photoSrc?`<div class="photo"><img src="${esc(photoSrc)}" alt="Purchase photo" data-action="zoom" data-full="${esc(photoSrc)}"></div>`:isNote?"":`<div class="alert warn"><span class="ic">📷</span><div><strong>No photo yet</strong>Every purchase needs a photo of the receipt, item or screen.</div></div>`}
     <label class="btn ghost small" style="display:inline-block;margin-bottom:12px">${photoSrc?"Replace photo":isNote?"Add a photo (optional)":"Add photo"}<input type="file" accept="image/*" data-photo-replace hidden></label>${photoSrc?` <button type="button" class="btn ghost small" style="margin-bottom:12px" data-action="rescan">✂️ Crop &amp; scan</button>`:""}
     ${ai.state==="working"?`<div class="aistatus"><span class="spin"></span>Reading the photo… you can start typing meanwhile.</div>`:
@@ -1828,7 +1906,7 @@ function renderForm(){
     ${f("merchant","What / where (store, service or item)",`<input id="fMerchant" list="dlMerch" value="${esc(d.merchant)}" placeholder="e.g. Spinneys, Generator subscription"><datalist id="dlMerch">${merch.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
     ${f("location","Location",`<input id="fLocation" list="dlLoc" value="${esc(d.location)}" placeholder="e.g. Achrafieh, Beirut · or Online"><datalist id="dlLoc">${locs.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
     <div class="two">${f("date","Date",`<input type="date" id="fDate" value="${esc(d.date)}">`)}
-    ${f("category","Category",`<select id="fCategory"><option value="">Choose…</option>${CATS.map(c=>`<option ${d.category===c?"selected":""}>${esc(c)}</option>`).join("")}</select>`)}</div>
+    ${f("category","Category",`<select id="fCategory"><option value="">Choose…</option>${catsFor(d).map(c=>`<option ${d.category===c?"selected":""}>${esc(c)}</option>`).join("")}</select>`)}</div>
     ${f("amount","Amount",`<div class="amtrow"><input type="number" inputmode="decimal" step="any" id="fAmount" value="${esc(d.amount)}" placeholder="0"><select id="fCurrency"><option ${d.currency==="USD"?"selected":""}>USD</option><option ${d.currency==="LBP"?"selected":""}>LBP</option></select></div>
       <div class="hint" id="amtHint">${amtHintText(d)}</div>`)}
     ${f("payment","Paid with",payWithHTML(d))}
@@ -1849,13 +1927,13 @@ function readForm(){
 }
 
 /* ===================== AI reading ===================== */
-function aiPrompt(type){
+function aiPrompt(type,cats=CATS){
   return `You read photos for a personal expense tracker used in Lebanon. Today is ${todayISO()}.
 Photo type: ${type==="receipt"?"a paper/printed RECEIPT":type==="items"?"a photo of PURCHASED ITEMS (no receipt)":"a CHECKOUT SCREEN (online order, app, or POS display)"}.
 
 Return ONLY a JSON object, no prose, with exactly these keys:
 {"merchant": string|null, "location": string|null, "date": "YYYY-MM-DD"|null, "total": number|null, "currency": "USD"|"LBP"|null,
- "category": one of ${JSON.stringify(CATS)} or null, "items": [string], "payment": one of ${JSON.stringify(PAY)} or null, "note": string}
+ "category": one of ${JSON.stringify(cats)} or null, "items": [string], "payment": one of ${JSON.stringify(PAY)} or null, "note": string}
 
 Rules:
 - Never invent values that are not visible. Use null when unsure.
@@ -1875,9 +1953,9 @@ async function runAI(blob,type){
   try{
     const opts={images:[blob],signal:aiAbort.signal,modelTier:"default"};
     let out;
-    if(!viaClaude){out=await claudeVision(blob,aiPrompt(type),aiAbort.signal)}
-    else if(typeof caps.sample.json==="function"){out=await caps.sample.json(aiPrompt(type),opts)}
-    else{const r=await caps.sample(aiPrompt(type),opts);out=r.text}
+    if(!viaClaude){out=await claudeVision(blob,aiPrompt(type,catsFor(draft)),aiAbort.signal)}
+    else if(typeof caps.sample.json==="function"){out=await caps.sample.json(aiPrompt(type,catsFor(draft)),opts)}
+    else{const r=await caps.sample(aiPrompt(type,catsFor(draft)),opts);out=r.text}
     if(typeof out==="string"){const m=out.match(/\{[\s\S]*\}/);out=m?JSON.parse(m[0]):null}
     if(draft!==myDraft)return;
     readForm();applyAI(out||{});
@@ -1895,7 +1973,7 @@ function applyAI(o){
   if(typeof o.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(o.date))set("date",o.date);
   if(typeof o.total==="number"&&o.total>0)set("amount",String(o.total));
   if(o.currency==="USD"||o.currency==="LBP")set("currency",o.currency);
-  if(CATS.includes(o.category))set("category",o.category);
+  if(catsFor(draft).includes(o.category))set("category",o.category);
   if(Array.isArray(o.items)&&o.items.length)set("items",o.items.filter(x=>typeof x==="string").slice(0,15).join("\n"));
   draft._ai={state:"done",note:typeof o.note==="string"?o.note.slice(0,200):""};
   renderForm();
@@ -1916,12 +1994,13 @@ async function saveDraft(){
   const btn=$("#saveBtn");if(btn){btn.disabled=true;btn.textContent="Saving…"}
   if(pendingUpload){try{await pendingUpload}catch(e){}}
   normalizeAtts(d);
-  const before=monthStats(ymOf(d.date||todayISO())).status;
+  const before=d.projectId?null:monthStats(ymOf(d.date||todayISO())).status;
+  const projBefore=d.projectId?projStats(d.projectId).spent:0;
   const rate=Number(d.rateUsed)||Number(S.settings.rate)||89500;
   const amount=Number(d.amount)||0;
   const acctSel=acctList().find(a=>a.id===d.accountId);
   const payName=acctSel?acctSel.name:(d.accountId==="other"?"Other":(d.payment||""));
-  const rec={kind:"purchase",type:d.type||"receipt",merchant:d.merchant||"",location:d.location||"",date:d.date||"",amount,currency:d.currency||"USD",
+  const rec={kind:"purchase",projectId:d.projectId||null,type:d.type||"receipt",merchant:d.merchant||"",location:d.location||"",date:d.date||"",amount,currency:d.currency||"USD",
     amountUSD:d.currency==="LBP"?Math.round(amount/rate*100)/100:amount,rateUsed:d.currency==="LBP"?rate:null,
     category:d.category||"",items:d.items||"",accountId:d.accountId||"",payment:payName,description:d.description||"",notes:"",
     thumb:d.thumb||null,photoAssetId:d.photoAssetId||null,photoPath:d.photoPath||null,photoData:(d.photoAssetId||d.photoPath)?null:(d.photoData||null),
@@ -1929,7 +2008,7 @@ async function saveDraft(){
     createdAt:d.createdAt||Date.now(),updatedAt:Date.now()};
   rec.complete=missingOf(rec).length===0;
   const id=d.id||d.pid||("p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7));
-  const prevRec=d.id?S.purchases.find(x=>x.id===d.id):null;
+  const prevRec=d.id?allP().find(x=>x.id===d.id):null;
   const ded=applyDeduction(prevRec,rec);rec.deducted=ded.deducted;
   try{
     await Store.put(id,rec);
@@ -1937,6 +2016,14 @@ async function saveDraft(){
     if(ded.deducted||(prevRec&&prevRec.deducted))await saveSettings({accounts:ded.accounts});
     closeSheet();
     if(!S.hasSettingsDoc)saveSettings({});
+    if(rec.projectId){
+      const ps=projStats(rec.projectId),pr=S.projects.find(x=>x.id===rec.projectId);
+      const lim=pr?Number(pr.budget)||0:0;
+      if(lim>0&&projBefore<lim&&ps.spent>=lim)toast(`This puts "${pr.name}" over its ${usd0(lim)} budget`,true);
+      else if(lim>0&&projBefore/lim*100<S.settings.warnPct&&ps.spent/lim*100>=S.settings.warnPct)toast(`"${pr.name}" has used ${S.settings.warnPct}% of its budget`,true);
+      else toast(ded.warn||(rec.complete?"Saved ✓":"Saved — finish the missing details"),!!ded.warn);
+      return;
+    }
     const after=monthStats(ymOf(rec.date||todayISO()));
     if(after.status!==before&&(after.status==="over"||after.status==="pace"||after.status==="watch"))
       toast(after.status==="over"?`This puts you over your ${ymLabel(after.ym)} budget`:after.status==="pace"?`Heads up: you're on pace to exceed ${MONTHS_L[Number(after.ym.slice(5))-1]}'s budget`:`You've reached ${S.settings.warnPct}% of this month's budget`,true);
@@ -1983,6 +2070,14 @@ document.addEventListener("click",async e=>{
   const act=a.dataset.action;
   if(act.startsWith("auth-")){authAction(act,a);return}
   if(act==="open-add")openAdd();
+  else if(act==="proj-add")openAdd(S.projectId);
+  else if(act==="proj-new")projectForm(null);
+  else if(act==="proj-edit")projectForm(S.projectId);
+  else if(act==="proj-open"){S.projectId=a.dataset.id;S.view="project";render();window.scrollTo(0,0)}
+  else if(act==="proj-back"){S.view="projects";render();window.scrollTo(0,0)}
+  else if(act==="proj-save")saveProject(a.dataset.id||null);
+  else if(act==="proj-done"){const pr=S.projects.find(x=>x.id===S.projectId);if(pr){await Store.put(pr.id,{...pr,status:pr.status==="done"?"active":"done"});toast(pr.status==="done"?"Project reopened":"Project marked finished")}}
+  else if(act==="proj-del")deleteProject(a.dataset.id);
   else if(act==="add-note"){draft=blankDraft("note");touched=new Set();pendingUpload=null;renderForm()}
   else if(act==="close")closeSheet();
   else if(act==="save")saveDraft();
@@ -2010,7 +2105,7 @@ document.addEventListener("click",async e=>{
     normalizeAtts(d);renderForm();
   }
   else if(act==="open-edit"){
-    const p=S.purchases.find(x=>x.id===a.dataset.id);if(!p)return;
+    const p=allP().find(x=>x.id===a.dataset.id);if(!p)return;
     draft={...p,pid:p.id,amount:p.amount?String(p.amount):"",description:p.description||p.notes||"",_previewURL:null,_ai:null};touched=new Set(Object.keys(p));pendingUpload=null;renderForm();
   }
   else if(act==="delete"){
