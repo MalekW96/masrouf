@@ -1,11 +1,11 @@
 {
-  "version": "4.0.0.0",
+  "version": "5.0.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "d2b805d6bc988dfffbe704e34f18f4d23496fe65cff716c6866dc2cdcacf59a5",
+  "sha256": "842088aa876ce58952872999109375cdaf564b57ea4b462e9b1cc64da60c8b3e",
   "notes": [
-    "New: Analytics page \u2014 week, month and quarter views of where your money goes, with comparisons and an AI analysis",
-    "No more preset budget: Masrouf learns from your spending and suggests one (you decide)",
-    "New: notification bell for anything you need to know; the + button now floats at the bottom right; a tighter layout that fits phones"
+    "New: Projects is back in the bottom bar (Overview, Weeks, Projects, Analytics, Settings)",
+    "New: when you add an expense, choose which project it belongs to \u2014 or your everyday budget",
+    "You can also move an expense between a project and your everyday budget while editing it"
   ]
 }

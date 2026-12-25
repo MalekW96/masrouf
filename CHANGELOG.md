@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.0.0 — 2026-12-25
+- Projects now has its own spot in the bottom bar: Overview, Weeks, Projects, Analytics, Settings
+- Adding an expense asks which project it belongs to (or your everyday budget); inside a project the + button already picks that project
+- Edit an expense and change "Belongs to" to move it between a project and your everyday budget; the category list switches to match
+
 ## 4.0.0.0 — 2026-12-14
 - Analytics tab: pick Week, Month or Quarter (and step back through earlier ones) to see the total, a bar chart over the period, how it compares with the same point in the previous period, where the money went by category, and how you paid
 - "Analyse with AI": a plain-language read of where the money is going, patterns, things to watch, ideas to spend smarter and a suggested monthly budget — only category/payment totals are sent, never photos or names

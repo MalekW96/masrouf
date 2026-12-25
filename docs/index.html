@@ -318,6 +318,7 @@ nav.bottom button{flex:1;min-width:0}
 <nav class="bottom" id="nav" hidden>
   <button data-nav="home" class="on"><span class="i">◎</span>Overview</button>
   <button data-nav="weeks"><span class="i">▦</span>Weeks</button>
+  <button data-nav="projects"><span class="i">📁</span>Projects</button>
   <button data-nav="analytics"><span class="i">📊</span>Analytics</button>
   <button data-nav="settings"><span class="i">⚙</span>Settings</button>
 </nav>
@@ -330,9 +331,9 @@ nav.bottom button{flex:1;min-width:0}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="4.0.0.0";
+const APP_VERSION="5.0.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["New: Analytics page — week, month and quarter views of where your money goes, with comparisons and an AI analysis","No more preset budget: Masrouf learns from your spending and suggests one (you decide)","New: notification bell for anything you need to know; the + button now floats at the bottom right; a tighter layout that fits phones"];
+const RELEASE_NOTES=["New: Projects is back in the bottom bar (Overview, Weeks, Projects, Analytics, Settings)","New: when you add an expense, choose which project it belongs to — or your everyday budget","You can also move an expense between a project and your everyday budget while editing it"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1153,9 +1154,9 @@ function render(){
   if(Auth.state==="locked"){$("#nav").hidden=true;$("#fab").hidden=true;$("#app").innerHTML=authHTML();return}
   if(!S.ready)return;
   $("#nav").hidden=false;$("#fab").hidden=false;
-  document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.view));
+  document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.view||(b.dataset.nav==="projects"&&S.view==="project")));
   const head=`<header class="top"><div class="brand">Masrouf<small>Every dollar, traced</small></div>
-    <div class="hdr"><button class="ib" data-action="go" data-view="projects" aria-label="Projects">📁</button><button class="ib" data-action="bell" aria-label="Notifications">🔔${noticeList().length?`<i class="bdg">${noticeList().length}</i>`:""}</button>
+    <div class="hdr"><button class="ib" data-action="bell" aria-label="Notifications">🔔${noticeList().length?`<i class="bdg">${noticeList().length}</i>`:""}</button>
     <span class="pill ${Store.mode==="local"?"local":""}">${Auth.user?"👤 "+esc(Auth.user.name)+" · ":""}${Store.label()}</span></div></header>`;
   const body=S.view==="weeks"?renderWeeks():S.view==="settings"?renderSettings():S.view==="analytics"?renderAnalytics():S.view==="projects"?renderProjects():S.view==="project"?renderProject():renderHome();
   $("#app").innerHTML=head+body;
@@ -1702,6 +1703,12 @@ async function restoreBackup(file){
 function openSheet(html){$("#sheetInner").innerHTML=html;$("#scrim").classList.add("on");$("#sheet").classList.add("on");$("#sheet").scrollTop=0}
 function closeSheet(){$("#scrim").classList.remove("on");$("#sheet").classList.remove("on");if(aiAbort){aiAbort.abort();aiAbort=null}draft=null;addProjectId=null}
 
+function projPicker(id,cur){
+  const act=S.projects.filter(x=>x.status!=="done");
+  if(!act.length)return "";
+  const sel=cur===undefined?addProjectId:cur;
+  return `<div class="field" style="margin-top:12px"><label>Add to</label><select id="${id}"><option value="">My everyday budget</option>${act.map(x=>`<option value="${esc(x.id)}" ${sel===x.id?"selected":""}>📁 ${esc(x.name)}</option>`).join("")}</select></div>`;
+}
 function openAdd(pid){
   addProjectId=pid||null;
   openSheet(`<h3>What are you capturing?</h3><div class="choices">
@@ -1710,7 +1717,7 @@ function openAdd(pid){
       k==="items"?"No receipt? Photograph what you bought":"Online order, app or POS screen"}</span></div>
       <input type="file" accept="image/*" data-photo-type="${k}"></label>`).join("")}
     <button type="button" class="choice" data-action="add-note"><span class="ci">${TYPES.note.icon}</span><div><b>${TYPES.note.label}</b><span>No photo — just type what you bought</span></div></button>
-    </div><p class="hint" style="margin-top:14px">On your phone, each photo option lets you take a photo or pick one from your gallery.</p>`);
+    </div>${projPicker("addTo")}<p class="hint" style="margin-top:14px">On your phone, each photo option lets you take a photo or pick one from your gallery.</p>`);
 }
 
 let addProjectId=null;
@@ -2074,12 +2081,13 @@ function renderForm(){
   const isNote=d.type==="note";
   const descField=()=>`<div class="field ${miss.includes("description")?"miss":""}"><label>${isNote?"Description":"Description (optional)"}</label><textarea id="fDescription" rows="${isNote?3:2}" placeholder="${isNote?"What did you buy? e.g. 2 bags of rice and olive oil from the corner shop":"Anything worth remembering — e.g. birthday dinner for mom, monthly generator top-up"}">${esc(d.description)}</textarea></div>`;
   const f=(k,label,inner)=>`<div class="field ${miss.some(m=>(m==="what / where"&&k==="merchant")||(m==="payment method"&&k==="payment")||m===k)?"miss":""}"><label>${label}</label>${inner}</div>`;
-  openSheetKeep(`<h3>${d.id?"Edit purchase":"New purchase"} <span class="sub" style="font-weight:500">· ${(TYPES[d.type]||TYPES.receipt).label}</span></h3>${d.projectId&&S.projects.find(x=>x.id===d.projectId)?`<div class="pill" style="display:inline-block;margin:0 0 10px">📁 ${esc(S.projects.find(x=>x.id===d.projectId).name)}</div>`:""}
+  openSheetKeep(`<h3>${d.id?"Edit purchase":"New purchase"} <span class="sub" style="font-weight:500">· ${(TYPES[d.type]||TYPES.receipt).label}</span></h3>
     ${photoSrc?`<div class="photo"><img src="${esc(photoSrc)}" alt="Purchase photo" data-action="zoom" data-full="${esc(photoSrc)}"></div>`:isNote?"":`<div class="alert warn"><span class="ic">📷</span><div><strong>No photo yet</strong>Every purchase needs a photo of the receipt, item or screen.</div></div>`}
     <label class="btn ghost small" style="display:inline-block;margin-bottom:12px">${photoSrc?"Replace photo":isNote?"Add a photo (optional)":"Add photo"}<input type="file" accept="image/*" data-photo-replace hidden></label>${photoSrc?` <button type="button" class="btn ghost small" style="margin-bottom:12px" data-action="rescan">✂️ Crop &amp; scan</button>`:""}
     ${ai.state==="working"?`<div class="aistatus"><span class="spin"></span>Reading the photo… you can start typing meanwhile.</div>`:
       ai.state==="done"?`<div class="aistatus">✓ Filled in from the photo — please double-check.${ai.note?" "+esc(ai.note):""}</div>`:
       ai.state==="err"?`<div class="aistatus err">${esc(ai.msg)}</div>`:""}
+    ${projPicker("fProject",d.projectId||null).replace(">Add to<",">Belongs to<")}
     ${isNote?descField():""}
     ${f("merchant","What / where (store, service or item)",`<input id="fMerchant" list="dlMerch" value="${esc(d.merchant)}" placeholder="e.g. Spinneys, Generator subscription"><datalist id="dlMerch">${merch.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
     ${f("location","Location",`<input id="fLocation" list="dlLoc" value="${esc(d.location)}" placeholder="e.g. Achrafieh, Beirut · or Online"><datalist id="dlLoc">${locs.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
@@ -2100,8 +2108,9 @@ function openSheetKeep(html){const y=$("#sheet").scrollTop;openSheet(html);$("#s
 function readForm(){
   if(!draft)return;
   const g=id=>{const el=$("#"+id);return el?el.value:undefined};
-  const map={merchant:"fMerchant",location:"fLocation",date:"fDate",category:"fCategory",amount:"fAmount",currency:"fCurrency",accountId:"fPayment",items:"fItems",description:"fDescription"};
+  const map={merchant:"fMerchant",location:"fLocation",date:"fDate",category:"fCategory",amount:"fAmount",projectId:"fProject",currency:"fCurrency",accountId:"fPayment",items:"fItems",description:"fDescription"};
   for(const [k,id] of Object.entries(map)){const v=g(id);if(v!==undefined)draft[k]=v.trim?v.trim():v}
+  if(draft.projectId==='')draft.projectId=null;
 }
 
 /* ===================== AI reading ===================== */
@@ -2381,13 +2390,15 @@ $("#lightbox").addEventListener("click",()=>$("#lightbox").classList.remove("on"
 $("#scrim").addEventListener("click",closeSheet);
 document.addEventListener("change",e=>{
   const t=e.target;
-  if(t.matches("[data-photo-type]")){onPhoto(t.files[0],t.dataset.photoType);t.value=""}
+  if(t.id==="addTo"){addProjectId=t.value||null}
+  else if(t.matches("[data-photo-type]")){onPhoto(t.files[0],t.dataset.photoType);t.value=""}
   else if(t.matches("[data-restore]")){if(t.files[0])restoreBackup(t.files[0]);t.value=""}
   else if(t.matches("[data-att-kind]")){addAttachment(t.files[0],t.dataset.attKind);t.value=""}
   else if(t.matches("[data-photo-replace]")){readForm();const d=draft;onPhoto(t.files[0],d.type,d);t.value=""}
   else if(draft&&t.closest("#sheet")&&t.id&&t.id.startsWith("f")){
     const k=t.id.slice(1).toLowerCase();touched.add(k);readForm();
     if(k==="amount"){const h=$("#amtHint");if(h)h.textContent=amtHintText(draft)}
+    else if(k==="project"){if(draft.category&&!catsFor(draft).includes(draft.category))draft.category="";renderForm()}
     else if(k==="currency"||k==="category"||k==="date")renderForm();
   }
 });
