@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.2.1.0 — 2026-12-31
+- Analytics charts restyled in a cleaner, Apple-like design: system colours, a large left-aligned title, soft card shadow, SF-style type, hairline list rows with chevrons, pill "Paid with" buttons and a frosted view menu with line icons
+- Same six views, all still tappable
+
 ## 5.2.0.0 — 2026-12-31
 - Water-flow chart smoothed: rounded stream ends, bars, markers, river bottom and Kept pool; no sharp corners
 - Eye button on the Analytics chart with a "View as" menu: Water flow, Step waterfall, Horizontal bars, Pie chart, Donut, Treemap. The choice is remembered (and synced with your account)

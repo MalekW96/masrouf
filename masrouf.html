@@ -329,21 +329,27 @@ nav.bottom .bub{display:none}
   .app{padding-bottom:calc(118px + env(safe-area-inset-bottom))!important}
   .fab{bottom:calc(98px + env(safe-area-inset-bottom))!important}
 }
-.flow{position:relative}.flowT{padding:0 40px}
-.eyewrap{position:absolute;top:10px;right:10px;z-index:6}
-.eyebtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--edge,#1c1b19);background:#fff;color:#14281d;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 2px 0 var(--edge,#1c1b19)}.eyebtn:active{transform:translateY(2px);box-shadow:none}
-.eyemenu{position:absolute;right:0;top:48px;min-width:196px;background:#fff;border:2px solid var(--edge,#1c1b19);border-radius:18px;padding:6px;box-shadow:0 4px 0 var(--edge,#1c1b19),0 14px 26px rgba(0,0,0,.18);transform-origin:top right;animation:eyepop .2s cubic-bezier(.3,1.5,.5,1)}
-@keyframes eyepop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
-.eyehd{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7a8a80;padding:6px 10px 4px}
-.eyemenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:13px;padding:10px 10px;font:600 14px Nunito,sans-serif;color:#14281d;cursor:pointer;text-align:left}
-.eyemenu button span{font-size:18px;width:24px;text-align:center}.eyemenu button em{margin-left:auto;font-style:normal;color:var(--accent);font-weight:800}
-.eyemenu button.on{background:var(--accent-soft,#e3f2ea)}.eyemenu button:active{background:#eef2ee}
-.flowBody.fin{animation:flowin .45s cubic-bezier(.2,.9,.25,1)}@keyframes flowin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
-.slice,.tile{cursor:pointer;outline:none;transition:transform .15s ease,opacity .15s}.slice:active,.tile:active{opacity:.8}
-.flegend{display:flex;flex-direction:column;gap:2px;margin:8px 4px 0}
-.frow{display:flex;align-items:center;gap:9px;border:0;background:none;border-radius:12px;padding:8px 8px;cursor:pointer;font:600 13.5px Nunito,sans-serif;color:#14281d;text-align:left;width:100%}
-.frow:active{background:#f0ece0}.frow i{width:12px;height:12px;border-radius:50%;flex:none}.frow .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frow .fp{color:#6a756e;font-weight:600;font-size:12px}
-.flowL{font-weight:700;font-size:13px;margin:6px 6px 0;color:#14281d}.flowS{font-size:10.5px;color:#777;margin:3px 6px 0}
+.card.flow{position:relative;background:#fff!important;border:0!important;border-radius:24px!important;box-shadow:0 1px 3px rgba(0,0,0,.06),0 12px 32px rgba(0,0,0,.08)!important;padding:18px 14px 14px!important;color:#1c1c1e;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Nunito,"Segoe UI",sans-serif}
+.flow .cap{font-size:10px;font-weight:600;letter-spacing:.07em;fill:#8e8e93}
+.hit{fill:rgba(0,0,0,0);cursor:pointer;outline:none}.hit:active,.hit:focus-visible{fill:rgba(0,0,0,.08)}@media (hover:hover){.hit:hover{fill:rgba(0,0,0,.045)}}
+.flowT{padding:0 52px 12px 4px!important;text-align:left!important;margin:0!important;font-family:inherit!important;line-height:1.18!important}
+.flowT b{display:block;font-size:26px;font-weight:700;letter-spacing:-.025em;color:#1c1c1e}.flowT span{display:block;font-size:15px;font-weight:400;color:#8e8e93;margin-top:2px}
+.eyewrap{position:absolute;top:14px;right:14px;z-index:6}
+.eyebtn{width:36px;height:36px;border-radius:50%;border:0;background:#f2f2f7;color:#3a3a3c;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .15s,background .15s}.eyebtn:active{transform:scale(.92);background:#e5e5ea}
+.eyemenu{position:absolute;right:0;top:44px;min-width:208px;background:rgba(255,255,255,.96);backdrop-filter:saturate(1.8) blur(18px);-webkit-backdrop-filter:saturate(1.8) blur(18px);border:.5px solid rgba(0,0,0,.1);border-radius:16px;padding:6px;box-shadow:0 12px 40px rgba(0,0,0,.2),0 2px 6px rgba(0,0,0,.06);transform-origin:top right;animation:eyepop .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes eyepop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.eyehd{font-size:12px;font-weight:600;color:#8e8e93;padding:7px 10px 5px}
+.eyemenu button{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;border-radius:10px;padding:10px 10px;font:500 15px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Nunito,sans-serif;color:#1c1c1e;cursor:pointer;text-align:left}
+.eyemenu button svg{color:#3a3a3c;flex:none}.eyemenu button span{flex:1}.eyemenu button em{font-style:normal;color:#34C759;display:flex}.eyemenu button:active{background:#f2f2f7}
+.flowBody.fin{animation:flowin .5s cubic-bezier(.2,.9,.25,1)}@keyframes flowin{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.slice,.tile{cursor:pointer;outline:none;transition:opacity .15s}.slice:active,.tile:active{opacity:.78}
+.flegend{display:flex;flex-direction:column;margin:6px 2px 0}
+.frow{display:flex;align-items:center;gap:11px;border:0;border-top:.5px solid #e5e5ea;background:none;padding:12px 4px;cursor:pointer;font:500 15px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Nunito,sans-serif;color:#1c1c1e;text-align:left;width:100%;border-radius:0}
+.frow:first-child{border-top:0}.frow:active{background:#f2f2f7}.frow i{width:10px;height:10px;border-radius:3px;flex:none}.frow .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frow .fp{color:#8e8e93;font-weight:400;font-size:13px}.frow b{font-weight:600;min-width:46px;text-align:right}.frow em{font-style:normal;color:#c7c7cc;font-size:20px;line-height:1;margin-left:-2px}
+.fchips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 4px 0}.fchips>span{font-size:13px;color:#8e8e93;margin-right:2px}
+.fchip{display:inline-flex;align-items:center;gap:7px;border:0;background:#f2f2f7;border-radius:99px;padding:8px 13px;font:500 13px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Nunito,sans-serif;color:#1c1c1e;cursor:pointer;min-height:34px}
+.fchip i{width:8px;height:8px;border-radius:50%;display:inline-block}.fchip b{font-weight:600}.fchip:active{background:#e5e5ea}
+.flowL{font-weight:500;font-size:13px;margin:12px 4px 0;color:#3a3a3c}.flowS{font-size:11px;color:#8e8e93;margin:8px 4px 0;line-height:1.4}
 </style>
 </head>
 <body>
@@ -367,9 +373,9 @@ nav.bottom .bub{display:none}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.2.0.0";
+const APP_VERSION="5.2.1.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["The water-flow chart is now fully rounded and smooth — no sharp edges on the streams, bars or pool","New eye button on the Analytics chart: choose how to view your spending — Water flow, Step waterfall, Horizontal bars, Pie chart, Donut or Treemap (your choice is remembered and syncs)","Every shape in every view is tappable and opens the expenses behind it"];
+const RELEASE_NOTES=["Analytics charts restyled with a cleaner, Apple-like look: system colours, soft shadows, a large title, hairline list rows and a refined view menu","All six views (Water flow, Step waterfall, Bars, Pie, Donut, Treemap) share the same polished style and are still tappable"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1355,16 +1361,31 @@ function periodBudget(r){
   if(r.kind==="quarter")return quarterOf(ym).months.reduce((a,m)=>a+(budgetFor(m)||0),0);
   const mb=budgetFor(ym)||0,days=diffDays(r.end,r.start)+1;return mb*days/daysInYM(ym);
 }
-const FLOWC=["#d9473b","#e5803a","#c2456e","#d6a01f","#9b3f6a","#cf6a52"],FLOWG=["#35a56f","#3bb3a0","#59a8d4","#8cc56f"];
+const FLOWC=["#FF3B30","#FF9500","#FF2D75","#FFB800","#AF52DE","#5E5CE6"],FLOWG=["#34C759","#30B0C7","#5AC8FA","#A2D96B"],FLOWX="#8E8E93";
+const FLOWF="-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',Nunito,'Segoe UI',sans-serif",INK="#1c1c1e",MUT="#8e8e93";
 const lighten=(h,f)=>{const n=parseInt(h.slice(1),16),m=c=>Math.round(c+(255-c)*f).toString(16).padStart(2,"0");return "#"+m(n>>16)+m((n>>8)&255)+m(n&255)};
+const catCol=(i,g)=>g&&g.vals&&g.vals.length>1?FLOWX:FLOWC[i%FLOWC.length];
+const catId=(i,g)=>g&&g.vals&&g.vals.length>1?"frx":"fr"+(i%FLOWC.length);
+const FLOWV=[
+ ["flow","Water flow",'<path d="M3 9c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2.5 4-3M3 15c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2.5 4-3"/>'],
+ ["steps","Step waterfall",'<rect x="3" y="4" width="18" height="4" rx="2"/><rect x="7" y="10" width="14" height="4" rx="2"/><rect x="3" y="16" width="10" height="4" rx="2"/>'],
+ ["bars","Horizontal bars",'<path d="M4 6h16M4 12h11M4 18h7"/>'],
+ ["pie","Pie chart",'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>'],
+ ["donut","Donut",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/>'],
+ ["tree","Treemap",'<rect x="3" y="3" width="11" height="18" rx="3"/><rect x="16" y="3" width="5" height="8" rx="2"/><rect x="16" y="13" width="5" height="8" rx="2"/>']
+];
+const ico=(d,sz)=>`<svg viewBox="0 0 24 24" width="${sz||20}" height="${sz||20}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 function flowGroups(map,keep,restName){
   let list=Object.entries(map).sort((a,b)=>b[1]-a[1]).map(([name,v])=>({name,v,vals:[name]}));
   if(list.length>keep+1){const rest=list.slice(keep);list=list.slice(0,keep).concat([{name:restName,v:rest.reduce((a,g)=>a+g.v,0),vals:rest.map(g=>g.name)}])}
   return list;
 }
-const FLOWV=[["flow","🌊","Water flow"],["steps","🪜","Step waterfall"],["bars","📊","Horizontal bars"],["pie","🥧","Pie chart"],["donut","🍩","Donut"],["tree","🧱","Treemap"]];
-const catCol=i=>FLOWC[i%FLOWC.length];
-function flowDefs(){return `<defs>${FLOWC.map((c,i)=>`<linearGradient id="fr${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighten(c,.5)}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join("")}<linearGradient id="gK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a8"/><stop offset="1" stop-color="#f2c94c"/></linearGradient></defs>`}
+function flowDefs(){
+  return `<defs>${FLOWC.concat([FLOWX]).map((c,i)=>`<linearGradient id="${i===FLOWC.length?"frx":"fr"+i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighten(c,.38)}"/><stop offset="1" stop-color="${c}"/></linearGradient><linearGradient id="${i===FLOWC.length?"hrx":"hr"+i}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${lighten(c,.3)}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join("")}
+  <linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dff6e7"/><stop offset="1" stop-color="#a9e5c0"/></linearGradient>
+  <linearGradient id="gK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7be3a0"/><stop offset="1" stop-color="#34C759"/></linearGradient>
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#000" flood-opacity=".13"/></filter></defs>`;
+}
 function treeLayout(items,x,y,w,h,out){
   if(items.length===1){out.push({g:items[0],x,y,w,h});return}
   const sum=items.reduce((a,g)=>a+g.v,0);let acc=0,k=0;
@@ -1373,134 +1394,130 @@ function treeLayout(items,x,y,w,h,out){
   const A=items.slice(0,k),B=items.slice(k),f=acc/sum;
   if(w>=h){treeLayout(A,x,y,w*f,h,out);treeLayout(B,x+w*f,y,w*(1-f),h,out)}else{treeLayout(A,x,y,w,h*f,out);treeLayout(B,x,y+h*f,w,h*(1-f),out)}
 }
+const svgOpen=(H,label)=>`<svg viewBox="0 0 360 ${H}" width="100%" role="group" aria-label="${label}" style="display:block;font-family:${FLOWF};font-variant-numeric:tabular-nums">`;
+function flowWater(c){
+  const {cats,pays,total,bud,over,kept,pct,hit,$,short,base,hits}=c;
+  const W=360,TL=100,WF=118,RX=232,TOP=58,Y0=128,RH=68,n=cats.length,H=Y0+n*RH+(kept>0?46:24);
+  const w=v=>Math.max(0,WF*v/base);
+  const rems=[base];let rem=base;cats.forEach(g=>{rem=Math.max(0,rem-g.v);rems.push(rem)});
+  const yEnd=Y0+n*RH+(kept>0?10:0),wig=(x,y0,y1)=>{let d=`M${x.toFixed(1)},${y0} q 3.5,8 0,16`;for(let y=y0+16;y<y1;y+=16)d+=" t 0,16";return d};
+  let out=svgOpen(H,"Where your money went. Tap a stream to see its expenses.")+flowDefs();
+  out+=`<text x="6" y="13" font-size="10" font-weight="600" letter-spacing=".07em" fill="${MUT}">PAID WITH</text>`;
+  const totW=w(total),mid0=(TOP+Y0)/2;let sx=8,tx=TL,lastEnd=0;
+  pays.forEach((g,i)=>{
+    const sw=(W-16)*g.v/total,tw=totW*g.v/total,col=FLOWG[i%FLOWG.length];
+    out+=`<g opacity=".34"><path d="M${sx.toFixed(1)},${TOP+1} C${sx.toFixed(1)},${mid0} ${tx.toFixed(1)},${mid0} ${tx.toFixed(1)},${Y0} L${(tx+tw).toFixed(1)},${Y0} C${(tx+tw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${TOP+1} Z" fill="${col}" stroke="${col}" stroke-width="6" stroke-linejoin="round"/></g>`;
+    out+=`<path class="wf" d="M${(sx+sw/2).toFixed(1)},${TOP+2} C${(sx+sw/2).toFixed(1)},${mid0} ${(tx+tw/2).toFixed(1)},${mid0} ${(tx+tw/2).toFixed(1)},${Y0}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="6 14" opacity=".7"/>`;
+    out+=`<rect x="${sx.toFixed(1)}" y="${TOP-3}" width="${Math.max(2,sw-2).toFixed(1)}" height="6" rx="3" fill="${col}"/>`;
+    const lab=$(g.v),nm=short(g.name,14),lx=Math.max(sx,lastEnd+8),need=Math.max(lab.length*8.4,nm.length*5.8);
+    if(lx+need<=W-4){out+=`<text x="${lx.toFixed(1)}" y="${TOP-26}" font-size="15" font-weight="600" fill="${INK}">${esc(lab)}</text><text x="${lx.toFixed(1)}" y="${TOP-12}" font-size="11" fill="${MUT}">${esc(nm)}</text>`;lastEnd=lx+need}
+    hits.push(`<path class="hit" ${hit("pay",g)} d="M${sx.toFixed(1)},${TOP-34} h${Math.max(18,sw).toFixed(1)} V${TOP+1} C${(sx+Math.max(18,sw)).toFixed(1)},${mid0} ${(tx+tw).toFixed(1)},${mid0} ${(tx+tw).toFixed(1)},${Y0} L${tx.toFixed(1)},${Y0} C${tx.toFixed(1)},${mid0} ${sx.toFixed(1)},${mid0} ${sx.toFixed(1)},${TOP+1} Z"/>`);
+    sx+=sw;tx+=tw;
+  });
+  out+=`<text x="${RX}" y="${Y0+12}" font-size="10" font-weight="600" letter-spacing=".07em" fill="${MUT}">SPENT ON</text>`;
+  if(n>1)out+=`<text x="6" y="${Y0+RH-32}" font-size="10" font-weight="600" letter-spacing=".07em" fill="${MUT}">STILL LEFT</text>`;
+  cats.forEach((g,i)=>{
+    const y=Y0+i*RH,wn=w(rems[i+1]),bw=Math.max(5,w(g.v)),x1=TL+wn,x2=x1+bw,yS=y+RH*0.14,yE=y+RH*0.5,mid=(yS+yE)/2,id=catId(i,g);
+    out+=`<path d="M${x1.toFixed(1)},${yS} C${x1.toFixed(1)},${mid.toFixed(1)} ${RX},${mid.toFixed(1)} ${RX},${yE.toFixed(1)} L${(RX+bw).toFixed(1)},${yE.toFixed(1)} C${(RX+bw).toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${yS} Z" fill="url(#${id})" stroke="url(#${id})" stroke-width="5" stroke-linejoin="round" opacity=".92"/>`;
+    out+=`<path class="wf" d="M${(x1+bw/2).toFixed(1)},${yS} C${(x1+bw/2).toFixed(1)},${mid.toFixed(1)} ${(RX+bw/2).toFixed(1)},${mid.toFixed(1)} ${(RX+bw/2).toFixed(1)},${yE.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="5 12" opacity=".5"/>`;
+  });
+  let tp=`M${TL},${Y0} L${TL+w(rems[0])},${Y0}`;
+  for(let i=0;i<n;i++){const y=Y0+i*RH,wi=w(rems[i]),wn=w(rems[i+1]),m=y+RH*0.42;tp+=` L${TL+wi},${y+4} C${TL+wi},${m} ${TL+wn},${m} ${TL+wn},${y+RH*0.78} L${TL+wn},${y+RH}`}
+  {const xr=TL+w(rems[n]),rr=Math.min(16,(xr-TL)/2);tp+=rr>2&&!(kept>0)?` L${xr},${yEnd-rr} Q${xr},${yEnd} ${xr-rr},${yEnd} L${TL+rr},${yEnd} Q${TL},${yEnd} ${TL},${yEnd-rr} Z`:` L${xr},${yEnd} L${TL},${yEnd} Z`}
+  out+=`<clipPath id="cT"><path d="${tp}"/></clipPath><path d="${tp}" fill="url(#gT)" stroke="url(#gT)" stroke-width="6" stroke-linejoin="round"/><g clip-path="url(#cT)" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".55">`;
+  for(let xx=TL+7;xx<TL+WF;xx+=13)out+=`<path class="wf" d="${wig(xx,Y0,yEnd)}" stroke-dasharray="9 16"/>`;
+  out+=`</g>`;
+  if(kept>0)out+=`<rect x="${TL}" y="${Y0+n*RH}" width="${w(kept).toFixed(1)}" height="28" rx="14" fill="url(#gK)"/>`;
+  for(let i=0;i<=n;i++){
+    const y=Y0+i*RH,wi=w(rems[i]),last=i===n,gold=last&&bud>0;
+    if(wi>0&&!(last&&kept>0))out+=`<rect x="${TL}" y="${y-1}" width="${Math.max(2,wi).toFixed(1)}" height="2" rx="1" fill="#34C759" opacity=".7"/>`;
+    if(i===0){const first=bud>0&&!over;out+=`<text x="6" y="${y-9}" font-size="19" font-weight="700" fill="${INK}">${esc($(first?bud:total))}</text><text x="6" y="${y+5}" font-size="11" fill="${MUT}">${first?"Budget":"Spent in all"}</text>`}
+    else if(!last||bud>0){out+=`<text x="6" y="${y-9}" font-size="17" font-weight="700" fill="${gold?"#248A3D":INK}">${esc($(rems[i]))}</text><text x="6" y="${y+5}" font-size="11" fill="${MUT}">${last?"Kept":"after "+esc(short(cats[i-1].name,12))}</text>`}
+    if(i<n){
+      const g=cats[i],bw=Math.max(5,w(g.v)),yE=y+RH*0.5,col=catCol(i,g);
+      out+=`<rect x="${RX}" y="${(yE-1).toFixed(1)}" width="${bw.toFixed(1)}" height="6" rx="3" fill="${col}"/>`;
+      out+=`<circle cx="${RX+4}" cy="${(yE+19).toFixed(1)}" r="3.5" fill="${col}"/><text x="${RX+13}" y="${(yE+23).toFixed(1)}" font-size="13" font-weight="600" fill="${INK}">${esc(short(g.name,15))}</text>`;
+      out+=`<text x="${RX+13}" y="${(yE+39).toFixed(1)}" font-size="13" font-weight="600" fill="${INK}">−${esc($(g.v))}<tspan font-size="12" font-weight="400" fill="${MUT}">  ${pct(g.v)}%</tspan></text>`;
+      hits.push(`<rect class="hit" ${hit("cat",g)} x="${(TL+w(rems[i+1])).toFixed(1)}" y="${(y+RH*0.06).toFixed(1)}" width="${(W-TL-w(rems[i+1])).toFixed(1)}" height="${(RH*0.94).toFixed(1)}" rx="16"/>`);
+    }
+  }
+  return out+hits.join("")+`</svg>`;
+}
+function flowLegend(cats,hit,$,pct){
+  return `<div class="flegend">${cats.map((g,i)=>`<button class="frow" ${hit("cat",g)}><i style="background:${catCol(i,g)}"></i><span class="fn">${esc(g.name)}</span><span class="fp">${pct(g.v)}%</span><b>${$(g.v)}</b><em>›</em></button>`).join("")}</div>`;
+}
 function altChart(view,c){
   const {cats,total,bud,over,kept,pct,hit,$,short,base}=c,W=360,n=cats.length;
-  const head=`<svg viewBox="0 0 W H" width="100%" role="group" aria-label="Where your money went. Tap a shape to see its expenses." style="display:block;font-family:Nunito,Inter,sans-serif">${flowDefs()}`;
-  const wrap=(H,body)=>head.replace("0 0 W H",`0 0 ${W} ${H}`)+body+`</svg>`;
-  const legend=()=>`<div class="flegend">${cats.map((g,i)=>`<button class="frow" ${hit("cat",g)}><i style="background:${catCol(i)}"></i><span class="fn">${esc(g.name)}</span><span class="fp">${pct(g.v)}%</span><b>${$(g.v)}</b></button>`).join("")}</div>`;
   if(view==="bars"||view==="steps"){
-    const steps=view==="steps",RH=50,sc=344/(steps?base:Math.max(cats[0].v,kept||0)),rows=[];
-    let y=8,rem=base;
-    if(steps){rows.push({y,label:bud>0&&!over?"Budget":"Spent in all",amt:$(bud>0&&!over?bud:total),x:8,w:344,fill:"#35a56f",col:"#1e5b3a",plain:true});y+=RH}
-    cats.forEach((g,i)=>{rem=Math.max(0,rem-g.v);rows.push({g,i,y,label:g.name,amt:`-${$(g.v)} · ${pct(g.v)}%`,x:steps?8+344*rem/base:8,w:Math.max(18,sc*g.v),fill:`url(#fr${i%FLOWC.length})`,col:catCol(i)});y+=RH});
-    if(kept>0){rows.push({y,label:"Kept",amt:$(kept),x:8,w:Math.max(18,sc*kept),fill:"url(#gK)",col:"#9a7400",plain:true});y+=RH}
-    let b="";
+    const steps=view==="steps",RH=54,sc=344/(steps?base:Math.max(cats[0].v,kept||0)),rows=[];
+    let y=6,rem=base;
+    if(steps){rows.push({y,label:bud>0&&!over?"Budget":"Spent in all",amt:$(bud>0&&!over?bud:total),x:8,w:344,fill:"url(#hrx)",plain:true,neutral:true});y+=RH}
+    cats.forEach((g,i)=>{rem=Math.max(0,rem-g.v);rows.push({g,i,y,label:g.name,amt:`−${$(g.v)}`,sub:`${pct(g.v)}%`,x:steps?8+344*rem/base:8,w:Math.max(16,sc*g.v),fill:`url(#h${catId(i,g).slice(1)})`,col:catCol(i,g)});y+=RH});
+    if(kept>0){rows.push({y,label:"Kept",amt:$(kept),x:8,w:Math.max(16,sc*kept),fill:"url(#gK)",plain:true});y+=RH}
+    let b=svgOpen(y+2,"Where your money went. Tap a bar to see its expenses.")+flowDefs();
     rows.forEach((r,ri)=>{
-      b+=`<text x="10" y="${r.y+14}" font-size="12.5" font-weight="800" fill="#14281d">${esc(short(r.label,24))}</text><text x="${W-10}" y="${r.y+14}" font-size="13" font-weight="800" text-anchor="end" fill="${r.col}">${esc(r.amt)}</text>`;
-      b+=`<rect x="8" y="${r.y+21}" width="344" height="18" rx="9" fill="#e8eee9"/><rect x="${r.x.toFixed(1)}" y="${r.y+21}" width="${r.w.toFixed(1)}" height="18" rx="9" fill="${r.fill}"/>`;
-      if(steps&&ri<rows.length-1&&!rows[ri+1].plain){const nx=rows[ri+1].x+rows[ri+1].w;b+=`<path d="M${(ri===0?8+344:rows[ri].x).toFixed(1)},${r.y+39} V${r.y+RH+21}" stroke="#aab8ae" stroke-width="1.4" stroke-dasharray="2 4" stroke-linecap="round" fill="none"/>`}
+      b+=`<text x="10" y="${r.y+15}" font-size="13" font-weight="600" fill="${INK}">${esc(short(r.label,26))}</text><text x="${W-10}" y="${r.y+15}" font-size="13" font-weight="600" text-anchor="end" fill="${INK}">${esc(r.amt)}${r.sub?`<tspan font-size="12" font-weight="400" fill="${MUT}">  ${r.sub}</tspan>`:""}</text>`;
+      b+=`<rect x="8" y="${r.y+24}" width="344" height="14" rx="7" fill="#f2f2f7"/><rect x="${r.x.toFixed(1)}" y="${r.y+24}" width="${r.w.toFixed(1)}" height="14" rx="7" fill="${r.neutral?"#d1d1d6":r.fill}"/>`;
+      if(steps&&ri<rows.length-1&&!rows[ri+1].plain)b+=`<path d="M${(ri===0?352:rows[ri].x).toFixed(1)},${r.y+38} V${r.y+RH+24}" stroke="#c7c7cc" stroke-width="1.2" stroke-dasharray="1.5 4" stroke-linecap="round" fill="none"/>`;
     });
     rows.forEach(r=>{if(r.g)b+=`<rect class="hit" ${hit("cat",r.g)} x="2" y="${r.y-3}" width="356" height="${RH-2}" rx="14"/>`});
-    return wrap(y+4,b);
+    return b+`</svg>`;
   }
   if(view==="pie"||view==="donut"){
-    const cx=180,cy=132,donut=view==="donut";let b="",a=-Math.PI/2;
+    const cx=180,cy=134,donut=view==="donut";let b=svgOpen(268,"Where your money went. Tap a slice to see its expenses.")+flowDefs(),a=-Math.PI/2;
     if(donut){
-      const R=86,sw=38,C=2*Math.PI*R,gap=7;let start=0;
-      b+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#e8eee9" stroke-width="${sw}"/>`;
+      const R=90,sw=28,C=2*Math.PI*R,gap=7;let start=0;
+      b+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#f2f2f7" stroke-width="${sw}"/>`;
       cats.forEach((g,i)=>{
         const len=C*g.v/total,dash=Math.max(.01,len-gap-sw),off=-(start+(gap+sw)/2);
-        b+=`<circle class="slice" ${hit("cat",g)} cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${catCol(i)}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${dash.toFixed(2)} ${(C-dash).toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+        b+=`<circle class="slice" ${hit("cat",g)} cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${catCol(i,g)}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${dash.toFixed(2)} ${(C-dash).toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
         start+=len;
       });
-      b+=`<text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="26" font-weight="800" fill="#14281d" pointer-events="none">${esc($(total))}</text><text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="12" fill="#555" pointer-events="none">spent</text>`;
+      b+=`<text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="30" font-weight="700" fill="${INK}" pointer-events="none">${esc($(total))}</text><text x="${cx}" y="${cy+24}" text-anchor="middle" font-size="12" fill="${MUT}" pointer-events="none">${bud>0?`of ${esc($(bud))} budget`:"spent"}</text>`;
     }else{
-      const R=112;
+      const R=108;b+=`<g filter="url(#sh)">`;
       cats.forEach((g,i)=>{
-        const a1=a+2*Math.PI*g.v/total,mid=(a+a1)/2;
-        b+=n===1?`<circle class="slice" ${hit("cat",g)} cx="${cx}" cy="${cy}" r="${R}" fill="${catCol(i)}"/>`:`<path class="slice" ${hit("cat",g)} d="${(()=>{const p=t=>[cx+R*Math.cos(t),cy+R*Math.sin(t)],s=p(a),e=p(a1);return `M${cx},${cy} L${s[0].toFixed(2)},${s[1].toFixed(2)} A${R},${R} 0 ${a1-a>Math.PI?1:0} 1 ${e[0].toFixed(2)},${e[1].toFixed(2)} Z`})()}" fill="${catCol(i)}" stroke="#fffdf8" stroke-width="4" stroke-linejoin="round"/>`;
-        if(g.v/total>=.07)b+=`<text x="${(cx+R*.64*Math.cos(mid)).toFixed(1)}" y="${(cy+R*.64*Math.sin(mid)+5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="800" fill="${i===3?"#3a2a00":"#fff"}" pointer-events="none">${pct(g.v)}%</text>`;
+        const a1=a+2*Math.PI*g.v/total,col=catCol(i,g);
+        b+=n===1?`<circle class="slice" ${hit("cat",g)} cx="${cx}" cy="${cy}" r="${R}" fill="${col}"/>`:`<path class="slice" ${hit("cat",g)} d="${(()=>{const p=t=>[cx+R*Math.cos(t),cy+R*Math.sin(t)],s0=p(a),e=p(a1);return `M${cx},${cy} L${s0[0].toFixed(2)},${s0[1].toFixed(2)} A${R},${R} 0 ${a1-a>Math.PI?1:0} 1 ${e[0].toFixed(2)},${e[1].toFixed(2)} Z`})()}" fill="${col}" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>`;
         a=a1;
       });
+      b+=`</g>`;a=-Math.PI/2;
+      cats.forEach((g,i)=>{const a1=a+2*Math.PI*g.v/total,mid=(a+a1)/2;if(g.v/total>=.07)b+=`<text x="${(cx+R*.64*Math.cos(mid)).toFixed(1)}" y="${(cy+R*.64*Math.sin(mid)+5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="600" fill="${i===3?"#4a3500":"#fff"}" pointer-events="none">${pct(g.v)}%</text>`;a=a1});
     }
-    return wrap(264,b)+legend();
+    return b+`</svg>`+flowLegend(cats,hit,$,pct);
   }
   if(view==="tree"){
-    const items=cats.map((g,i)=>({...g,i})),out=[];treeLayout(items,0,0,344,300,out);let b="";
+    const items=cats.map((g,i)=>({...g,i})),out=[];treeLayout(items,0,0,344,300,out);let b=svgOpen(312,"Where your money went. Tap a tile to see its expenses.")+flowDefs();
     out.forEach(t=>{
-      const x=8+t.x+1.5,y=4+t.y+1.5,w=t.w-3,h=t.h-3,col=catCol(t.g.i),ink=t.g.i===3?"#3a2a00":"#fff";
-      b+=`<rect class="tile" ${hit("cat",t.g)} x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="16" fill="url(#fr${t.g.i%FLOWC.length})"/>`;
-      if(w>64&&h>44){const cap=Math.max(5,Math.floor((w-20)/7));b+=`<text x="${(x+11).toFixed(1)}" y="${(y+21).toFixed(1)}" font-size="12.5" font-weight="800" fill="${ink}" pointer-events="none">${esc(short(t.g.name,cap))}</text><text x="${(x+11).toFixed(1)}" y="${(y+38).toFixed(1)}" font-size="13" font-weight="800" fill="${ink}" pointer-events="none">${esc($(t.g.v))}<tspan font-size="11" font-weight="600" opacity=".85"> · ${pct(t.g.v)}%</tspan></text>`}
-      else if(w>40&&h>28)b+=`<text x="${(x+w/2).toFixed(1)}" y="${(y+h/2+4).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" fill="${ink}" pointer-events="none">${pct(t.g.v)}%</text>`;
+      const x=8+t.x+2,y=4+t.y+2,w=t.w-4,h=t.h-4,ink=t.g.i===3?"#4a3500":"#fff";
+      b+=`<rect class="tile" ${hit("cat",t.g)} x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="18" fill="url(#${catId(t.g.i,t.g)})"/>`;
+      if(w>64&&h>46){const cap=Math.max(5,Math.floor((w-24)/7));b+=`<text x="${(x+12).toFixed(1)}" y="${(y+24).toFixed(1)}" font-size="13" font-weight="600" fill="${ink}" pointer-events="none">${esc(short(t.g.name,cap))}</text><text x="${(x+12).toFixed(1)}" y="${(y+41).toFixed(1)}" font-size="13" font-weight="400" fill="${ink}" opacity=".9" pointer-events="none">${esc($(t.g.v))}${w>104?"  "+pct(t.g.v)+"%":""}</text>`}
+      else if(w>40&&h>28)b+=`<text x="${(x+w/2).toFixed(1)}" y="${(y+h/2+4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="${ink}" pointer-events="none">${pct(t.g.v)}%</text>`;
     });
-    return wrap(312,b);
+    return b+`</svg>`;
   }
   return "";
 }
 function flowShell(A,chart,cats,pays,c){
-  const {r,cur}=A,{bud,over,kept,total,pct,$,hit}=c,view=(S.settings&&S.settings.flowView)||"flow",cur0=FLOWV.find(v=>v[0]===view)||FLOWV[0];
+  const {r}=A,{bud,over,kept,total,pct,$,hit}=c,view=(S.settings&&S.settings.flowView)||"flow",cur0=FLOWV.find(v=>v[0]===view)||FLOWV[0];
   const top=cats[0],topShare=pct(top.v);
-  const title=bud>0?`You had ${$(bud)}.<br>How much did you keep?`:`You spent ${$(total)}.<br>Where did it go?`;
-  const line=bud>0?(over?`Over budget by ${$(total-bud)} for ${esc(r.label)}.`:`${esc(r.label)}: kept ${Math.round(kept/bud*100)}% of the budget so far.`):`${esc(r.label)}. ${esc(top.name)} was ${topShare}% of what you spent.`;
-  const chips=`<div class="fchips"><span class="sub">Paid with</span>${pays.map((g,i)=>`<button class="fchip" ${hit("pay",g)}><i style="background:${FLOWG[i%FLOWG.length]}"></i>${esc(g.name)} <b>${$(g.v)}</b></button>`).join("")}</div>`;
-  const eye=`<div class="eyewrap"><button class="eyebtn" data-action="flow-menu" aria-label="Change how this is shown" aria-haspopup="true" aria-expanded="${S.flowMenu?"true":"false"}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>${S.flowMenu?`<div class="eyemenu" role="menu"><div class="eyehd">View as</div>${FLOWV.map(v=>`<button role="menuitem" class="${v[0]===cur0[0]?"on":""}" data-action="flow-view" data-v="${v[0]}"><span>${v[1]}</span>${v[2]}${v[0]===cur0[0]?`<em>✓</em>`:""}</button>`).join("")}</div>`:""}</div>`;
+  const t1=bud>0?`You had ${$(bud)}`:`You spent ${$(total)}`,t2=bud>0?"How much did you keep?":"Where did it go?";
+  const line=bud>0?(over?`Over budget by ${$(total-bud)} for ${esc(r.label)}.`:`${esc(r.label)} · kept ${Math.round(kept/bud*100)}% of the budget so far.`):`${esc(r.label)} · ${esc(top.name)} was ${topShare}% of what you spent.`;
+  const chips=`<div class="fchips"><span>Paid with</span>${pays.map((g,i)=>`<button class="fchip" ${hit("pay",g)}><i style="background:${FLOWG[i%FLOWG.length]}"></i>${esc(g.name)} <b>${$(g.v)}</b></button>`).join("")}</div>`;
+  const eye=`<div class="eyewrap"><button class="eyebtn" data-action="flow-menu" aria-label="Change how this is shown" aria-haspopup="true" aria-expanded="${S.flowMenu?"true":"false"}">${ico('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',20)}</button>${S.flowMenu?`<div class="eyemenu" role="menu"><div class="eyehd">View as</div>${FLOWV.map(v=>`<button role="menuitem" data-action="flow-view" data-v="${v[0]}">${ico(v[2],20)}<span>${v[1]}</span>${v[0]===cur0[0]?`<em>${ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>',18)}</em>`:""}</button>`).join("")}</div>`:""}</div>`;
   const fin=S.flowAnim?" fin":"";S.flowAnim=false;
-  return `<div class="card flow">${eye}<div class="flowT">${title}</div><div class="flowBody${fin}">${chart}</div><div class="flowL">${line}</div>${chips}<div class="flowS">Tap any shape to see the expenses behind it. Purchases you logged in Masrouf${A.live?" so far":""}; project expenses are separate.${bud>0?"":" Set a budget to see how much you keep."}</div></div>`;
+  return `<div class="card flow">${eye}<div class="flowT"><b>${t1}</b><span>${t2}</span></div><div class="flowBody${fin}">${chart}</div><div class="flowL">${line}</div>${chips}<div class="flowS">Tap any shape to see the expenses behind it. Purchases you logged in Masrouf${A.live?" so far":""}; project expenses are separate.${bud>0?"":" Set a budget to see how much you keep."}</div></div>`;
 }
 function flowHTML(A){
   const {r,cur}=A,total=cur.total;
   if(!(total>0))return `<div class="card"><div class="empty">Nothing logged in this ${r.noun} yet.<br>Add a purchase with the + button.</div></div>`;
   const bud=periodBudget(r),over=bud>0&&total>bud,base=bud>0?Math.max(bud,total):total,kept=bud>0?Math.max(0,bud-total):0;
   const cats=flowGroups(cur.cats,5,"Everything else"),pays=flowGroups(cur.pay,3,"Other");
-  const W=360,TL=100,WF=118,RX=232,TOP=54,Y0=124,RH=66,n=cats.length,H=Y0+n*RH+(kept>0?44:22);
-  const w=v=>Math.max(0,WF*v/base),$=v=>usd0(v),pct=v=>Math.max(1,Math.round(v/total*100));
-  const rems=[base];let rem=base;cats.forEach(g=>{rem=Math.max(0,rem-g.v);rems.push(rem)});
+  const $=v=>usd0(v),pct=v=>Math.max(1,Math.round(v/total*100));
   const short=(t,k)=>t.length>k?t.slice(0,k-1)+"…":t;
-  const yEnd=Y0+n*RH+(kept>0?10:0),wig=(x,y0,y1)=>{let d=`M${x.toFixed(1)},${y0} q 3.5,8 0,16`;for(let y=y0+16;y<y1;y+=16)d+=" t 0,16";return d};
   const hit=(k,g)=>`data-action="flow-go" data-k="${k}" data-n="${esc(g.name)}" data-v="${esc(JSON.stringify(g.vals))}" role="button" tabindex="0" aria-label="${esc(g.name)}, ${$(g.v)}. Show these expenses"`;
-  const view=(S.settings&&S.settings.flowView)||"flow";
-  if(view!=="flow")return flowShell(A,altChart(view,{cats,total,bud,over,kept,pct,hit,$,short,base}),cats,pays,{bud,over,kept,total,pct,$,hit});
-  let out=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="group" aria-label="Where your money went. Tap a stream to see its expenses." style="display:block;font-family:Nunito,Inter,sans-serif">
-   <defs><linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6f0e2"/><stop offset="1" stop-color="#9edab9"/></linearGradient>
-   <linearGradient id="gK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a8"/><stop offset="1" stop-color="#f2c94c"/></linearGradient>
-   ${FLOWC.map((c,i)=>`<linearGradient id="fr${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighten(c,.5)}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join("")}</defs>`;
-  out+=`<text x="4" y="12" class="cap">PAID WITH</text>`;
-  // sources
-  const totW=w(total),mid0=(TOP+Y0)/2;let sx=8,tx=TL,lastEnd=0;const hits=[];
-  pays.forEach((g,i)=>{
-    const sw=(W-16)*g.v/total,tw=totW*g.v/total,col=FLOWG[i%FLOWG.length];
-    out+=`<g opacity=".45"><path d="M${sx.toFixed(1)},${TOP+1} C${sx.toFixed(1)},${mid0} ${tx.toFixed(1)},${mid0} ${tx.toFixed(1)},${Y0} L${(tx+tw).toFixed(1)},${Y0} C${(tx+tw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${TOP+1} Z" fill="${col}" stroke="${col}" stroke-width="6" stroke-linejoin="round"/></g>`;
-    out+=`<path class="wf" d="M${(sx+sw/2).toFixed(1)},${TOP+2} C${(sx+sw/2).toFixed(1)},${mid0} ${(tx+tw/2).toFixed(1)},${mid0} ${(tx+tw/2).toFixed(1)},${Y0}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="7 13" opacity=".75"/>`;
-    out+=`<rect x="${sx.toFixed(1)}" y="${TOP-4}" width="${Math.max(1,sw-1).toFixed(1)}" height="5" rx="2.5" fill="#1e5b3a"/>`;
-    const lab=$(g.v),nm=short(g.name,14),lx=Math.max(sx,lastEnd+6),need=Math.max(lab.length*7.6,nm.length*5.8);
-    if(lx+need<=W-4){out+=`<text x="${lx.toFixed(1)}" y="${TOP-24}" font-size="14" font-weight="800" fill="#1e5b3a">${esc(lab)}</text><text x="${lx.toFixed(1)}" y="${TOP-11}" font-size="11" fill="#333">${esc(nm)}</text>`;lastEnd=lx+need}
-    hits.push(`<path class="hit" ${hit("pay",g)} d="M${sx.toFixed(1)},${TOP-30} h${Math.max(18,sw).toFixed(1)} V${TOP+1} C${(sx+Math.max(18,sw)).toFixed(1)},${mid0} ${(tx+tw).toFixed(1)},${mid0} ${(tx+tw).toFixed(1)},${Y0} L${tx.toFixed(1)},${Y0} C${tx.toFixed(1)},${mid0} ${sx.toFixed(1)},${mid0} ${sx.toFixed(1)},${TOP+1} Z"/>`);
-    sx+=sw;tx+=tw;
-  });
-  // category streams
-  out+=`<text x="${RX}" y="${Y0+10}" class="cap">SPENT ON</text>`;
-  if(n>1)out+=`<text x="4" y="${Y0+RH-30}" class="cap">STILL LEFT</text>`;
-  cats.forEach((g,i)=>{
-    const y=Y0+i*RH,wn=w(rems[i+1]),bw=Math.max(5,w(g.v)),x1=TL+wn,x2=x1+bw,yS=y+RH*0.14,yE=y+RH*0.5,mid=(yS+yE)/2;
-    out+=`<path d="M${x1.toFixed(1)},${yS} C${x1.toFixed(1)},${mid.toFixed(1)} ${RX},${mid.toFixed(1)} ${RX},${yE.toFixed(1)} L${(RX+bw).toFixed(1)},${yE.toFixed(1)} C${(RX+bw).toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${yS} Z" fill="url(#fr${i%FLOWC.length})" stroke="url(#fr${i%FLOWC.length})" stroke-width="5" stroke-linejoin="round" opacity=".95"/>`;
-    out+=`<path class="wf" d="M${(x1+bw/2).toFixed(1)},${yS} C${(x1+bw/2).toFixed(1)},${mid.toFixed(1)} ${(RX+bw/2).toFixed(1)},${mid.toFixed(1)} ${(RX+bw/2).toFixed(1)},${yE.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="6 11" opacity=".6"/>`;
-  });
-  // trunk
-  let tp=`M${TL},${Y0} L${TL+w(rems[0])},${Y0}`;
-  for(let i=0;i<n;i++){const y=Y0+i*RH,wi=w(rems[i]),wn=w(rems[i+1]),m=y+RH*0.42;tp+=` L${TL+wi},${y+4} C${TL+wi},${m} ${TL+wn},${m} ${TL+wn},${y+RH*0.78} L${TL+wn},${y+RH}`}
-  {const xr=TL+w(rems[n]),rr=Math.min(16,(xr-TL)/2);tp+=rr>2&&!(kept>0)?` L${xr},${yEnd-rr} Q${xr},${yEnd} ${xr-rr},${yEnd} L${TL+rr},${yEnd} Q${TL},${yEnd} ${TL},${yEnd-rr} Z`:` L${xr},${yEnd} L${TL},${yEnd} Z`}
-  out+=`<clipPath id="cT"><path d="${tp}"/></clipPath><path d="${tp}" fill="url(#gT)" stroke="url(#gT)" stroke-width="6" stroke-linejoin="round"/><g clip-path="url(#cT)" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".7">`;
-  for(let xx=TL+6;xx<TL+WF;xx+=11)out+=`<path class="wf" d="${wig(xx,Y0,yEnd)}" stroke-dasharray="9 14"/>`;
-  out+=`</g>`;
-  if(kept>0)out+=`<rect x="${TL}" y="${Y0+n*RH}" width="${w(kept).toFixed(1)}" height="26" rx="12" fill="url(#gK)"/>`;
-  // left: what is left after each step; right: where it went
-  for(let i=0;i<=n;i++){
-    const y=Y0+i*RH,wi=w(rems[i]),last=i===n,gold=last&&bud>0;
-    if(wi>0)out+=`<rect x="${TL}" y="${y-1.5}" width="${Math.max(2,wi).toFixed(1)}" height="3" rx="1.5" fill="${gold?"#d4a514":"#1e5b3a"}"/>`;
-    if(i===0){const first=bud>0&&!over;out+=`<text x="4" y="${y-8}" font-size="17" font-weight="800" fill="#1e5b3a">${esc($(first?bud:total))}</text><text x="4" y="${y+5}" font-size="11" fill="#333">${first?"Budget":"Spent in all"}</text>`}
-    else if(!last||bud>0){
-      out+=`<text x="4" y="${y-8}" font-size="16" font-weight="800" fill="${gold?"#9a7400":"#1e5b3a"}">${esc($(rems[i]))}</text><text x="4" y="${y+5}" font-size="11" fill="#333">${last?"Kept":"after "+esc(short(cats[i-1].name,12))}</text>`;
-    }
-    if(i<n){
-      const g=cats[i],bw=Math.max(5,w(g.v)),yE=y+RH*0.5,c=FLOWC[i%FLOWC.length];
-      out+=`<rect x="${RX}" y="${(yE-1).toFixed(1)}" width="${bw.toFixed(1)}" height="5" rx="2.5" fill="${c}"/>`;
-      out+=`<text x="${RX}" y="${(yE+19).toFixed(1)}" font-size="12.5" font-weight="800" fill="#14281d">${esc(short(g.name,17))}</text>`;
-      out+=`<text x="${RX}" y="${(yE+34).toFixed(1)}" font-size="13" font-weight="800" fill="${c}">-${esc($(g.v))}<tspan font-size="11" font-weight="600" fill="#555"> · ${pct(g.v)}%</tspan></text>`;
-      hits.push(`<rect class="hit" ${hit("cat",g)} x="${(TL+w(rems[i+1])).toFixed(1)}" y="${(y+RH*0.06).toFixed(1)}" width="${(W-TL-w(rems[i+1])).toFixed(1)}" height="${(RH*0.94).toFixed(1)}" rx="16"/>`);
-    }
-  }
-  out+=hits.join("")+`</svg>`;
-  return flowShell(A,out,cats,pays,{bud,over,kept,total,pct,$,hit});
+  const view=(S.settings&&S.settings.flowView)||"flow",ctx={cats,pays,total,bud,over,kept,pct,hit,$,short,base,hits:[]};
+  return flowShell(A,view==="flow"?flowWater(ctx):altChart(view,ctx),cats,pays,{bud,over,kept,total,pct,$,hit});
 }
 function spendItems(){
   const f=S.spend;if(!f)return [];
