@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.0.1.0 — 2026-12-30
+- Analytics flow chart redrawn to look like flowing water: a stream for each way you paid merges into one river that narrows as each category branches off to the right, with gentle moving ripples (off if your phone is set to reduce motion)
+
 ## 6.0.0.0 — 2026-12-30
 - Analytics now has a flow-chart look: your spending (or your budget, when you have one) runs down a column, each category peels off to the right with its amount and cents per dollar, and the top bar shows how you paid. With a budget it ends in what you kept
 - Notifications at 7 pm, 2 days and 1 day before each week closes (month-end weeks included), saying how many purchases still need details. In the Android and Windows apps they switch on automatically the first time you open this version (the system asks for permission); you can turn them off in Settings
