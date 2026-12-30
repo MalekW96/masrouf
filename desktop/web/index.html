@@ -317,6 +317,18 @@ nav.bottom button{flex:1;min-width:0}
 .fchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font:600 12.5px Nunito,sans-serif;color:#14281d;cursor:pointer;min-height:34px}
 .fchip i{width:9px;height:9px;border-radius:50%;display:inline-block}.fchip:active{background:#eef7f1}
 .flowT{font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:21px;line-height:1.2;text-align:center;margin:4px 4px 12px;color:#14281d}
+/* ---- floating tab bar with a bubble that rushes to the selected tab ---- */
+nav.bottom .bub{display:none}
+@media (max-width:959px){
+  nav.bottom{left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),480px);transform:translateX(-50%);border:2.5px solid var(--edge,#1c1b19);border-radius:30px;padding:6px;gap:0;justify-content:stretch;box-shadow:0 4px 0 var(--edge,#1c1b19),0 14px 28px rgba(0,0,0,.2);position:fixed}
+  nav.bottom button{position:relative;z-index:1;flex:1 1 0;min-width:0;padding:7px 2px 6px;border-radius:24px;transition:color .25s ease .08s;-webkit-tap-highlight-color:transparent}
+  nav.bottom button .i{transition:transform .45s cubic-bezier(.3,1.8,.5,1) .05s}
+  nav.bottom button.on{color:#fff}
+  nav.bottom button.on .i{transform:translateY(-1px) scale(1.18)}
+  nav.bottom .bub{display:block;position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:0;border-radius:24px;background:var(--accent);box-shadow:0 3px 0 rgba(0,0,0,.28);pointer-events:none}
+  .app{padding-bottom:calc(118px + env(safe-area-inset-bottom))!important}
+  .fab{bottom:calc(98px + env(safe-area-inset-bottom))!important}
+}
 .flowL{font-weight:700;font-size:13px;margin:6px 6px 0;color:#14281d}.flowS{font-size:10.5px;color:#777;margin:3px 6px 0}
 </style>
 </head>
@@ -325,6 +337,7 @@ nav.bottom button{flex:1;min-width:0}
 
 <button class="fab" id="fab" data-action="open-add" aria-label="Add purchase" hidden>+</button>
 <nav class="bottom" id="nav" hidden>
+  <span class="bub" id="navBub" aria-hidden="true"></span>
   <button data-nav="home" class="on"><span class="i">◎</span>Overview</button>
   <button data-nav="weeks"><span class="i">▦</span>Weeks</button>
   <button data-nav="projects"><span class="i">📁</span>Projects</button>
@@ -340,9 +353,9 @@ nav.bottom button{flex:1;min-width:0}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.1.0.0";
+const APP_VERSION="5.1.1.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["The Analytics water-flow chart is cleaner and easier to read: labelled columns (Paid with / Spent on / Still left), one colour per category, and a share for each","Tap any stream — a category or a way you paid — to see the exact expenses behind it, then tap an expense to fix it","Paid-with buttons under the chart for quick access"];
+const RELEASE_NOTES=["The bottom bar now floats above the screen as a rounded pill","A bubble rushes to the tab you pick — it stretches across, squashes and settles with a ripple, while the page swooshes in from that side"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1169,7 +1182,27 @@ function render(){
     <span class="pill ${Store.mode==="local"?"local":""}">${Auth.user?"👤 "+esc(Auth.user.name)+" · ":""}${Store.label()}</span></div></header>`;
   const body=S.view==="weeks"?renderWeeks():S.view==="settings"?renderSettings():S.view==="analytics"?renderAnalytics():S.view==="spend"?renderSpend():S.view==="projects"?renderProjects():S.view==="project"?renderProject():renderHome();
   $("#app").innerHTML=head+body;
+  navSync();
 }
+
+/* bubble + swoosh for the tab bar */
+let navPrev=null,navX=null,navW=0;
+function navSync(){
+  const nav=$("#nav"),bub=$("#navBub");if(!nav||!bub||nav.hidden){navPrev=null;navX=null;return}
+  const btns=[...nav.querySelectorAll("button[data-nav]")],act=btns.find(b=>b.classList.contains("on"));if(!act)return;
+  const idx=btns.indexOf(act),x=act.offsetLeft,w=act.offsetWidth;if(!w)return;
+  const calm=matchMedia("(prefers-reduced-motion:reduce)").matches||matchMedia("(min-width:960px)").matches;
+  if(navPrev!==null&&navPrev!==idx&&navX!==null&&!calm&&bub.animate){
+    const l=Math.min(navX,x),r=Math.max(navX+navW,x+w),dir=idx>navPrev?1:-1;
+    bub.animate([{left:navX+"px",width:navW+"px",transform:"scale(1,1)"},{left:l+"px",width:(r-l)+"px",transform:"scale(1,.82)",offset:.42},{left:x+"px",width:w+"px",transform:"scale(1,1)"}],{duration:560,easing:"cubic-bezier(.25,.9,.3,1)"});
+    bub.animate([{boxShadow:"0 3px 0 rgba(0,0,0,.28),0 0 0 0 rgba(63,179,122,.55)"},{boxShadow:"0 3px 0 rgba(0,0,0,.28),0 0 0 16px rgba(63,179,122,0)"}],{duration:620,delay:300,easing:"ease-out"});
+    const app=$("#app");if(app&&app.animate)app.animate([{transform:`translateX(${dir*46}px)`,opacity:0,filter:"blur(3px)"},{transform:"translateX(0)",opacity:1,filter:"blur(0)"}],{duration:420,easing:"cubic-bezier(.2,.9,.25,1)"});
+    const sw=document.createElement("i");sw.style.cssText=`position:fixed;left:0;right:0;bottom:${Math.round(innerHeight-nav.getBoundingClientRect().top-nav.offsetHeight/2)}px;height:3px;pointer-events:none;z-index:4;background:linear-gradient(${dir>0?90:270}deg,transparent,rgba(63,179,122,.65),transparent);transform-origin:${dir>0?"left":"right"};`;
+    document.body.appendChild(sw);sw.animate([{transform:"scaleX(0)",opacity:.9},{transform:"scaleX(1)",opacity:.9,offset:.5},{transform:"scaleX(1)",opacity:0}],{duration:520,easing:"ease-out"}).onfinish=()=>sw.remove();
+  }
+  bub.style.left=x+"px";bub.style.width=w+"px";navPrev=idx;navX=x;navW=w;
+}
+window.addEventListener("resize",()=>{const b=$("#navBub"),a=document.querySelector("#nav button.on");if(b&&a&&a.offsetWidth){b.style.left=a.offsetLeft+"px";b.style.width=a.offsetWidth+"px";navX=a.offsetLeft;navW=a.offsetWidth}});
 
 function alertsList(){
   const out=[],t=todayISO(),wk=weekOf(t),left=diffDays(wk.end,t);

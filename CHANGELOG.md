@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.1.1.0 — 2026-12-31
+- Floating bottom bar on phones: a rounded pill that hovers above the screen
+- Selection bubble: it rushes to the tab you tap (stretching across, squashing, then settling with a ripple) and a green swoosh sweeps along the bar while the page slides in from that direction; calmer if your phone is set to reduce motion. The Windows/large-screen side menu is unchanged
+
 ## 5.1.0.0 — 2026-12-31
 - Analytics water-flow chart refined: labelled columns ("Paid with", "Spent on", "Still left"), a distinct colour for each category, bigger type, and each category's share of the spending
 - Every region is tappable: tap a category stream or a way you paid and you land on exactly those expenses for the period (tap one to edit it); the back button returns to the chart where you left it
