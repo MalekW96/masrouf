@@ -1,11 +1,11 @@
 {
-  "version": "5.0.0.1",
+  "version": "5.1.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "7760b67940909b4420f584514c90ddc2123c93105a4465f63180e4eea0d63f76",
+  "sha256": "e3099e130e7c316ef1007bcba4e8f2aa334167315bab6de870506b9f71b08058",
   "notes": [
-    "Analytics redrawn as a flowing-water chart: each way you paid is a stream that merges into one river, which narrows as each category branches off (or from your budget to what you kept)",
-    "Notifications 2 days and 1 day before each week closes, so every expense is submitted in time \u2014 on automatically in the phone and Windows apps",
-    "iPhone web app: add repeating calendar alerts from Settings"
+    "The Analytics water-flow chart is cleaner and easier to read: labelled columns (Paid with / Spent on / Still left), one colour per category, and a share for each",
+    "Tap any stream \u2014 a category or a way you paid \u2014 to see the exact expenses behind it, then tap an expense to fix it",
+    "Paid-with buttons under the chart for quick access"
   ]
 }

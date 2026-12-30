@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.1.0.0 — 2026-12-31
+- Analytics water-flow chart refined: labelled columns ("Paid with", "Spent on", "Still left"), a distinct colour for each category, bigger type, and each category's share of the spending
+- Every region is tappable: tap a category stream or a way you paid and you land on exactly those expenses for the period (tap one to edit it); the back button returns to the chart where you left it
+- "Paid with" buttons under the chart, so small streams are easy to hit
+
 ## 5.0.0.1 — 2026-12-30
 - Analytics redrawn as a flowing-water chart: a stream for each way you paid merges into one river that narrows as each category branches off to the right (or runs from your budget down to what you kept), with gentle moving ripples (off if your phone is set to reduce motion)
 - Notifications at 7 pm, 2 days and 1 day before each week closes (month-end weeks included), saying how many purchases still need details. In the Android and Windows apps they switch on automatically the first time you open this version (the system asks for permission); you can turn them off in Settings

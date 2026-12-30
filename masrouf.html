@@ -311,6 +311,11 @@ nav.bottom button{flex:1;min-width:0}
 @media (min-width:960px){.fab{bottom:28px;right:28px}}
 .flow{background:#fffdf8!important;padding:12px 8px 12px!important}
 .wf{animation:wfl 2.4s linear infinite}@keyframes wfl{to{stroke-dashoffset:-46}}@media (prefers-reduced-motion:reduce){.wf{animation:none}}
+.flow .cap{font-size:10px;font-weight:700;letter-spacing:.08em;fill:#7a8a80}
+.hit{fill:rgba(255,255,255,0);cursor:pointer;outline:none}.hit:active,.hit:focus-visible{fill:rgba(200,55,45,.14)}@media (hover:hover){.hit:hover{fill:rgba(200,55,45,.09)}}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 6px 0}
+.fchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font:600 12.5px Nunito,sans-serif;color:#14281d;cursor:pointer;min-height:34px}
+.fchip i{width:9px;height:9px;border-radius:50%;display:inline-block}.fchip:active{background:#eef7f1}
 .flowT{font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:21px;line-height:1.2;text-align:center;margin:4px 4px 12px;color:#14281d}
 .flowL{font-weight:700;font-size:13px;margin:6px 6px 0;color:#14281d}.flowS{font-size:10.5px;color:#777;margin:3px 6px 0}
 </style>
@@ -335,9 +340,9 @@ nav.bottom button{flex:1;min-width:0}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.0.0.1";
+const APP_VERSION="5.1.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Analytics redrawn as a flowing-water chart: each way you paid is a stream that merges into one river, which narrows as each category branches off (or from your budget to what you kept)","Notifications 2 days and 1 day before each week closes, so every expense is submitted in time — on automatically in the phone and Windows apps","iPhone web app: add repeating calendar alerts from Settings"];
+const RELEASE_NOTES=["The Analytics water-flow chart is cleaner and easier to read: labelled columns (Paid with / Spent on / Still left), one colour per category, and a share for each","Tap any stream — a category or a way you paid — to see the exact expenses behind it, then tap an expense to fix it","Paid-with buttons under the chart for quick access"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1158,11 +1163,11 @@ function render(){
   if(Auth.state==="locked"){$("#nav").hidden=true;$("#fab").hidden=true;$("#app").innerHTML=authHTML();return}
   if(!S.ready)return;
   $("#nav").hidden=false;$("#fab").hidden=false;
-  document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.view||(b.dataset.nav==="projects"&&S.view==="project")));
+  document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.view||(b.dataset.nav==="projects"&&S.view==="project")||(b.dataset.nav==="analytics"&&S.view==="spend")));
   const head=`<header class="top"><div class="brand">Masrouf<small>Every dollar, traced</small></div>
     <div class="hdr"><button class="ib" data-action="bell" aria-label="Notifications">🔔${noticeList().length?`<i class="bdg">${noticeList().length}</i>`:""}</button>
     <span class="pill ${Store.mode==="local"?"local":""}">${Auth.user?"👤 "+esc(Auth.user.name)+" · ":""}${Store.label()}</span></div></header>`;
-  const body=S.view==="weeks"?renderWeeks():S.view==="settings"?renderSettings():S.view==="analytics"?renderAnalytics():S.view==="projects"?renderProjects():S.view==="project"?renderProject():renderHome();
+  const body=S.view==="weeks"?renderWeeks():S.view==="settings"?renderSettings():S.view==="analytics"?renderAnalytics():S.view==="spend"?renderSpend():S.view==="projects"?renderProjects():S.view==="project"?renderProject():renderHome();
   $("#app").innerHTML=head+body;
 }
 
@@ -1303,68 +1308,97 @@ function periodBudget(r){
   if(r.kind==="quarter")return quarterOf(ym).months.reduce((a,m)=>a+(budgetFor(m)||0),0);
   const mb=budgetFor(ym)||0,days=diffDays(r.end,r.start)+1;return mb*days/daysInYM(ym);
 }
+const FLOWC=["#d9473b","#e5803a","#c2456e","#d6a01f","#9b3f6a","#cf6a52"],FLOWG=["#35a56f","#3bb3a0","#59a8d4","#8cc56f"];
+const lighten=(h,f)=>{const n=parseInt(h.slice(1),16),m=c=>Math.round(c+(255-c)*f).toString(16).padStart(2,"0");return "#"+m(n>>16)+m((n>>8)&255)+m(n&255)};
+function flowGroups(map,keep,restName){
+  let list=Object.entries(map).sort((a,b)=>b[1]-a[1]).map(([name,v])=>({name,v,vals:[name]}));
+  if(list.length>keep+1){const rest=list.slice(keep);list=list.slice(0,keep).concat([{name:restName,v:rest.reduce((a,g)=>a+g.v,0),vals:rest.map(g=>g.name)}])}
+  return list;
+}
 function flowHTML(A){
   const {r,cur}=A,total=cur.total;
   if(!(total>0))return `<div class="card"><div class="empty">Nothing logged in this ${r.noun} yet.<br>Add a purchase with the + button.</div></div>`;
-  const bud=periodBudget(r),base=bud>0?Math.max(bud,total):total,kept=bud>0?Math.max(0,bud-total):0;
-  let cats=Object.entries(cur.cats).sort((a,b)=>b[1]-a[1]);
-  if(cats.length>6){const rest=cats.slice(5).reduce((a,c)=>a+c[1],0);cats=cats.slice(0,5).concat([["Everything else",rest]])}
-  let pays=Object.entries(cur.pay).sort((a,b)=>b[1]-a[1]);
-  if(pays.length>4){const rest=pays.slice(3).reduce((a,c)=>a+c[1],0);pays=pays.slice(0,3).concat([["Other",rest]])}
-  const SWD=344,W=360,TL=100,WF=118,RX=232,TOP=44,Y0=118,RH=60,n=cats.length,H=Y0+n*RH+(bud>0?58:30);
-  const w=v=>Math.max(0,WF*v/base),$=v=>usd0(v),cent=v=>Math.round(v/base*100);
-  const trunk=[];let rem=base;const rems=[base];cats.forEach(([,v])=>{rem=Math.max(0,rem-v);rems.push(rem)});
+  const bud=periodBudget(r),over=bud>0&&total>bud,base=bud>0?Math.max(bud,total):total,kept=bud>0?Math.max(0,bud-total):0;
+  const cats=flowGroups(cur.cats,5,"Everything else"),pays=flowGroups(cur.pay,3,"Other");
+  const W=360,TL=100,WF=118,RX=232,TOP=54,Y0=124,RH=66,n=cats.length,H=Y0+n*RH+(kept>0?44:22);
+  const w=v=>Math.max(0,WF*v/base),$=v=>usd0(v),pct=v=>Math.max(1,Math.round(v/total*100));
+  const rems=[base];let rem=base;cats.forEach(g=>{rem=Math.max(0,rem-g.v);rems.push(rem)});
   const short=(t,k)=>t.length>k?t.slice(0,k-1)+"…":t;
-  const yEnd=Y0+n*RH+(bud>0&&kept>0?24:0),wig=(x,y0,y1)=>{let d=`M${x.toFixed(1)},${y0} q 3.5,8 0,16`;for(let y=y0+16;y<y1;y+=16)d+=" t 0,16";return d};
-  let out=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Where your money went" style="display:block;font-family:Nunito,Inter,sans-serif">
+  const yEnd=Y0+n*RH+(kept>0?24:0),wig=(x,y0,y1)=>{let d=`M${x.toFixed(1)},${y0} q 3.5,8 0,16`;for(let y=y0+16;y<y1;y+=16)d+=" t 0,16";return d};
+  const hit=(k,g)=>`data-action="flow-go" data-k="${k}" data-n="${esc(g.name)}" data-v="${esc(JSON.stringify(g.vals))}" role="button" tabindex="0" aria-label="${esc(g.name)}, ${$(g.v)}. Show these expenses"`;
+  let out=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="group" aria-label="Where your money went. Tap a stream to see its expenses." style="display:block;font-family:Nunito,Inter,sans-serif">
    <defs><linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6f0e2"/><stop offset="1" stop-color="#9edab9"/></linearGradient>
-   <linearGradient id="gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6a79e"/><stop offset="1" stop-color="#d9473b"/></linearGradient>
-   <linearGradient id="gK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a8"/><stop offset="1" stop-color="#f2c94c"/></linearGradient></defs>`;
-  // sources: ribbons from the top bar into the trunk
-  const GREENS=["#35a56f","#3bb3a0","#59a8d4","#8cc56f"],totW=w(total),mid0=(TOP+Y0)/2;let sx=8,tx=TL,lastEnd=0;
-  pays.forEach(([name,v],i)=>{
-    const sw=SWD*v/total,tw=totW*v/total,col=GREENS[i%GREENS.length];
-    out+=`<path d="M${sx.toFixed(1)},${TOP+1} C${sx.toFixed(1)},${mid0} ${tx.toFixed(1)},${mid0} ${tx.toFixed(1)},${Y0} L${(tx+tw).toFixed(1)},${Y0} C${(tx+tw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${TOP+1} Z" fill="${col}" opacity=".42"/>`;
+   <linearGradient id="gK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a8"/><stop offset="1" stop-color="#f2c94c"/></linearGradient>
+   ${FLOWC.map((c,i)=>`<linearGradient id="fr${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighten(c,.5)}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join("")}</defs>`;
+  out+=`<text x="4" y="12" class="cap">PAID WITH</text>`;
+  // sources
+  const totW=w(total),mid0=(TOP+Y0)/2;let sx=8,tx=TL,lastEnd=0;const hits=[];
+  pays.forEach((g,i)=>{
+    const sw=(W-16)*g.v/total,tw=totW*g.v/total,col=FLOWG[i%FLOWG.length];
+    out+=`<path d="M${sx.toFixed(1)},${TOP+1} C${sx.toFixed(1)},${mid0} ${tx.toFixed(1)},${mid0} ${tx.toFixed(1)},${Y0} L${(tx+tw).toFixed(1)},${Y0} C${(tx+tw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${TOP+1} Z" fill="${col}" opacity=".45"/>`;
     out+=`<path class="wf" d="M${(sx+sw/2).toFixed(1)},${TOP+2} C${(sx+sw/2).toFixed(1)},${mid0} ${(tx+tw/2).toFixed(1)},${mid0} ${(tx+tw/2).toFixed(1)},${Y0}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="7 13" opacity=".75"/>`;
     out+=`<rect x="${sx.toFixed(1)}" y="${TOP-4}" width="${Math.max(1,sw-1).toFixed(1)}" height="5" fill="#1e5b3a"/>`;
-    const lab=$(v),nm=short(name,13),lx=Math.max(sx,lastEnd+6),need=Math.max(lab.length*7.2,nm.length*4.6);
-    if(lx+need<=W-4){out+=`<text x="${lx.toFixed(1)}" y="${TOP-22}" font-size="13" font-weight="800" fill="#1e5b3a">${esc(lab)}</text><text x="${lx.toFixed(1)}" y="${TOP-11}" font-size="8.5" fill="#444">${esc(nm)}</text>`;lastEnd=lx+need}
+    const lab=$(g.v),nm=short(g.name,14),lx=Math.max(sx,lastEnd+6),need=Math.max(lab.length*7.6,nm.length*5.8);
+    if(lx+need<=W-4){out+=`<text x="${lx.toFixed(1)}" y="${TOP-24}" font-size="14" font-weight="800" fill="#1e5b3a">${esc(lab)}</text><text x="${lx.toFixed(1)}" y="${TOP-11}" font-size="11" fill="#333">${esc(nm)}</text>`;lastEnd=lx+need}
+    hits.push(`<path class="hit" ${hit("pay",g)} d="M${sx.toFixed(1)},${TOP-30} h${Math.max(18,sw).toFixed(1)} V${TOP+1} C${(sx+Math.max(18,sw)).toFixed(1)},${mid0} ${(tx+tw).toFixed(1)},${mid0} ${(tx+tw).toFixed(1)},${Y0} L${tx.toFixed(1)},${Y0} C${tx.toFixed(1)},${mid0} ${sx.toFixed(1)},${mid0} ${sx.toFixed(1)},${TOP+1} Z"/>`);
     sx+=sw;tx+=tw;
   });
-  // red ribbons (drawn under the trunk)
-  for(let i=0;i<n;i++){
-    const y=Y0+i*RH,wi=w(rems[i]),wn=w(rems[i+1]),v=cats[i][1],x1=TL+wn,bw=Math.max(4,w(v)),x2=x1+bw,yS=y+RH*0.2,yE=y+RH*0.64,bx=RX,mid=(yS+yE)/2;
-    out+=`<path d="M${x1.toFixed(1)},${yS} C${x1.toFixed(1)},${mid.toFixed(1)} ${bx},${mid.toFixed(1)} ${bx},${yE.toFixed(1)} L${(bx+bw).toFixed(1)},${yE.toFixed(1)} C${(bx+bw).toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${yS} Z" fill="url(#gR)" opacity=".92"/>`;
-    out+=`<path class="wf" d="M${(x1+bw/2).toFixed(1)},${yS} C${(x1+bw/2).toFixed(1)},${mid.toFixed(1)} ${(bx+bw/2).toFixed(1)},${mid.toFixed(1)} ${(bx+bw/2).toFixed(1)},${yE.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="6 11" opacity=".6"/>`;
-  }
-  // the trunk: one body of water that narrows at every step
+  // category streams
+  out+=`<text x="${RX}" y="${Y0+10}" class="cap">SPENT ON</text>`;
+  if(n>1)out+=`<text x="4" y="${Y0+RH-30}" class="cap">STILL LEFT</text>`;
+  cats.forEach((g,i)=>{
+    const y=Y0+i*RH,wn=w(rems[i+1]),bw=Math.max(5,w(g.v)),x1=TL+wn,x2=x1+bw,yS=y+RH*0.14,yE=y+RH*0.5,mid=(yS+yE)/2;
+    out+=`<path d="M${x1.toFixed(1)},${yS} C${x1.toFixed(1)},${mid.toFixed(1)} ${RX},${mid.toFixed(1)} ${RX},${yE.toFixed(1)} L${(RX+bw).toFixed(1)},${yE.toFixed(1)} C${(RX+bw).toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${yS} Z" fill="url(#fr${i%FLOWC.length})" opacity=".95"/>`;
+    out+=`<path class="wf" d="M${(x1+bw/2).toFixed(1)},${yS} C${(x1+bw/2).toFixed(1)},${mid.toFixed(1)} ${(RX+bw/2).toFixed(1)},${mid.toFixed(1)} ${(RX+bw/2).toFixed(1)},${yE.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="6 11" opacity=".6"/>`;
+  });
+  // trunk
   let tp=`M${TL},${Y0} L${TL+w(rems[0])},${Y0}`;
   for(let i=0;i<n;i++){const y=Y0+i*RH,wi=w(rems[i]),wn=w(rems[i+1]),m=y+RH*0.42;tp+=` L${TL+wi},${y+4} C${TL+wi},${m} ${TL+wn},${m} ${TL+wn},${y+RH*0.78} L${TL+wn},${y+RH}`}
   tp+=` L${TL+w(rems[n])},${yEnd} L${TL},${yEnd} Z`;
   out+=`<clipPath id="cT"><path d="${tp}"/></clipPath><path d="${tp}" fill="url(#gT)"/><g clip-path="url(#cT)" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".7">`;
   for(let xx=TL+6;xx<TL+WF;xx+=11)out+=`<path class="wf" d="${wig(xx,Y0,yEnd)}" stroke-dasharray="9 14"/>`;
   out+=`</g>`;
-  if(bud>0&&kept>0)out+=`<rect x="${TL}" y="${Y0+n*RH}" width="${w(kept).toFixed(1)}" height="24" fill="url(#gK)"/>`;
-  // stage markers and labels
+  if(kept>0)out+=`<rect x="${TL}" y="${Y0+n*RH}" width="${w(kept).toFixed(1)}" height="24" fill="url(#gK)"/>`;
+  // left: what is left after each step; right: where it went
   for(let i=0;i<=n;i++){
-    const y=Y0+i*RH,wi=w(rems[i]),col=i===n&&bud>0?"#b88a00":"#1e5b3a";
-    if(wi>0)out+=`<rect x="${TL}" y="${y-1.5}" width="${Math.max(2,wi).toFixed(1)}" height="3" fill="${i===n&&bud>0?"#d4a514":"#1e5b3a"}"/>`;
-    if(i===0)out+=`<text x="4" y="${y-6}" font-size="18" font-weight="800" fill="${col}">${esc($(base))}</text><text x="4" y="${y+7}" font-size="10" fill="#222">${bud>0?"Budget":"Spent"}</text>`;
-    else if(i<n||bud>0){
-      const nm=i===n?"Kept":"After "+short(cats[i-1][0],11);
-      out+=`<text x="4" y="${y-6}" font-size="17" font-weight="800" fill="${col}">${esc($(rems[i]))}</text><text x="4" y="${y+7}" font-size="10" fill="#222">${esc(nm)}</text><text x="4" y="${y+18}" font-size="9" fill="#555">${cent(rems[i])}¢ per $1</text>`;
+    const y=Y0+i*RH,wi=w(rems[i]),last=i===n,gold=last&&bud>0;
+    if(wi>0)out+=`<rect x="${TL}" y="${y-1.5}" width="${Math.max(2,wi).toFixed(1)}" height="3" fill="${gold?"#d4a514":"#1e5b3a"}"/>`;
+    if(i===0){const first=bud>0&&!over;out+=`<text x="4" y="${y-8}" font-size="17" font-weight="800" fill="#1e5b3a">${esc($(first?bud:total))}</text><text x="4" y="${y+5}" font-size="11" fill="#333">${first?"Budget":"Spent in all"}</text>`}
+    else if(!last||bud>0){
+      out+=`<text x="4" y="${y-8}" font-size="16" font-weight="800" fill="${gold?"#9a7400":"#1e5b3a"}">${esc($(rems[i]))}</text><text x="4" y="${y+5}" font-size="11" fill="#333">${last?"Kept":"after "+esc(short(cats[i-1].name,12))}</text>`;
     }
     if(i<n){
-      const v=cats[i][1],bw=Math.max(4,w(v)),yE=y+RH*0.64;
-      out+=`<rect x="${RX}" y="${(yE-1).toFixed(1)}" width="${bw.toFixed(1)}" height="5" fill="#c8372d"/>`;
-      out+=`<text x="${RX}" y="${(yE+19).toFixed(1)}" font-size="15" font-weight="800" fill="#c8372d">-${esc($(v))}</text><text x="${RX+Math.min(112,($(v).length+2)*8.6)}" y="${(yE+19).toFixed(1)}" font-size="9" fill="#555">${cent(v)}¢</text><text x="${RX}" y="${(yE+31).toFixed(1)}" font-size="10" fill="#222">${esc(short(cats[i][0],20))}</text>`;
+      const g=cats[i],bw=Math.max(5,w(g.v)),yE=y+RH*0.5,c=FLOWC[i%FLOWC.length];
+      out+=`<rect x="${RX}" y="${(yE-1).toFixed(1)}" width="${bw.toFixed(1)}" height="5" fill="${c}"/>`;
+      out+=`<text x="${RX}" y="${(yE+19).toFixed(1)}" font-size="12.5" font-weight="800" fill="#14281d">${esc(short(g.name,17))}</text>`;
+      out+=`<text x="${RX}" y="${(yE+34).toFixed(1)}" font-size="13" font-weight="800" fill="${c}">-${esc($(g.v))}<tspan font-size="11" font-weight="600" fill="#555"> · ${pct(g.v)}%</tspan></text>`;
+      hits.push(`<rect class="hit" ${hit("cat",g)} x="${(TL+w(rems[i+1])).toFixed(1)}" y="${(y+RH*0.06).toFixed(1)}" width="${(W-TL-w(rems[i+1])).toFixed(1)}" height="${(RH*0.94).toFixed(1)}" rx="6"/>`);
     }
   }
-  out+=`</svg>`;
-  const top=cats[0],topShare=Math.round(top[1]/total*100);
+  out+=hits.join("")+`</svg>`;
+  const top=cats[0],topShare=pct(top.v);
   const title=bud>0?`You had ${$(bud)}.<br>How much did you keep?`:`You spent ${$(total)}.<br>Where did it go?`;
-  const line=bud>0?(total>bud?`Over budget by ${$(total-bud)} for ${esc(r.label)}.`:`${esc(r.label)}: kept ${cent(kept)}¢ of every budget dollar so far.`):`${esc(r.label)}. ${esc(top[0])} was ${topShare}% of what you spent.`;
-  return `<div class="card flow"><div class="flowT">${title}</div>${out}<div class="flowL">${line}</div><div class="flowS">Purchases you logged in Masrouf${A.live?" so far":""}; project expenses are separate.${bud>0?"":" Set a budget to see how much you keep."}</div></div>`;
+  const line=bud>0?(over?`Over budget by ${$(total-bud)} for ${esc(r.label)}.`:`${esc(r.label)}: kept ${Math.round(kept/bud*100)}% of the budget so far.`):`${esc(r.label)}. ${esc(top.name)} was ${topShare}% of what you spent.`;
+  const chips=`<div class="fchips"><span class="sub">Paid with</span>${pays.map((g,i)=>`<button class="fchip" ${hit("pay",g)}><i style="background:${FLOWG[i%FLOWG.length]}"></i>${esc(g.name)} <b>${$(g.v)}</b></button>`).join("")}</div>`;
+  return `<div class="card flow"><div class="flowT">${title}</div>${out}<div class="flowL">${line}</div>${chips}<div class="flowS">Tap any stream to see the expenses behind it. Purchases you logged in Masrouf${A.live?" so far":""}; project expenses are separate.${bud>0?"":" Set a budget to see how much you keep."}</div></div>`;
+}
+function spendItems(){
+  const f=S.spend;if(!f)return [];
+  const set=new Set(f.vals);
+  return S.purchases.filter(p=>p.date&&p.date>=f.start&&p.date<=f.end&&set.has(f.k==="cat"?(p.category||"Uncategorised"):(p.payment||"Not recorded")))
+    .sort((a,b)=>b.date.localeCompare(a.date)||(Number(b.amountUSD)||0)-(Number(a.amountUSD)||0));
+}
+function renderSpend(){
+  const f=S.spend;
+  if(!f)return `<div class="card"><button class="btn ghost small" data-action="spend-back">‹ Analytics</button></div>`;
+  const items=spendItems(),sum=items.reduce((a,p)=>a+(Number(p.amountUSD)||0),0),all=S.purchases.filter(p=>p.date&&p.date>=f.start&&p.date<=f.end).reduce((a,p)=>a+(Number(p.amountUSD)||0),0);
+  const big=items.reduce((m,p)=>(Number(p.amountUSD)||0)>(Number(m.amountUSD)||0)?p:m,items[0]||{});
+  return `<div class="card"><button class="btn ghost small" data-action="spend-back" style="margin-bottom:10px">‹ Analytics</button>
+    <h2>${f.k==="pay"?"Paid with ":""}${esc(f.name)}</h2><div class="sub">${esc(f.label)}</div>
+    <div class="big" style="margin-top:8px">${usd0(sum)}</div>
+    <div class="sub">${items.length} purchase${items.length===1?"":"s"}${all>0?` · ${Math.max(1,Math.round(sum/all*100))}% of what you spent`:""}${items.length>1?` · biggest ${usd0(big.amountUSD)}`:""}</div>
+    ${f.vals.length>1?`<div class="hint" style="margin-top:8px">Includes: ${f.vals.map(esc).join(", ")}.</div>`:""}</div>
+    <div class="card"><h2>Expenses</h2>${items.length?`<div class="list">${items.map(itemHTML).join("")}</div>`:`<div class="empty">No expenses here any more.</div>`}</div>`;
 }
 function renderAnalytics(){
   const A=anCompute(),{r,cur}=A,t=todayISO(),ym=ymOf(t),cb=budgetFor(ym);
@@ -2354,6 +2388,7 @@ function askNumber(text,val){return new Promise(r=>{$("#dlgText").innerHTML=`${e
 
 /* ===================== events ===================== */
 document.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&e.target.matches("svg [data-action]")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));return}
   if(e.key!=="Enter"||!e.target.matches("#auName,#auPw,#auPw2,#fbEmail,#fbPw,#fbPw2"))return;
   const v=Auth.ui.view;authAction({create:"auth-create","fb-login":"auth-fb-login","fb-create":"auth-fb-create","fb-forgot":"auth-fb-send"}[v]||"auth-login",document.body);
 });
@@ -2365,6 +2400,8 @@ document.addEventListener("click",async e=>{
   if(act==="open-add")openAdd(S.view==="project"?S.projectId:null);
   else if(act==="go"){S.view=a.dataset.view;render();window.scrollTo(0,0)}
   else if(act==="bell")openBell();
+  else if(act==="flow-go"){let v=[];try{v=JSON.parse(a.dataset.v)}catch(_){}const A=anCompute();S.anScroll=window.scrollY;S.spend={k:a.dataset.k,name:a.dataset.n,vals:v,start:A.r.start,end:A.r.end,label:A.r.label};S.view="spend";render();window.scrollTo(0,0)}
+  else if(act==="spend-back"){S.view="analytics";render();window.scrollTo(0,S.anScroll||0)}
   else if(act==="proj-add")openAdd(S.projectId);
   else if(act==="proj-new")projectForm(null);
   else if(act==="proj-edit")projectForm(S.projectId);
@@ -2516,6 +2553,7 @@ window.onNativeBack=()=>{
   if($("#lightbox").classList.contains("on")){$("#lightbox").classList.remove("on");return true}
   if($("#dialog").classList.contains("on")){$("#dlgNo").click();return true}
   if($("#sheet").classList.contains("on")){closeSheet();return true}
+  if(S.view==="spend"){S.view="analytics";render();window.scrollTo(0,S.anScroll||0);return true}
   if(S.view!=="home"){S.view="home";render();return true}
   return false;
 };
