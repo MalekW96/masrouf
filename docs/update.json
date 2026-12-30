@@ -1,10 +1,10 @@
 {
-  "version": "5.2.1.0",
+  "version": "5.2.2.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "2cd2f1c2cb1134c1fa590a8b9ffd9510e9ce9c84f82101af8eb59d6ac6982c2c",
+  "sha256": "18e543ec66d7c632a1e36ba477130a17674ee178c6c28228d6b85283c635a9c2",
   "notes": [
-    "Analytics charts restyled with a cleaner, Apple-like look: system colours, soft shadows, a large title, hairline list rows and a refined view menu",
-    "All six views (Water flow, Step waterfall, Bars, Pie, Donut, Treemap) share the same polished style and are still tappable"
+    "The bottom bar is now a frosted, floating pill with matching line icons and a soft bubble on the selected tab \u2014 in light and dark mode",
+    "The + button is restyled to match (soft green, clean plus)"
   ]
 }

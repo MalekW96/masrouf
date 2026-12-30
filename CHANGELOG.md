@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.2.2.0 — 2026-12-31
+- Bottom bar restyled to match the new charts: frosted floating pill with consistent line icons (home, calendar, folder, bars, sliders), a soft tinted bubble on the selected tab, and a dark-mode version; the same icons are used in the desktop side menu
+- The + button is now a soft green circle with a clean plus
+
 ## 5.2.1.0 — 2026-12-31
 - Analytics charts restyled in a cleaner, Apple-like design: system colours, a large left-aligned title, soft card shadow, SF-style type, hairline list rows with chevrons, pill "Paid with" buttons and a frosted view menu with line icons
 - Same six views, all still tappable

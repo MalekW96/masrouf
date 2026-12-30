@@ -317,18 +317,29 @@ nav.bottom button{flex:1;min-width:0}
 .fchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font:600 12.5px Nunito,sans-serif;color:#14281d;cursor:pointer;min-height:34px}
 .fchip i{width:9px;height:9px;border-radius:50%;display:inline-block}.fchip:active{background:#eef7f1}
 .flowT{font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:21px;line-height:1.2;text-align:center;margin:4px 4px 12px;color:#14281d}
-/* ---- floating tab bar with a bubble that rushes to the selected tab ---- */
+/* ---- floating tab bar: frosted pill, line icons, soft bubble ---- */
 nav.bottom .bub{display:none}
+nav.bottom button{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Nunito,"Segoe UI",sans-serif}
+nav.bottom button .i{display:flex;align-items:center;justify-content:center;line-height:0}
+nav.bottom button .i svg{width:23px;height:23px;display:block}
 @media (max-width:959px){
-  nav.bottom{left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),480px);transform:translateX(-50%);border:2.5px solid var(--edge,#1c1b19);border-radius:30px;padding:6px;gap:0;justify-content:stretch;box-shadow:0 4px 0 var(--edge,#1c1b19),0 14px 28px rgba(0,0,0,.2);position:fixed}
-  nav.bottom button{position:relative;z-index:1;flex:1 1 0;min-width:0;padding:7px 2px 6px;border-radius:24px;transition:color .25s ease .08s;-webkit-tap-highlight-color:transparent}
-  nav.bottom button .i{transition:transform .45s cubic-bezier(.3,1.8,.5,1) .05s}
-  nav.bottom button.on{color:#fff}
-  nav.bottom button.on .i{transform:translateY(-1px) scale(1.18)}
-  nav.bottom .bub{display:block;position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:0;border-radius:24px;background:var(--accent);box-shadow:0 3px 0 rgba(0,0,0,.28);pointer-events:none}
+  nav.bottom{left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100% - 28px),440px);transform:translateX(-50%);background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(1.8) blur(24px);backdrop-filter:saturate(1.8) blur(24px);border:.5px solid rgba(0,0,0,.1);border-radius:32px;padding:6px;gap:2px;justify-content:stretch;box-shadow:0 10px 32px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.08);position:fixed}
+  nav.bottom button{position:relative;z-index:1;flex:1 1 0;min-width:0;padding:8px 2px 6px;gap:3px;border-radius:26px;font-size:10.5px;font-weight:500;color:#8e8e93;letter-spacing:.01em;transition:color .28s ease;-webkit-tap-highlight-color:transparent}
+  nav.bottom button .i{transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+  nav.bottom button.on{color:var(--accent);font-weight:600}
+  nav.bottom button.on .i{transform:translateY(-1px) scale(1.08)}
+  nav.bottom button:active .i{transform:scale(.92)}
+  nav.bottom .bub{display:block;position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:0;border-radius:26px;background:rgba(31,122,77,.13);pointer-events:none}
   .app{padding-bottom:calc(118px + env(safe-area-inset-bottom))!important}
-  .fab{bottom:calc(98px + env(safe-area-inset-bottom))!important}
+  .fab{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 }
+@media (max-width:959px) and (prefers-color-scheme:dark){
+  nav.bottom{background:rgba(28,28,30,.78);border-color:rgba(255,255,255,.12);box-shadow:0 10px 32px rgba(0,0,0,.5)}
+  nav.bottom button{color:#98989f}nav.bottom .bub{background:rgba(63,179,122,.2)}
+}
+.fab{width:58px;height:58px;border-radius:50%;background:linear-gradient(160deg,#3bb87c,#1f7a4d);color:#fff;border:0;box-shadow:0 10px 24px rgba(31,122,77,.4),0 2px 4px rgba(0,0,0,.12);font-size:0}
+.fab:active{transform:scale(.94);box-shadow:0 5px 12px rgba(31,122,77,.35)}
+.fab svg{width:26px;height:26px}
 .card.flow{position:relative;background:#fff!important;border:0!important;border-radius:24px!important;box-shadow:0 1px 3px rgba(0,0,0,.06),0 12px 32px rgba(0,0,0,.08)!important;padding:18px 14px 14px!important;color:#1c1c1e;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Nunito,"Segoe UI",sans-serif}
 .flow .cap{font-size:10px;font-weight:600;letter-spacing:.07em;fill:#8e8e93}
 .hit{fill:rgba(0,0,0,0);cursor:pointer;outline:none}.hit:active,.hit:focus-visible{fill:rgba(0,0,0,.08)}@media (hover:hover){.hit:hover{fill:rgba(0,0,0,.045)}}
@@ -355,14 +366,14 @@ nav.bottom .bub{display:none}
 <body>
 <div class="app" id="app"><div class="loading"><span class="spin"></span>Loading your budget…</div></div>
 
-<button class="fab" id="fab" data-action="open-add" aria-label="Add purchase" hidden>+</button>
+<button class="fab" id="fab" data-action="open-add" aria-label="Add purchase" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav class="bottom" id="nav" hidden>
   <span class="bub" id="navBub" aria-hidden="true"></span>
-  <button data-nav="home" class="on"><span class="i">◎</span>Overview</button>
-  <button data-nav="weeks"><span class="i">▦</span>Weeks</button>
-  <button data-nav="projects"><span class="i">📁</span>Projects</button>
-  <button data-nav="analytics"><span class="i">📊</span>Analytics</button>
-  <button data-nav="settings"><span class="i">⚙</span>Settings</button>
+  <button data-nav="home" class="on"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-3.8v-5.3H8.8v5.3H5A1.5 1.5 0 0 1 3.5 19z"/></svg></span>Overview</button>
+  <button data-nav="weeks"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Weeks</button>
+  <button data-nav="projects"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.6l2 2.2H18a2.5 2.5 0 0 1 2.5 2.5V17a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17z"/></svg></span>Projects</button>
+  <button data-nav="analytics"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20v-8M12 20V5M18 20v-5"/></svg></span>Analytics</button>
+  <button data-nav="settings"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg></span>Settings</button>
 </nav>
 
 <div class="scrim" id="scrim"></div>
@@ -373,9 +384,9 @@ nav.bottom .bub{display:none}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.2.1.0";
+const APP_VERSION="5.2.2.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Analytics charts restyled with a cleaner, Apple-like look: system colours, soft shadows, a large title, hairline list rows and a refined view menu","All six views (Water flow, Step waterfall, Bars, Pie, Donut, Treemap) share the same polished style and are still tappable"];
+const RELEASE_NOTES=["The bottom bar is now a frosted, floating pill with matching line icons and a soft bubble on the selected tab — in light and dark mode","The + button is restyled to match (soft green, clean plus)"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1214,10 +1225,10 @@ function navSync(){
   const calm=matchMedia("(prefers-reduced-motion:reduce)").matches||matchMedia("(min-width:960px)").matches;
   if(navPrev!==null&&navPrev!==idx&&navX!==null&&!calm&&bub.animate){
     const l=Math.min(navX,x),r=Math.max(navX+navW,x+w),dir=idx>navPrev?1:-1;
-    bub.animate([{left:navX+"px",width:navW+"px",transform:"scale(1,1)"},{left:l+"px",width:(r-l)+"px",transform:"scale(1,.82)",offset:.42},{left:x+"px",width:w+"px",transform:"scale(1,1)"}],{duration:560,easing:"cubic-bezier(.25,.9,.3,1)"});
-    bub.animate([{boxShadow:"0 3px 0 rgba(0,0,0,.28),0 0 0 0 rgba(63,179,122,.55)"},{boxShadow:"0 3px 0 rgba(0,0,0,.28),0 0 0 16px rgba(63,179,122,0)"}],{duration:620,delay:300,easing:"ease-out"});
+    bub.animate([{left:navX+"px",width:navW+"px",transform:"scale(1,1)"},{left:l+"px",width:(r-l)+"px",transform:"scale(1,.86)",offset:.42},{left:x+"px",width:w+"px",transform:"scale(1,1)"}],{duration:560,easing:"cubic-bezier(.25,.9,.3,1)"});
+    bub.animate([{boxShadow:"0 0 0 0 rgba(31,122,77,.28)"},{boxShadow:"0 0 0 14px rgba(31,122,77,0)"}],{duration:620,delay:300,easing:"ease-out"});
     const app=$("#app");if(app&&app.animate)app.animate([{transform:`translateX(${dir*46}px)`,opacity:0,filter:"blur(3px)"},{transform:"translateX(0)",opacity:1,filter:"blur(0)"}],{duration:420,easing:"cubic-bezier(.2,.9,.25,1)"});
-    const sw=document.createElement("i");sw.style.cssText=`position:fixed;left:0;right:0;bottom:${Math.round(innerHeight-nav.getBoundingClientRect().top-nav.offsetHeight/2)}px;height:3px;pointer-events:none;z-index:4;background:linear-gradient(${dir>0?90:270}deg,transparent,rgba(63,179,122,.65),transparent);transform-origin:${dir>0?"left":"right"};`;
+    const sw=document.createElement("i");sw.style.cssText=`position:fixed;left:0;right:0;bottom:${Math.round(innerHeight-nav.getBoundingClientRect().top-nav.offsetHeight/2)}px;height:3px;pointer-events:none;z-index:4;background:linear-gradient(${dir>0?90:270}deg,transparent,rgba(63,179,122,.5),transparent);transform-origin:${dir>0?"left":"right"};`;
     document.body.appendChild(sw);sw.animate([{transform:"scaleX(0)",opacity:.9},{transform:"scaleX(1)",opacity:.9,offset:.5},{transform:"scaleX(1)",opacity:0}],{duration:520,easing:"ease-out"}).onfinish=()=>sw.remove();
   }
   bub.style.left=x+"px";bub.style.width=w+"px";navPrev=idx;navX=x;navW=w;
