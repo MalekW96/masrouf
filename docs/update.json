@@ -1,9 +1,11 @@
 {
-  "version": "6.0.1.0",
+  "version": "5.0.0.1",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "04d015c4536cbb3c52c6f67946832225edd44b44bcf63b681879b36819b72fe2",
+  "sha256": "7760b67940909b4420f584514c90ddc2123c93105a4465f63180e4eea0d63f76",
   "notes": [
-    "Analytics flow chart redrawn like flowing water: each way you paid is a stream that merges into one river, which narrows as each category branches off (gently animated)"
+    "Analytics redrawn as a flowing-water chart: each way you paid is a stream that merges into one river, which narrows as each category branches off (or from your budget to what you kept)",
+    "Notifications 2 days and 1 day before each week closes, so every expense is submitted in time \u2014 on automatically in the phone and Windows apps",
+    "iPhone web app: add repeating calendar alerts from Settings"
   ]
 }
