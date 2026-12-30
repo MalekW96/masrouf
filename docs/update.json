@@ -1,10 +1,11 @@
 {
-  "version": "5.2.2.0",
+  "version": "5.3.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "18e543ec66d7c632a1e36ba477130a17674ee178c6c28228d6b85283c635a9c2",
+  "sha256": "4079e1c6b9b4d0e2778d80d7d8c28e64cce199db8462508ab5c1590775950e52",
   "notes": [
-    "The bottom bar is now a frosted, floating pill with matching line icons and a soft bubble on the selected tab \u2014 in light and dark mode",
-    "The + button is restyled to match (soft green, clean plus)"
+    "New Notifications section in Settings with three switches: end-of-day, end-of-week and end-of-month spending reports",
+    "Each report arrives with the real numbers \u2014 total, change from last week or budget used, and your top category",
+    "On iPhone web, the same switches build repeating calendar alerts"
   ]
 }

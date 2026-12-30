@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.3.0.0 — 2026-12-31
+- Settings → Notifications: three switches — end-of-day report (9 pm), end-of-week report (when each week closes, 8 pm) and end-of-month report (last day, 8:30 pm). Off by default
+- Reports are local notifications in the Android and Windows apps (they ask permission the first time) and carry real figures: today's total and top category; the week's total, change from last week and top category; the month's total, share of budget used and top category. Figures are as of the last time the app was opened
+- iPhone web app: the same switches build a calendar file with repeating alerts ("Add selected to my calendar")
+- Works alongside the existing "week closes in 2 days / 1 day" submission reminders
+
 ## 5.2.2.0 — 2026-12-31
 - Bottom bar restyled to match the new charts: frosted floating pill with consistent line icons (home, calendar, folder, bars, sliders), a soft tinted bubble on the selected tab, and a dark-mode version; the same icons are used in the desktop side menu
 - The + button is now a soft green circle with a clean plus

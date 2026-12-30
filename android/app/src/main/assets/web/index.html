@@ -360,6 +360,12 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 .fchips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 4px 0}.fchips>span{font-size:13px;color:#8e8e93;margin-right:2px}
 .fchip{display:inline-flex;align-items:center;gap:7px;border:0;background:#f2f2f7;border-radius:99px;padding:8px 13px;font:500 13px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Nunito,sans-serif;color:#1c1c1e;cursor:pointer;min-height:34px}
 .fchip i{width:8px;height:8px;border-radius:50%;display:inline-block}.fchip b{font-weight:600}.fchip:active{background:#e5e5ea}
+.swrow{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:.5px solid var(--line)}.swrow:first-of-type{border-top:0}
+.swtx{flex:1;min-width:0}.swt{font-weight:600;font-size:15px}
+.sw{position:relative;flex:none;width:51px;height:31px;border-radius:99px;border:0;background:#e5e5ea;cursor:pointer;padding:0;transition:background .25s ease;-webkit-tap-highlight-color:transparent}
+.sw i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.28),0 0 1px rgba(0,0,0,.2);transition:transform .28s cubic-bezier(.3,1.4,.5,1)}
+.sw.on{background:#34C759}.sw.on i{transform:translateX(20px)}.sw:active i{width:31px}.sw.on:active i{transform:translateX(16px)}
+@media (prefers-color-scheme:dark){.sw{background:#39393d}}
 .flowL{font-weight:500;font-size:13px;margin:12px 4px 0;color:#3a3a3c}.flowS{font-size:11px;color:#8e8e93;margin:8px 4px 0;line-height:1.4}
 </style>
 </head>
@@ -384,9 +390,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.2.2.0";
+const APP_VERSION="5.3.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["The bottom bar is now a frosted, floating pill with matching line icons and a soft bubble on the selected tab — in light and dark mode","The + button is restyled to match (soft green, clean plus)"];
+const RELEASE_NOTES=["New Notifications section in Settings with three switches: end-of-day, end-of-week and end-of-month spending reports","Each report arrives with the real numbers — total, change from last week or budget used, and your top category","On iPhone web, the same switches build repeating calendar alerts"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1840,6 +1846,10 @@ function renderSettings(){
     <select id="setRemind">${[[0,"On the last day"],[1,"1 day before"],[2,"2 days before"],[3,"3 days before"]].map(([v,l])=>`<option value="${v}" ${Number(s.remindDays)===v?"selected":""}>${l}</option>`).join("")}</select></div>
     <div class="hint">Weeks run Monday–Sunday and are split at month boundaries, so every week belongs to exactly one month.</div>
   </section>
+  <section class="card"><h2>Notifications</h2>
+    ${[["notifyDaily","End-of-day report","Every evening at 9 pm — what you spent today."],["notifyWeekly","End-of-week report","When each week closes (8 pm) — total, change from last week, top category."],["notifyMonthly","End-of-month report","On the last day of the month (8:30 pm) — total, budget used, top category."]].map(([k,t,sub])=>`<div class="swrow"><div class="swtx"><div class="swt">${t}</div><div class="sub">${sub}</div></div><button type="button" class="sw${s[k]?" on":""}" role="switch" aria-checked="${s[k]?"true":"false"}" aria-label="${t}" data-action="rep-toggle" data-k="${k}"><i></i></button></div>`).join("")}
+    ${Native?`<div class="hint">Sent by this ${onDesktop()?"computer":"phone"} even when Masrouf is closed. Figures are as of the last time you opened the app, so open it after adding purchases elsewhere.</div>`:`<div class="hint">A web page can't send notifications while closed. Turn on the ones you want, then add them to your calendar.</div>${(s.notifyDaily||s.notifyWeekly||s.notifyMonthly)?`<button class="btn small" style="margin-top:8px" data-action="rep-calendar">Add selected to my calendar</button>`:""}`}
+  </section>
   <button class="btn" style="width:100%;margin-bottom:12px" data-action="save-settings">Save settings</button>
   ${caps.sample&&caps.canImages?"":`<section class="card"><h2>AI receipt reading</h2>
     <div class="field"><label>Claude API key</label><input type="password" id="setKey" autocomplete="off" placeholder="sk-ant-…" value="${esc(S.apiKey||"")}"></div>
@@ -1919,23 +1929,72 @@ async function installUpdate(){
 
 /* ===================== phone reminders ===================== */
 let lastRemSig="";
-function syncReminders(){
-  if(!Native||!S.settings.notify)return;
-  const items=[],now=Date.now();let w=weekOf(todayISO()),id=0;
-  for(let i=0;i<10;i++){
-    if(!S.reviews[w.key]){
-      const inc=S.purchases.filter(p=>p.date&&p.date>=w.start&&p.date<=w.end&&missingOf(p).length).length;
-      const days=[...new Set([2,1].map(d=>{const x=parse(w.end);x.setDate(x.getDate()-d);return iso(x)<w.start?w.start:iso(x)}))];
-      days.forEach(ds=>{
-        const at=parse(ds);at.setHours(19,0,0,0);if(at.getTime()<=now)return;
-        const lead=diffDays(w.end,ds),when=lead<=0?"tonight":lead===1?"tomorrow":`in ${lead} days`;
-        items.push({id:id++,at:at.getTime(),title:`Submit your expenses — week closes ${when}`,
-          body:inc?`${inc} purchase${inc>1?"s":""} still need details. Add every receipt before ${shortDate(w.end)}.`:`Did you capture every purchase up to ${shortDate(w.end)}? Snap anything you missed.`});
-      });
+const atTime=(ds,h,m)=>{const d=parse(ds);d.setHours(h,m||0,0,0);return d.getTime()};
+const sumP=(from,to)=>S.purchases.filter(p=>p.date&&p.date>=from&&p.date<=to);
+const sumV=list=>list.reduce((a,p)=>a+(Number(p.amountUSD)||0),0);
+function topCat(list){const m={};list.forEach(p=>{const c=p.category||"Uncategorised";m[c]=(m[c]||0)+(Number(p.amountUSD)||0)});const e=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];return e?{name:e[0],v:e[1]}:null}
+function dayReport(ds){
+  const l=sumP(ds,ds),t=sumV(l),tc=topCat(l);
+  if(!l.length)return {title:"Nothing logged today",body:"Add any purchase you forgot before the day ends."};
+  return {title:`Today you spent ${usd0(t)}`,body:`${l.length} purchase${l.length>1?"s":""}${tc?` · most on ${tc.name} (${usd0(tc.v)})`:""}. Tap to review.`};
+}
+function weekReport(w){
+  const l=sumP(w.start,w.end),t=sumV(l),tc=topCat(l),pw=weekOf(addD(w.start,-1)),pt=sumV(sumP(pw.start,pw.end));
+  const cmp=pt>0&&!(pw.start>w.start)?` · ${t>=pt?"up":"down"} ${usd0(Math.abs(t-pt))} vs last week`:"";
+  return {title:`This week you spent ${usd0(t)}`,body:`${l.length} purchase${l.length===1?"":"s"}${cmp}${tc?` · top: ${tc.name} ${usd0(tc.v)}`:""}.`};
+}
+function monthReport(ym){
+  const from=ym+"-01",to=ym+"-"+pad(daysInYM(ym)),l=sumP(from,to),t=sumV(l),tc=topCat(l),bud=budgetFor(ym);
+  const bt=bud>0?(t>bud?` · ${usd0(t-bud)} over your ${usd0(bud)} budget`:` · ${Math.round(t/bud*100)}% of your ${usd0(bud)} budget`):"";
+  return {title:`${MONTHS_L[Number(ym.slice(5))-1]}: ${usd0(t)} spent`,body:`${l.length} purchase${l.length===1?"":"s"}${bt}${tc?` · top: ${tc.name} ${usd0(tc.v)}`:""}.`};
+}
+function reminderItems(now){
+  const s=S.settings,items=[];let id=0;now=now||Date.now();const today=todayISO();
+  if(s.notify){
+    let w=weekOf(today);
+    for(let i=0;i<10;i++){
+      if(!S.reviews[w.key]){
+        const inc=S.purchases.filter(p=>p.date&&p.date>=w.start&&p.date<=w.end&&missingOf(p).length).length;
+        const days=[...new Set([2,1].map(d=>{const x=parse(w.end);x.setDate(x.getDate()-d);return iso(x)<w.start?w.start:iso(x)}))];
+        days.forEach(ds=>{
+          const at=atTime(ds,19,0);if(at<=now)return;
+          const lead=diffDays(w.end,ds),when=lead<=0?"tonight":lead===1?"tomorrow":`in ${lead} days`;
+          items.push({id:id++,at,title:`Submit your expenses — week closes ${when}`,
+            body:inc?`${inc} purchase${inc>1?"s":""} still need details. Add every receipt before ${shortDate(w.end)}.`:`Did you capture every purchase up to ${shortDate(w.end)}? Snap anything you missed.`});
+        });
+      }
+      const n=parse(w.end);n.setDate(n.getDate()+1);w=weekOf(iso(n));
     }
-    const n=parse(w.end);n.setDate(n.getDate()+1);w=weekOf(iso(n));
   }
-  const sig=JSON.stringify(items);if(sig===lastRemSig)return;lastRemSig=sig;
+  if(s.notifyDaily){
+    for(let i=0;i<14;i++){
+      const ds=addD(today,i),at=atTime(ds,21,0);if(at<=now)continue;
+      items.push({id:id++,at,...(i===0?dayReport(ds):{title:"Your day in money",body:"Tap to see what you spent today and add anything you missed."})});
+    }
+  }
+  if(s.notifyWeekly){
+    let w=weekOf(today);
+    for(let i=0;i<8;i++){
+      const at=atTime(w.end,20,0);
+      if(at>now)items.push({id:id++,at,...(i===0?weekReport(w):{title:"Your week in money",body:"Tap to see how much you spent this week and where it went."})});
+      const n=parse(w.end);n.setDate(n.getDate()+1);w=weekOf(iso(n));
+    }
+  }
+  if(s.notifyMonthly){
+    let ym=ymOf(today);
+    for(let i=0;i<4;i++){
+      const at=atTime(ym+"-"+pad(daysInYM(ym)),20,30);
+      if(at>now)items.push({id:id++,at,...(i===0?monthReport(ym):{title:"Your month in money",body:"Tap to see this month's total, your budget and the biggest categories."})});
+      const d=parse(ym+"-01");d.setMonth(d.getMonth()+1);ym=ymOf(iso(d));
+    }
+  }
+  return items;
+}
+function syncReminders(){
+  if(!Native)return;
+  const s=S.settings;
+  if(!s.notify&&!s.notifyDaily&&!s.notifyWeekly&&!s.notifyMonthly&&!lastRemSig)return;
+  const items=reminderItems(),sig=JSON.stringify(items);if(sig===lastRemSig)return;lastRemSig=sig;
   Native.call("scheduleReminders",{items}).catch(()=>{lastRemSig=""});
 }
 /* first run on a phone/PC app: switch reminders on (asks the system for permission once) */
@@ -1955,6 +2014,22 @@ function remindersICS(){
   const ev=(uid,sum,start,rule)=>`BEGIN:VEVENT\r\nUID:${uid}@masrouf\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").slice(0,15)}Z\r\nDTSTART:${dt(start)}\r\nDTEND:${end(start)}\r\nRRULE:${rule}\r\nSUMMARY:${sum}\r\nDESCRIPTION:Open Masrouf and finish any missing receipts or details.\r\n${alarms}\r\nEND:VEVENT`;
   const me=new Date(d.getFullYear(),d.getMonth()+1,0);
   return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Masrouf//Reminders//EN\r\nCALSCALE:GREGORIAN\r\n`+ev("week","Masrouf: week closes tonight",d,"FREQ=WEEKLY;BYDAY=SU")+"\r\n"+ev("month","Masrouf: month closes tonight",me,"FREQ=MONTHLY;BYMONTHDAY=-1")+"\r\nEND:VCALENDAR\r\n";
+}
+function reportsICS(){
+  const s=S.settings,pad2=n=>String(n).padStart(2,"0"),d=new Date(),stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  const f=(x,h,m)=>`${x.getFullYear()}${pad2(x.getMonth()+1)}${pad2(x.getDate())}T${pad2(h)}${pad2(m)}00`;
+  const ev=(uid,sum,desc,start,h,m,rule)=>`BEGIN:VEVENT\r\nUID:${uid}@masrouf\r\nDTSTAMP:${stamp}\r\nDTSTART:${f(start,h,m)}\r\nDTEND:${f(start,h,m+15)}\r\nRRULE:${rule}\r\nSUMMARY:${sum}\r\nDESCRIPTION:${desc}\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${sum}\r\nTRIGGER:PT0S\r\nEND:VALARM\r\nEND:VEVENT`;
+  const out=[];
+  if(s.notifyDaily)out.push(ev("daily","Masrouf: your day in money","Open Masrouf to see what you spent today.",d,21,0,"FREQ=DAILY"));
+  if(s.notifyWeekly){const w=new Date(d);w.setDate(w.getDate()+((7-w.getDay())%7));out.push(ev("weekly","Masrouf: your week in money","Open Masrouf to see this week's spending.",w,20,0,"FREQ=WEEKLY;BYDAY=SU"))}
+  if(s.notifyMonthly){const m=new Date(d.getFullYear(),d.getMonth()+1,0);out.push(ev("monthly","Masrouf: your month in money","Open Masrouf to see this month's spending.",m,20,30,"FREQ=MONTHLY;BYMONTHDAY=-1"))}
+  return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Masrouf//Reports//EN\r\nCALSCALE:GREGORIAN\r\n${out.join("\r\n")}\r\nEND:VCALENDAR\r\n`;
+}
+async function addReportCalendar(){
+  const text=reportsICS(),file=new File([text],"Masrouf-reports.ics",{type:"text/calendar"});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Masrouf reports"});return}}catch(e){if(e&&e.name==="AbortError")return}
+  const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download="Masrouf-reports.ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  toast("Open the downloaded file to add the reports to your calendar");
 }
 async function addCalendarReminders(){
   const text=remindersICS(),file=new File([text],"Masrouf-reminders.ics",{type:"text/calendar"});
@@ -2634,6 +2709,14 @@ document.addEventListener("click",async e=>{
     S.apiKey=v;render();toast(v?"API key saved":"API key removed");
   }
   else if(act==="cal-reminders")addCalendarReminders();
+  else if(act==="rep-calendar")addReportCalendar();
+  else if(act==="rep-toggle"){
+    const k=a.dataset.k,on=!S.settings[k];
+    if(on&&Native){let st="granted";try{st=await Native.call("notifPermission")}catch(e){}
+      if(st==="denied"){toast("Notifications are blocked — allow them for Masrouf in your phone settings",true);return}}
+    await saveSettings({[k]:on,notifyAsked:true});syncReminders();
+    toast(on?"Turned on":"Turned off");
+  }
   else if(act==="notify-on"){
     let st="granted";try{st=await Native.call("notifPermission")}catch(e){}
     if(st==="denied"){toast("Notifications are blocked — allow them for Masrouf in your phone settings",true);return}
