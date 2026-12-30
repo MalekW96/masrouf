@@ -1,10 +1,11 @@
 {
-  "version": "5.1.1.0",
+  "version": "5.2.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "274bd5cd85f2e3630ba6d507e895d191eff7df569c66d75f9c28cfa98d48e81d",
+  "sha256": "eaf293e8b7db7c8334a2f783ccecaa938adb139d2107ce9f98731eeb0bbc0aa6",
   "notes": [
-    "The bottom bar now floats above the screen as a rounded pill",
-    "A bubble rushes to the tab you pick \u2014 it stretches across, squashes and settles with a ripple, while the page swooshes in from that side"
+    "The water-flow chart is now fully rounded and smooth \u2014 no sharp edges on the streams, bars or pool",
+    "New eye button on the Analytics chart: choose how to view your spending \u2014 Water flow, Step waterfall, Horizontal bars, Pie chart, Donut or Treemap (your choice is remembered and syncs)",
+    "Every shape in every view is tappable and opens the expenses behind it"
   ]
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.2.0.0 — 2026-12-31
+- Water-flow chart smoothed: rounded stream ends, bars, markers, river bottom and Kept pool; no sharp corners
+- Eye button on the Analytics chart with a "View as" menu: Water flow, Step waterfall, Horizontal bars, Pie chart, Donut, Treemap. The choice is remembered (and synced with your account)
+- Every shape in every view opens the expenses behind it; pie and donut have a tappable legend
+
 ## 5.1.1.0 — 2026-12-31
 - Floating bottom bar on phones: a rounded pill that hovers above the screen
 - Selection bubble: it rushes to the tab you tap (stretching across, squashing, then settling with a ripple) and a green swoosh sweeps along the bar while the page slides in from that direction; calmer if your phone is set to reduce motion. The Windows/large-screen side menu is unchanged

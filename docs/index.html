@@ -329,6 +329,20 @@ nav.bottom .bub{display:none}
   .app{padding-bottom:calc(118px + env(safe-area-inset-bottom))!important}
   .fab{bottom:calc(98px + env(safe-area-inset-bottom))!important}
 }
+.flow{position:relative}.flowT{padding:0 40px}
+.eyewrap{position:absolute;top:10px;right:10px;z-index:6}
+.eyebtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--edge,#1c1b19);background:#fff;color:#14281d;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 2px 0 var(--edge,#1c1b19)}.eyebtn:active{transform:translateY(2px);box-shadow:none}
+.eyemenu{position:absolute;right:0;top:48px;min-width:196px;background:#fff;border:2px solid var(--edge,#1c1b19);border-radius:18px;padding:6px;box-shadow:0 4px 0 var(--edge,#1c1b19),0 14px 26px rgba(0,0,0,.18);transform-origin:top right;animation:eyepop .2s cubic-bezier(.3,1.5,.5,1)}
+@keyframes eyepop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.eyehd{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7a8a80;padding:6px 10px 4px}
+.eyemenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:13px;padding:10px 10px;font:600 14px Nunito,sans-serif;color:#14281d;cursor:pointer;text-align:left}
+.eyemenu button span{font-size:18px;width:24px;text-align:center}.eyemenu button em{margin-left:auto;font-style:normal;color:var(--accent);font-weight:800}
+.eyemenu button.on{background:var(--accent-soft,#e3f2ea)}.eyemenu button:active{background:#eef2ee}
+.flowBody.fin{animation:flowin .45s cubic-bezier(.2,.9,.25,1)}@keyframes flowin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.slice,.tile{cursor:pointer;outline:none;transition:transform .15s ease,opacity .15s}.slice:active,.tile:active{opacity:.8}
+.flegend{display:flex;flex-direction:column;gap:2px;margin:8px 4px 0}
+.frow{display:flex;align-items:center;gap:9px;border:0;background:none;border-radius:12px;padding:8px 8px;cursor:pointer;font:600 13.5px Nunito,sans-serif;color:#14281d;text-align:left;width:100%}
+.frow:active{background:#f0ece0}.frow i{width:12px;height:12px;border-radius:50%;flex:none}.frow .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frow .fp{color:#6a756e;font-weight:600;font-size:12px}
 .flowL{font-weight:700;font-size:13px;margin:6px 6px 0;color:#14281d}.flowS{font-size:10.5px;color:#777;margin:3px 6px 0}
 </style>
 </head>
@@ -353,9 +367,9 @@ nav.bottom .bub{display:none}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.1.1.0";
+const APP_VERSION="5.2.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["The bottom bar now floats above the screen as a rounded pill","A bubble rushes to the tab you pick — it stretches across, squashes and settles with a ripple, while the page swooshes in from that side"];
+const RELEASE_NOTES=["The water-flow chart is now fully rounded and smooth — no sharp edges on the streams, bars or pool","New eye button on the Analytics chart: choose how to view your spending — Water flow, Step waterfall, Horizontal bars, Pie chart, Donut or Treemap (your choice is remembered and syncs)","Every shape in every view is tappable and opens the expenses behind it"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1348,6 +1362,81 @@ function flowGroups(map,keep,restName){
   if(list.length>keep+1){const rest=list.slice(keep);list=list.slice(0,keep).concat([{name:restName,v:rest.reduce((a,g)=>a+g.v,0),vals:rest.map(g=>g.name)}])}
   return list;
 }
+const FLOWV=[["flow","🌊","Water flow"],["steps","🪜","Step waterfall"],["bars","📊","Horizontal bars"],["pie","🥧","Pie chart"],["donut","🍩","Donut"],["tree","🧱","Treemap"]];
+const catCol=i=>FLOWC[i%FLOWC.length];
+function flowDefs(){return `<defs>${FLOWC.map((c,i)=>`<linearGradient id="fr${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighten(c,.5)}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join("")}<linearGradient id="gK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a8"/><stop offset="1" stop-color="#f2c94c"/></linearGradient></defs>`}
+function treeLayout(items,x,y,w,h,out){
+  if(items.length===1){out.push({g:items[0],x,y,w,h});return}
+  const sum=items.reduce((a,g)=>a+g.v,0);let acc=0,k=0;
+  while(k<items.length-1&&acc+items[k].v<=sum/2)acc+=items[k++].v;
+  if(k===0){acc=items[0].v;k=1}
+  const A=items.slice(0,k),B=items.slice(k),f=acc/sum;
+  if(w>=h){treeLayout(A,x,y,w*f,h,out);treeLayout(B,x+w*f,y,w*(1-f),h,out)}else{treeLayout(A,x,y,w,h*f,out);treeLayout(B,x,y+h*f,w,h*(1-f),out)}
+}
+function altChart(view,c){
+  const {cats,total,bud,over,kept,pct,hit,$,short,base}=c,W=360,n=cats.length;
+  const head=`<svg viewBox="0 0 W H" width="100%" role="group" aria-label="Where your money went. Tap a shape to see its expenses." style="display:block;font-family:Nunito,Inter,sans-serif">${flowDefs()}`;
+  const wrap=(H,body)=>head.replace("0 0 W H",`0 0 ${W} ${H}`)+body+`</svg>`;
+  const legend=()=>`<div class="flegend">${cats.map((g,i)=>`<button class="frow" ${hit("cat",g)}><i style="background:${catCol(i)}"></i><span class="fn">${esc(g.name)}</span><span class="fp">${pct(g.v)}%</span><b>${$(g.v)}</b></button>`).join("")}</div>`;
+  if(view==="bars"||view==="steps"){
+    const steps=view==="steps",RH=50,sc=344/(steps?base:Math.max(cats[0].v,kept||0)),rows=[];
+    let y=8,rem=base;
+    if(steps){rows.push({y,label:bud>0&&!over?"Budget":"Spent in all",amt:$(bud>0&&!over?bud:total),x:8,w:344,fill:"#35a56f",col:"#1e5b3a",plain:true});y+=RH}
+    cats.forEach((g,i)=>{rem=Math.max(0,rem-g.v);rows.push({g,i,y,label:g.name,amt:`-${$(g.v)} · ${pct(g.v)}%`,x:steps?8+344*rem/base:8,w:Math.max(18,sc*g.v),fill:`url(#fr${i%FLOWC.length})`,col:catCol(i)});y+=RH});
+    if(kept>0){rows.push({y,label:"Kept",amt:$(kept),x:8,w:Math.max(18,sc*kept),fill:"url(#gK)",col:"#9a7400",plain:true});y+=RH}
+    let b="";
+    rows.forEach((r,ri)=>{
+      b+=`<text x="10" y="${r.y+14}" font-size="12.5" font-weight="800" fill="#14281d">${esc(short(r.label,24))}</text><text x="${W-10}" y="${r.y+14}" font-size="13" font-weight="800" text-anchor="end" fill="${r.col}">${esc(r.amt)}</text>`;
+      b+=`<rect x="8" y="${r.y+21}" width="344" height="18" rx="9" fill="#e8eee9"/><rect x="${r.x.toFixed(1)}" y="${r.y+21}" width="${r.w.toFixed(1)}" height="18" rx="9" fill="${r.fill}"/>`;
+      if(steps&&ri<rows.length-1&&!rows[ri+1].plain){const nx=rows[ri+1].x+rows[ri+1].w;b+=`<path d="M${(ri===0?8+344:rows[ri].x).toFixed(1)},${r.y+39} V${r.y+RH+21}" stroke="#aab8ae" stroke-width="1.4" stroke-dasharray="2 4" stroke-linecap="round" fill="none"/>`}
+    });
+    rows.forEach(r=>{if(r.g)b+=`<rect class="hit" ${hit("cat",r.g)} x="2" y="${r.y-3}" width="356" height="${RH-2}" rx="14"/>`});
+    return wrap(y+4,b);
+  }
+  if(view==="pie"||view==="donut"){
+    const cx=180,cy=132,donut=view==="donut";let b="",a=-Math.PI/2;
+    if(donut){
+      const R=86,sw=38,C=2*Math.PI*R,gap=7;let start=0;
+      b+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#e8eee9" stroke-width="${sw}"/>`;
+      cats.forEach((g,i)=>{
+        const len=C*g.v/total,dash=Math.max(.01,len-gap-sw),off=-(start+(gap+sw)/2);
+        b+=`<circle class="slice" ${hit("cat",g)} cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${catCol(i)}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${dash.toFixed(2)} ${(C-dash).toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+        start+=len;
+      });
+      b+=`<text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="26" font-weight="800" fill="#14281d" pointer-events="none">${esc($(total))}</text><text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="12" fill="#555" pointer-events="none">spent</text>`;
+    }else{
+      const R=112;
+      cats.forEach((g,i)=>{
+        const a1=a+2*Math.PI*g.v/total,mid=(a+a1)/2;
+        b+=n===1?`<circle class="slice" ${hit("cat",g)} cx="${cx}" cy="${cy}" r="${R}" fill="${catCol(i)}"/>`:`<path class="slice" ${hit("cat",g)} d="${(()=>{const p=t=>[cx+R*Math.cos(t),cy+R*Math.sin(t)],s=p(a),e=p(a1);return `M${cx},${cy} L${s[0].toFixed(2)},${s[1].toFixed(2)} A${R},${R} 0 ${a1-a>Math.PI?1:0} 1 ${e[0].toFixed(2)},${e[1].toFixed(2)} Z`})()}" fill="${catCol(i)}" stroke="#fffdf8" stroke-width="4" stroke-linejoin="round"/>`;
+        if(g.v/total>=.07)b+=`<text x="${(cx+R*.64*Math.cos(mid)).toFixed(1)}" y="${(cy+R*.64*Math.sin(mid)+5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="800" fill="${i===3?"#3a2a00":"#fff"}" pointer-events="none">${pct(g.v)}%</text>`;
+        a=a1;
+      });
+    }
+    return wrap(264,b)+legend();
+  }
+  if(view==="tree"){
+    const items=cats.map((g,i)=>({...g,i})),out=[];treeLayout(items,0,0,344,300,out);let b="";
+    out.forEach(t=>{
+      const x=8+t.x+1.5,y=4+t.y+1.5,w=t.w-3,h=t.h-3,col=catCol(t.g.i),ink=t.g.i===3?"#3a2a00":"#fff";
+      b+=`<rect class="tile" ${hit("cat",t.g)} x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="16" fill="url(#fr${t.g.i%FLOWC.length})"/>`;
+      if(w>64&&h>44){const cap=Math.max(5,Math.floor((w-20)/7));b+=`<text x="${(x+11).toFixed(1)}" y="${(y+21).toFixed(1)}" font-size="12.5" font-weight="800" fill="${ink}" pointer-events="none">${esc(short(t.g.name,cap))}</text><text x="${(x+11).toFixed(1)}" y="${(y+38).toFixed(1)}" font-size="13" font-weight="800" fill="${ink}" pointer-events="none">${esc($(t.g.v))}<tspan font-size="11" font-weight="600" opacity=".85"> · ${pct(t.g.v)}%</tspan></text>`}
+      else if(w>40&&h>28)b+=`<text x="${(x+w/2).toFixed(1)}" y="${(y+h/2+4).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" fill="${ink}" pointer-events="none">${pct(t.g.v)}%</text>`;
+    });
+    return wrap(312,b);
+  }
+  return "";
+}
+function flowShell(A,chart,cats,pays,c){
+  const {r,cur}=A,{bud,over,kept,total,pct,$,hit}=c,view=(S.settings&&S.settings.flowView)||"flow",cur0=FLOWV.find(v=>v[0]===view)||FLOWV[0];
+  const top=cats[0],topShare=pct(top.v);
+  const title=bud>0?`You had ${$(bud)}.<br>How much did you keep?`:`You spent ${$(total)}.<br>Where did it go?`;
+  const line=bud>0?(over?`Over budget by ${$(total-bud)} for ${esc(r.label)}.`:`${esc(r.label)}: kept ${Math.round(kept/bud*100)}% of the budget so far.`):`${esc(r.label)}. ${esc(top.name)} was ${topShare}% of what you spent.`;
+  const chips=`<div class="fchips"><span class="sub">Paid with</span>${pays.map((g,i)=>`<button class="fchip" ${hit("pay",g)}><i style="background:${FLOWG[i%FLOWG.length]}"></i>${esc(g.name)} <b>${$(g.v)}</b></button>`).join("")}</div>`;
+  const eye=`<div class="eyewrap"><button class="eyebtn" data-action="flow-menu" aria-label="Change how this is shown" aria-haspopup="true" aria-expanded="${S.flowMenu?"true":"false"}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>${S.flowMenu?`<div class="eyemenu" role="menu"><div class="eyehd">View as</div>${FLOWV.map(v=>`<button role="menuitem" class="${v[0]===cur0[0]?"on":""}" data-action="flow-view" data-v="${v[0]}"><span>${v[1]}</span>${v[2]}${v[0]===cur0[0]?`<em>✓</em>`:""}</button>`).join("")}</div>`:""}</div>`;
+  const fin=S.flowAnim?" fin":"";S.flowAnim=false;
+  return `<div class="card flow">${eye}<div class="flowT">${title}</div><div class="flowBody${fin}">${chart}</div><div class="flowL">${line}</div>${chips}<div class="flowS">Tap any shape to see the expenses behind it. Purchases you logged in Masrouf${A.live?" so far":""}; project expenses are separate.${bud>0?"":" Set a budget to see how much you keep."}</div></div>`;
+}
 function flowHTML(A){
   const {r,cur}=A,total=cur.total;
   if(!(total>0))return `<div class="card"><div class="empty">Nothing logged in this ${r.noun} yet.<br>Add a purchase with the + button.</div></div>`;
@@ -1357,8 +1446,10 @@ function flowHTML(A){
   const w=v=>Math.max(0,WF*v/base),$=v=>usd0(v),pct=v=>Math.max(1,Math.round(v/total*100));
   const rems=[base];let rem=base;cats.forEach(g=>{rem=Math.max(0,rem-g.v);rems.push(rem)});
   const short=(t,k)=>t.length>k?t.slice(0,k-1)+"…":t;
-  const yEnd=Y0+n*RH+(kept>0?24:0),wig=(x,y0,y1)=>{let d=`M${x.toFixed(1)},${y0} q 3.5,8 0,16`;for(let y=y0+16;y<y1;y+=16)d+=" t 0,16";return d};
+  const yEnd=Y0+n*RH+(kept>0?10:0),wig=(x,y0,y1)=>{let d=`M${x.toFixed(1)},${y0} q 3.5,8 0,16`;for(let y=y0+16;y<y1;y+=16)d+=" t 0,16";return d};
   const hit=(k,g)=>`data-action="flow-go" data-k="${k}" data-n="${esc(g.name)}" data-v="${esc(JSON.stringify(g.vals))}" role="button" tabindex="0" aria-label="${esc(g.name)}, ${$(g.v)}. Show these expenses"`;
+  const view=(S.settings&&S.settings.flowView)||"flow";
+  if(view!=="flow")return flowShell(A,altChart(view,{cats,total,bud,over,kept,pct,hit,$,short,base}),cats,pays,{bud,over,kept,total,pct,$,hit});
   let out=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="group" aria-label="Where your money went. Tap a stream to see its expenses." style="display:block;font-family:Nunito,Inter,sans-serif">
    <defs><linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6f0e2"/><stop offset="1" stop-color="#9edab9"/></linearGradient>
    <linearGradient id="gK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a8"/><stop offset="1" stop-color="#f2c94c"/></linearGradient>
@@ -1368,9 +1459,9 @@ function flowHTML(A){
   const totW=w(total),mid0=(TOP+Y0)/2;let sx=8,tx=TL,lastEnd=0;const hits=[];
   pays.forEach((g,i)=>{
     const sw=(W-16)*g.v/total,tw=totW*g.v/total,col=FLOWG[i%FLOWG.length];
-    out+=`<path d="M${sx.toFixed(1)},${TOP+1} C${sx.toFixed(1)},${mid0} ${tx.toFixed(1)},${mid0} ${tx.toFixed(1)},${Y0} L${(tx+tw).toFixed(1)},${Y0} C${(tx+tw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${TOP+1} Z" fill="${col}" opacity=".45"/>`;
+    out+=`<g opacity=".45"><path d="M${sx.toFixed(1)},${TOP+1} C${sx.toFixed(1)},${mid0} ${tx.toFixed(1)},${mid0} ${tx.toFixed(1)},${Y0} L${(tx+tw).toFixed(1)},${Y0} C${(tx+tw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${mid0} ${(sx+sw).toFixed(1)},${TOP+1} Z" fill="${col}" stroke="${col}" stroke-width="6" stroke-linejoin="round"/></g>`;
     out+=`<path class="wf" d="M${(sx+sw/2).toFixed(1)},${TOP+2} C${(sx+sw/2).toFixed(1)},${mid0} ${(tx+tw/2).toFixed(1)},${mid0} ${(tx+tw/2).toFixed(1)},${Y0}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="7 13" opacity=".75"/>`;
-    out+=`<rect x="${sx.toFixed(1)}" y="${TOP-4}" width="${Math.max(1,sw-1).toFixed(1)}" height="5" fill="#1e5b3a"/>`;
+    out+=`<rect x="${sx.toFixed(1)}" y="${TOP-4}" width="${Math.max(1,sw-1).toFixed(1)}" height="5" rx="2.5" fill="#1e5b3a"/>`;
     const lab=$(g.v),nm=short(g.name,14),lx=Math.max(sx,lastEnd+6),need=Math.max(lab.length*7.6,nm.length*5.8);
     if(lx+need<=W-4){out+=`<text x="${lx.toFixed(1)}" y="${TOP-24}" font-size="14" font-weight="800" fill="#1e5b3a">${esc(lab)}</text><text x="${lx.toFixed(1)}" y="${TOP-11}" font-size="11" fill="#333">${esc(nm)}</text>`;lastEnd=lx+need}
     hits.push(`<path class="hit" ${hit("pay",g)} d="M${sx.toFixed(1)},${TOP-30} h${Math.max(18,sw).toFixed(1)} V${TOP+1} C${(sx+Math.max(18,sw)).toFixed(1)},${mid0} ${(tx+tw).toFixed(1)},${mid0} ${(tx+tw).toFixed(1)},${Y0} L${tx.toFixed(1)},${Y0} C${tx.toFixed(1)},${mid0} ${sx.toFixed(1)},${mid0} ${sx.toFixed(1)},${TOP+1} Z"/>`);
@@ -1381,39 +1472,35 @@ function flowHTML(A){
   if(n>1)out+=`<text x="4" y="${Y0+RH-30}" class="cap">STILL LEFT</text>`;
   cats.forEach((g,i)=>{
     const y=Y0+i*RH,wn=w(rems[i+1]),bw=Math.max(5,w(g.v)),x1=TL+wn,x2=x1+bw,yS=y+RH*0.14,yE=y+RH*0.5,mid=(yS+yE)/2;
-    out+=`<path d="M${x1.toFixed(1)},${yS} C${x1.toFixed(1)},${mid.toFixed(1)} ${RX},${mid.toFixed(1)} ${RX},${yE.toFixed(1)} L${(RX+bw).toFixed(1)},${yE.toFixed(1)} C${(RX+bw).toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${yS} Z" fill="url(#fr${i%FLOWC.length})" opacity=".95"/>`;
+    out+=`<path d="M${x1.toFixed(1)},${yS} C${x1.toFixed(1)},${mid.toFixed(1)} ${RX},${mid.toFixed(1)} ${RX},${yE.toFixed(1)} L${(RX+bw).toFixed(1)},${yE.toFixed(1)} C${(RX+bw).toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${yS} Z" fill="url(#fr${i%FLOWC.length})" stroke="url(#fr${i%FLOWC.length})" stroke-width="5" stroke-linejoin="round" opacity=".95"/>`;
     out+=`<path class="wf" d="M${(x1+bw/2).toFixed(1)},${yS} C${(x1+bw/2).toFixed(1)},${mid.toFixed(1)} ${(RX+bw/2).toFixed(1)},${mid.toFixed(1)} ${(RX+bw/2).toFixed(1)},${yE.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="6 11" opacity=".6"/>`;
   });
   // trunk
   let tp=`M${TL},${Y0} L${TL+w(rems[0])},${Y0}`;
   for(let i=0;i<n;i++){const y=Y0+i*RH,wi=w(rems[i]),wn=w(rems[i+1]),m=y+RH*0.42;tp+=` L${TL+wi},${y+4} C${TL+wi},${m} ${TL+wn},${m} ${TL+wn},${y+RH*0.78} L${TL+wn},${y+RH}`}
-  tp+=` L${TL+w(rems[n])},${yEnd} L${TL},${yEnd} Z`;
-  out+=`<clipPath id="cT"><path d="${tp}"/></clipPath><path d="${tp}" fill="url(#gT)"/><g clip-path="url(#cT)" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".7">`;
+  {const xr=TL+w(rems[n]),rr=Math.min(16,(xr-TL)/2);tp+=rr>2&&!(kept>0)?` L${xr},${yEnd-rr} Q${xr},${yEnd} ${xr-rr},${yEnd} L${TL+rr},${yEnd} Q${TL},${yEnd} ${TL},${yEnd-rr} Z`:` L${xr},${yEnd} L${TL},${yEnd} Z`}
+  out+=`<clipPath id="cT"><path d="${tp}"/></clipPath><path d="${tp}" fill="url(#gT)" stroke="url(#gT)" stroke-width="6" stroke-linejoin="round"/><g clip-path="url(#cT)" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".7">`;
   for(let xx=TL+6;xx<TL+WF;xx+=11)out+=`<path class="wf" d="${wig(xx,Y0,yEnd)}" stroke-dasharray="9 14"/>`;
   out+=`</g>`;
-  if(kept>0)out+=`<rect x="${TL}" y="${Y0+n*RH}" width="${w(kept).toFixed(1)}" height="24" fill="url(#gK)"/>`;
+  if(kept>0)out+=`<rect x="${TL}" y="${Y0+n*RH}" width="${w(kept).toFixed(1)}" height="26" rx="12" fill="url(#gK)"/>`;
   // left: what is left after each step; right: where it went
   for(let i=0;i<=n;i++){
     const y=Y0+i*RH,wi=w(rems[i]),last=i===n,gold=last&&bud>0;
-    if(wi>0)out+=`<rect x="${TL}" y="${y-1.5}" width="${Math.max(2,wi).toFixed(1)}" height="3" fill="${gold?"#d4a514":"#1e5b3a"}"/>`;
+    if(wi>0)out+=`<rect x="${TL}" y="${y-1.5}" width="${Math.max(2,wi).toFixed(1)}" height="3" rx="1.5" fill="${gold?"#d4a514":"#1e5b3a"}"/>`;
     if(i===0){const first=bud>0&&!over;out+=`<text x="4" y="${y-8}" font-size="17" font-weight="800" fill="#1e5b3a">${esc($(first?bud:total))}</text><text x="4" y="${y+5}" font-size="11" fill="#333">${first?"Budget":"Spent in all"}</text>`}
     else if(!last||bud>0){
       out+=`<text x="4" y="${y-8}" font-size="16" font-weight="800" fill="${gold?"#9a7400":"#1e5b3a"}">${esc($(rems[i]))}</text><text x="4" y="${y+5}" font-size="11" fill="#333">${last?"Kept":"after "+esc(short(cats[i-1].name,12))}</text>`;
     }
     if(i<n){
       const g=cats[i],bw=Math.max(5,w(g.v)),yE=y+RH*0.5,c=FLOWC[i%FLOWC.length];
-      out+=`<rect x="${RX}" y="${(yE-1).toFixed(1)}" width="${bw.toFixed(1)}" height="5" fill="${c}"/>`;
+      out+=`<rect x="${RX}" y="${(yE-1).toFixed(1)}" width="${bw.toFixed(1)}" height="5" rx="2.5" fill="${c}"/>`;
       out+=`<text x="${RX}" y="${(yE+19).toFixed(1)}" font-size="12.5" font-weight="800" fill="#14281d">${esc(short(g.name,17))}</text>`;
       out+=`<text x="${RX}" y="${(yE+34).toFixed(1)}" font-size="13" font-weight="800" fill="${c}">-${esc($(g.v))}<tspan font-size="11" font-weight="600" fill="#555"> · ${pct(g.v)}%</tspan></text>`;
-      hits.push(`<rect class="hit" ${hit("cat",g)} x="${(TL+w(rems[i+1])).toFixed(1)}" y="${(y+RH*0.06).toFixed(1)}" width="${(W-TL-w(rems[i+1])).toFixed(1)}" height="${(RH*0.94).toFixed(1)}" rx="6"/>`);
+      hits.push(`<rect class="hit" ${hit("cat",g)} x="${(TL+w(rems[i+1])).toFixed(1)}" y="${(y+RH*0.06).toFixed(1)}" width="${(W-TL-w(rems[i+1])).toFixed(1)}" height="${(RH*0.94).toFixed(1)}" rx="16"/>`);
     }
   }
   out+=hits.join("")+`</svg>`;
-  const top=cats[0],topShare=pct(top.v);
-  const title=bud>0?`You had ${$(bud)}.<br>How much did you keep?`:`You spent ${$(total)}.<br>Where did it go?`;
-  const line=bud>0?(over?`Over budget by ${$(total-bud)} for ${esc(r.label)}.`:`${esc(r.label)}: kept ${Math.round(kept/bud*100)}% of the budget so far.`):`${esc(r.label)}. ${esc(top.name)} was ${topShare}% of what you spent.`;
-  const chips=`<div class="fchips"><span class="sub">Paid with</span>${pays.map((g,i)=>`<button class="fchip" ${hit("pay",g)}><i style="background:${FLOWG[i%FLOWG.length]}"></i>${esc(g.name)} <b>${$(g.v)}</b></button>`).join("")}</div>`;
-  return `<div class="card flow"><div class="flowT">${title}</div>${out}<div class="flowL">${line}</div>${chips}<div class="flowS">Tap any stream to see the expenses behind it. Purchases you logged in Masrouf${A.live?" so far":""}; project expenses are separate.${bud>0?"":" Set a budget to see how much you keep."}</div></div>`;
+  return flowShell(A,out,cats,pays,{bud,over,kept,total,pct,$,hit});
 }
 function spendItems(){
   const f=S.spend;if(!f)return [];
@@ -2426,13 +2513,17 @@ document.addEventListener("keydown",e=>{
   const v=Auth.ui.view;authAction({create:"auth-create","fb-login":"auth-fb-login","fb-create":"auth-fb-create","fb-forgot":"auth-fb-send"}[v]||"auth-login",document.body);
 });
 document.addEventListener("click",async e=>{
-  const nav=e.target.closest("[data-nav]");if(nav){S.view=nav.dataset.nav;render();window.scrollTo(0,0);return}
-  const a=e.target.closest("[data-action]");if(!a)return;
+  const nav=e.target.closest("[data-nav]");if(nav){S.flowMenu=false;S.view=nav.dataset.nav;render();window.scrollTo(0,0);return}
+  const a=e.target.closest("[data-action]");
+  if(S.flowMenu&&!e.target.closest(".eyewrap")){S.flowMenu=false;if(!a){render();return}}
+  if(!a)return;
   const act=a.dataset.action;
   if(act.startsWith("auth-")){authAction(act,a);return}
   if(act==="open-add")openAdd(S.view==="project"?S.projectId:null);
   else if(act==="go"){S.view=a.dataset.view;render();window.scrollTo(0,0)}
   else if(act==="bell")openBell();
+  else if(act==="flow-menu"){S.flowMenu=!S.flowMenu;render()}
+  else if(act==="flow-view"){S.flowMenu=false;S.flowAnim=true;await saveSettings({flowView:a.dataset.v})}
   else if(act==="flow-go"){let v=[];try{v=JSON.parse(a.dataset.v)}catch(_){}const A=anCompute();S.anScroll=window.scrollY;S.spend={k:a.dataset.k,name:a.dataset.n,vals:v,start:A.r.start,end:A.r.end,label:A.r.label};S.view="spend";render();window.scrollTo(0,0)}
   else if(act==="spend-back"){S.view="analytics";render();window.scrollTo(0,S.anScroll||0)}
   else if(act==="proj-add")openAdd(S.projectId);
