@@ -1,11 +1,11 @@
 {
-  "version": "5.0.0.0",
+  "version": "6.0.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "842088aa876ce58952872999109375cdaf564b57ea4b462e9b1cc64da60c8b3e",
+  "sha256": "98515b593854a00e9778465ef58abbe7cd1ea4150ba3cff31b5eee7d9dbe4133",
   "notes": [
-    "New: Projects is back in the bottom bar (Overview, Weeks, Projects, Analytics, Settings)",
-    "New: when you add an expense, choose which project it belongs to \u2014 or your everyday budget",
-    "You can also move an expense between a project and your everyday budget while editing it"
+    "New look for Analytics: a flow chart that follows your money from how you paid, down through each category (or from your budget to what you kept)",
+    "Notifications 2 days and 1 day before each week closes, so every expense is submitted in time \u2014 on automatically in the phone and Windows apps",
+    "iPhone web app: add repeating calendar alerts from Settings"
   ]
 }

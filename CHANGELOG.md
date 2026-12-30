@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.0.0.0 — 2026-12-30
+- Analytics now has a flow-chart look: your spending (or your budget, when you have one) runs down a column, each category peels off to the right with its amount and cents per dollar, and the top bar shows how you paid. With a budget it ends in what you kept
+- Notifications at 7 pm, 2 days and 1 day before each week closes (month-end weeks included), saying how many purchases still need details. In the Android and Windows apps they switch on automatically the first time you open this version (the system asks for permission); you can turn them off in Settings
+- iPhone web app: a web page can't send notifications while closed, so Settings has "Add to my calendar" — repeating calendar events whose alerts fire 2 days and 1 day before each week and month closes
+
 ## 5.0.0.0 — 2026-12-25
 - Projects now has its own spot in the bottom bar: Overview, Weeks, Projects, Analytics, Settings
 - Adding an expense asks which project it belongs to (or your everyday budget); inside a project the + button already picks that project

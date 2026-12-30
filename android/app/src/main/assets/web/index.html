@@ -309,6 +309,9 @@ nav.bottom button{flex:1;min-width:0}
   .mood svg{max-height:150px}
 }
 @media (min-width:960px){.fab{bottom:28px;right:28px}}
+.flow{background:#fffdf8!important;padding:12px 8px 12px!important}
+.flowT{font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:21px;line-height:1.2;text-align:center;margin:4px 4px 12px;color:#14281d}
+.flowL{font-weight:700;font-size:13px;margin:6px 6px 0;color:#14281d}.flowS{font-size:10.5px;color:#777;margin:3px 6px 0}
 </style>
 </head>
 <body>
@@ -331,9 +334,9 @@ nav.bottom button{flex:1;min-width:0}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.0.0.0";
+const APP_VERSION="6.0.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["New: Projects is back in the bottom bar (Overview, Weeks, Projects, Analytics, Settings)","New: when you add an expense, choose which project it belongs to — or your everyday budget","You can also move an expense between a project and your everyday budget while editing it"];
+const RELEASE_NOTES=["New look for Analytics: a flow chart that follows your money from how you paid, down through each category (or from your budget to what you kept)","Notifications 2 days and 1 day before each week closes, so every expense is submitted in time — on automatically in the phone and Windows apps","iPhone web app: add repeating calendar alerts from Settings"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -505,7 +508,7 @@ function ingest(docs){
   S.hasSettingsDoc=!!s;
   if(!s&&!S.settings.startDate){S.settings.startDate=todayISO()}
   S.ready=true;render();
-  syncReminders();
+  syncReminders();initReminders();
 }
 async function saveSettings(patch){
   const next={...S.settings,...patch,kind:"settings"};
@@ -1291,6 +1294,70 @@ async function runAnalysis(){
     toast(e&&e.code==="nokey"?"Add your Claude API key in Settings to use AI here":e&&e.status===401?"Your Claude API key was rejected":"AI couldn't analyse this right now — try again shortly",true);
   }
 }
+
+/* ---- flow graphic: where the money went (like a profit-flow chart) ---- */
+function periodBudget(r){
+  const ym=ymOf(r.start);
+  if(r.kind==="month")return budgetFor(ym)||0;
+  if(r.kind==="quarter")return quarterOf(ym).months.reduce((a,m)=>a+(budgetFor(m)||0),0);
+  const mb=budgetFor(ym)||0,days=diffDays(r.end,r.start)+1;return mb*days/daysInYM(ym);
+}
+function flowHTML(A){
+  const {r,cur}=A,total=cur.total;
+  if(!(total>0))return `<div class="card"><div class="empty">Nothing logged in this ${r.noun} yet.<br>Add a purchase with the + button.</div></div>`;
+  const bud=periodBudget(r),base=bud>0?Math.max(bud,total):total,kept=bud>0?Math.max(0,bud-total):0;
+  let cats=Object.entries(cur.cats).sort((a,b)=>b[1]-a[1]);
+  if(cats.length>6){const rest=cats.slice(5).reduce((a,c)=>a+c[1],0);cats=cats.slice(0,5).concat([["Everything else",rest]])}
+  let pays=Object.entries(cur.pay).sort((a,b)=>b[1]-a[1]);
+  if(pays.length>4){const rest=pays.slice(3).reduce((a,c)=>a+c[1],0);pays=pays.slice(0,3).concat([["Other",rest]])}
+  const W=360,TL=100,WF=118,RX=232,TOP=44,Y0=118,RH=60,n=cats.length,H=Y0+n*RH+(bud>0?58:30);
+  const w=v=>Math.max(0,WF*v/base),$=v=>usd0(v),cent=v=>Math.round(v/base*100);
+  const trunk=[];let rem=base;const rems=[base];cats.forEach(([,v])=>{rem=Math.max(0,rem-v);rems.push(rem)});
+  const short=(t,k)=>t.length>k?t.slice(0,k-1)+"…":t;
+  let out=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Where your money went" style="display:block;font-family:Nunito,Inter,sans-serif">
+   <defs><pattern id="dsh" width="7" height="9" patternUnits="userSpaceOnUse"><path d="M3 1 L3.8 6" stroke="#2e7d4f" stroke-width="1.1" opacity=".5" stroke-linecap="round"/></pattern></defs>`;
+  // top bar split by how it was paid
+  let x=8,lastEnd=0;const SW=344;
+  pays.forEach(([name,v],i)=>{
+    const wd=SW*v/total,lab=$(v),nm=short(name,13);
+    out+=`<rect x="${x.toFixed(1)}" y="${TOP-4}" width="${Math.max(1,wd-1).toFixed(1)}" height="5" fill="#1e5b3a"/>`;
+    const tx=Math.max(x,lastEnd+6),need=Math.max(lab.length*7.2,nm.length*4.6);
+    if(tx+need<=W-4){out+=`<text x="${tx.toFixed(1)}" y="${TOP-22}" font-size="13" font-weight="800" fill="#1e5b3a">${esc(lab)}</text><text x="${tx.toFixed(1)}" y="${TOP-11}" font-size="8.5" fill="#444">${esc(nm)}</text>`;lastEnd=tx+need}
+    x+=wd;
+  });
+  // funnel into the trunk
+  const tr=TL+WF,fp=`M8,${TOP+1} L352,${TOP+1} C352,${TOP+46} ${tr},${Y0-44} ${tr},${Y0} L${TL},${Y0} C${TL},${Y0-44} 8,${TOP+46} 8,${TOP+1} Z`;
+  out+=`<path d="${fp}" fill="#c5e8d4"/><path d="${fp}" fill="url(#dsh)"/>`;
+  // stages
+  for(let i=0;i<=n;i++){
+    const y=Y0+i*RH,wi=w(rems[i]),wn=i<n?w(rems[i+1]):0;
+    if(i<n){
+      out+=`<rect x="${TL}" y="${y}" width="${wn.toFixed(1)}" height="${RH}" fill="#c5e8d4"/><rect x="${TL}" y="${y}" width="${wn.toFixed(1)}" height="${RH}" fill="url(#dsh)"/>`;
+    }else if(bud>0&&kept>0){
+      out+=`<rect x="${TL}" y="${y}" width="${wi.toFixed(1)}" height="24" fill="#f6e3a3"/>`;
+    }
+    if(wi>0)out+=`<rect x="${TL}" y="${y-1.5}" width="${Math.max(2,wi).toFixed(1)}" height="3" fill="${i===n&&bud>0?"#d4a514":"#1e5b3a"}"/>`;
+    // left labels
+    const col=i===n&&bud>0?"#b88a00":"#1e5b3a";
+    if(i===0)out+=`<text x="4" y="${y-6}" font-size="18" font-weight="800" fill="${col}">${esc($(base))}</text><text x="4" y="${y+7}" font-size="10" fill="#222">${bud>0?"Budget":"Spent"}</text>`;
+    else if(i<n||bud>0){
+      const nm=i===n?"Kept":"After "+short(cats[i-1][0],11);
+      out+=`<text x="4" y="${y-6}" font-size="17" font-weight="800" fill="${col}">${esc($(rems[i]))}</text><text x="4" y="${y+7}" font-size="10" fill="#222">${esc(nm)}</text><text x="4" y="${y+18}" font-size="9" fill="#555">${cent(rems[i])}¢ per $1</text>`;
+    }
+    // right flow for stage i (removal of cats[i])
+    if(i<n){
+      const v=cats[i][1],x1=TL+wn,bw=Math.max(4,w(v)),x2=x1+bw,yS=y+1,yE=y+RH*0.62,bx=RX,mid=(yS+yE)/2;
+      out+=`<path d="M${x1.toFixed(1)},${yS} C${x1.toFixed(1)},${mid.toFixed(1)} ${bx},${mid.toFixed(1)} ${bx},${yE.toFixed(1)} L${(bx+bw).toFixed(1)},${yE.toFixed(1)} C${(bx+bw).toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${mid.toFixed(1)} ${x2.toFixed(1)},${yS} Z" fill="#e5675c" opacity=".6"/>`;
+      out+=`<rect x="${bx}" y="${yE-1}" width="${bw.toFixed(1)}" height="5" fill="#c8372d"/>`;
+      out+=`<text x="${bx}" y="${yE+19}" font-size="15" font-weight="800" fill="#c8372d">-${esc($(v))}</text><text x="${bx+Math.min(112,($(v).length+2)*8.6)}" y="${yE+19}" font-size="9" fill="#555">${cent(v)}¢</text><text x="${bx}" y="${yE+31}" font-size="10" fill="#222">${esc(short(cats[i][0],20))}</text>`;
+    }
+  }
+  out+=`</svg>`;
+  const top=cats[0],topShare=Math.round(top[1]/total*100);
+  const title=bud>0?`You had ${$(bud)}.<br>How much did you keep?`:`You spent ${$(total)}.<br>Where did it go?`;
+  const line=bud>0?(total>bud?`Over budget by ${$(total-bud)} for ${esc(r.label)}.`:`${esc(r.label)}: kept ${cent(kept)}¢ of every budget dollar so far.`):`${esc(r.label)}. ${esc(top[0])} was ${topShare}% of what you spent.`;
+  return `<div class="card flow"><div class="flowT">${title}</div>${out}<div class="flowL">${line}</div><div class="flowS">Purchases you logged in Masrouf${A.live?" so far":""}; project expenses are separate.${bud>0?"":" Set a budget to see how much you keep."}</div></div>`;
+}
 function renderAnalytics(){
   const A=anCompute(),{r,cur}=A,t=todayISO(),ym=ymOf(t),cb=budgetFor(ym);
   const tabs=["week","month","quarter"].map(k=>`<button class="${S.anP===k?"on":""}" data-action="an-p" data-p="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join("");
@@ -1313,12 +1380,11 @@ function renderAnalytics(){
     `<div class="hint">Let AI look at this ${r.noun}'s spending and explain where the money is going. Only totals by category and payment method are sent — no photos, names or descriptions.</div>`;
   return `<div class="card"><div class="seg">${tabs}</div>
     <div class="row between" style="margin-top:12px"><button class="ib" data-action="an-prev" aria-label="Previous">‹</button><div style="text-align:center"><div style="font-weight:700;font-size:16px">${esc(r.label)}</div><div class="sub">${A.live?"in progress":"finished"}</div></div><button class="ib" data-action="an-next" aria-label="Next" ${canNext?"":"disabled"}>›</button></div></div>
+  ${flowHTML(A)}
   <div class="card"><div class="big">${usd0(cur.total)}</div><div class="sub">spent in ${cur.count} purchase${cur.count===1?"":"s"} · about ${usd0(cur.total/days)} a day</div>
     <div style="margin-top:6px">${deltaHTML(cur.total,A.pSame.total,A.live?"vs. same point last "+r.noun:"vs. previous "+r.noun)}</div>
     ${buckets.length>1?`<div class="chart">${buckets.map(b=>`<div class="col"><div class="cb"><i style="height:${b.fut?0:Math.max(b.v>0?3:0,b.v/bmax*100)}%"></i></div><span>${esc(b.label)}</span></div>`).join("")}</div>`:""}
     ${A.hist.some(h=>h.total>0)?`<div class="sub" style="margin-top:8px">Earlier: ${A.hist.map(h=>`${esc(h.label)} ${usd0(h.total)}`).join(" · ")}</div>`:""}</div>
-  <div class="card"><h2>Where the money went</h2>${cats.length?cats.map(([c,v])=>{const pv=A.pSame.cats[c]||0,d=v-pv;return `<div class="arow"><div class="row between"><span>${esc(c)}</span><span><b>${usd0(v)}</b> <span class="sub">${cur.total?Math.round(v/cur.total*100):0}%</span></span></div><div class="bar" style="margin:4px 0 2px"><i style="width:${cur.total?v/cur.total*100:0}%"></i></div>${pv>0?`<div class="sub"><span class="delta ${Math.abs(d)<1?"":d>0?"up":"down"}">${d>0?"▲":d<0?"▼":"●"} ${usd0(Math.abs(d))}</span> vs. before</div>`:`<div class="sub">new this ${r.noun}</div>`}</div>`}).join(""):`<div class="empty">Nothing logged in this ${r.noun} yet.</div>`}</div>
-  ${pays.length&&cur.total?`<div class="card"><h2>How you paid</h2>${pays.map(([c,v])=>`<div class="pcat"><span>${esc(c)}</span><b>${usd0(v)}</b></div>`).join("")}</div>`:""}
   <div class="card"><h2>✨ AI analysis <span class="sub" style="text-transform:none;letter-spacing:0">${esc(r.label)}</span></h2>${aiBody}
     <div style="margin-top:10px"><button class="btn small" data-action="an-ai" ${S.anBusy?"disabled":""}>${S.anBusy?"Analysing…":ins?"Analyse again":"Analyse with AI"}</button></div></div>
   <div class="card"><h2>Your budget</h2>${cb?`<div class="row between"><div><div class="big">${usd0(cb)}</div><div class="sub">per month${S.settings.monthBudgets[ym]?" (custom for this month)":""}</div></div><button class="btn ghost small" data-action="an-clear">Remove budget</button></div>${rng.ok?`<div class="hint" style="margin-top:8px">${esc(rangeVerdict(cb,rng))}</div>`:""}`:`<div class="hint" style="margin:0 0 8px">No budget is set. Masrouf won't guess one — it learns from what you actually spend.</div>${sugg}`}</div>`;
@@ -1591,9 +1657,12 @@ function renderSettings(){
     <div class="row" style="margin-top:10px;gap:8px"><button class="btn small" data-action="save-key">Save key</button>${S.apiKey?`<button class="btn ghost small" data-action="clear-key">Remove</button><span class="chip ok">Key saved</span>`:""}</div>
   </section>`}
   ${Native?`<section class="card"><h2>${onDesktop()?"Desktop reminders":"Phone reminders"}</h2>
-    <div class="sub" style="margin-bottom:10px">${S.settings.notify?"On — you'll get a notification at 7 pm before each week closes, including month-end weeks.":"Get a notification before each week closes so you can finish missing details."}</div>
+    <div class="sub" style="margin-bottom:10px">${S.settings.notify?"On — you'll get a notification at 7 pm, 2 days and 1 day before each week closes (including month-end weeks), so every expense is submitted in time.":"Get a notification 2 days and 1 day before each week closes so you can submit every expense."}</div>
     ${S.settings.notify?`<button class="btn ghost small" data-action="notify-off">Turn off reminders</button>`:`<button class="btn small" data-action="notify-on">Turn on reminders</button>`}
-  </section>`:""}
+  </section>`:`<section class="card"><h2>Reminders</h2>
+    <div class="sub" style="margin-bottom:10px">A web page can't send notifications by itself when it's closed. Add repeating calendar alerts instead: your calendar will remind you 2 days and 1 day before each week and month closes.</div>
+    <button class="btn small" data-action="cal-reminders">Add to my calendar</button>
+  </section>`}
   <section class="card"><h2>App <span class="chip na">v${APP_VERSION}</span></h2>
     <div class="kv"><span>Version</span><span>${APP_VERSION}</span></div>
     <div class="kv"><span>Running on</span><span>${Native?({ios:"iPhone app",desktop:"Windows app"}[Native.platform]||"Android app"):Store.cloud?"Claude":installedPWA()?"Installed web app":"Web browser"}</span></div>
@@ -1662,19 +1731,48 @@ async function installUpdate(){
 let lastRemSig="";
 function syncReminders(){
   if(!Native||!S.settings.notify)return;
-  const items=[],rd=Number(S.settings.remindDays)||0;let w=weekOf(todayISO());
+  const items=[],now=Date.now();let w=weekOf(todayISO()),id=0;
   for(let i=0;i<10;i++){
     if(!S.reviews[w.key]){
-      const at=parse(w.end);at.setDate(at.getDate()-rd);if(iso(at)<w.start)at.setTime(parse(w.start).getTime());at.setHours(19,0,0,0);
-      const lead=diffDays(w.end,iso(at)),when=lead===0?"today":lead===1?"tomorrow":`in ${lead} days`;
       const inc=S.purchases.filter(p=>p.date&&p.date>=w.start&&p.date<=w.end&&missingOf(p).length).length;
-      items.push({id:i,at:at.getTime(),title:`Week closes ${when} (${shortDate(w.end)})`,
-        body:inc?`${inc} purchase${inc>1?"s":""} still need details. Finish them before the week closes.`:"Did you capture every purchase this week? Snap anything you missed."});
+      const days=[...new Set([2,1].map(d=>{const x=parse(w.end);x.setDate(x.getDate()-d);return iso(x)<w.start?w.start:iso(x)}))];
+      days.forEach(ds=>{
+        const at=parse(ds);at.setHours(19,0,0,0);if(at.getTime()<=now)return;
+        const lead=diffDays(w.end,ds),when=lead<=0?"tonight":lead===1?"tomorrow":`in ${lead} days`;
+        items.push({id:id++,at:at.getTime(),title:`Submit your expenses — week closes ${when}`,
+          body:inc?`${inc} purchase${inc>1?"s":""} still need details. Add every receipt before ${shortDate(w.end)}.`:`Did you capture every purchase up to ${shortDate(w.end)}? Snap anything you missed.`});
+      });
     }
     const n=parse(w.end);n.setDate(n.getDate()+1);w=weekOf(iso(n));
   }
   const sig=JSON.stringify(items);if(sig===lastRemSig)return;lastRemSig=sig;
   Native.call("scheduleReminders",{items}).catch(()=>{lastRemSig=""});
+}
+/* first run on a phone/PC app: switch reminders on (asks the system for permission once) */
+let remInit=false;
+async function initReminders(){
+  if(remInit)return;
+  if(!Native||S.settings.notify!==undefined&&S.settings.notify!==null||S.settings.notifyAsked)return;
+  remInit=true;let st="denied";try{st=await Native.call("notifPermission")}catch(e){}
+  await saveSettings({notify:st!=="denied",notifyAsked:true});
+  if(st!=="denied")syncReminders();
+}
+/* calendar reminders for the iPhone web app (no push without a server): recurring events with alerts 2 and 1 day before */
+function remindersICS(){
+  const pad2=n=>String(n).padStart(2,"0"),d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7));
+  const dt=x=>`${x.getFullYear()}${pad2(x.getMonth()+1)}${pad2(x.getDate())}T190000`,end=x=>`${x.getFullYear()}${pad2(x.getMonth()+1)}${pad2(x.getDate())}T193000`;
+  const alarms=[["P2D","Week closes in 2 days — submit your expenses"],["P1D","Week closes tomorrow — add every receipt"]].map(([t,m])=>`BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${m}\r\nTRIGGER:-${t}\r\nEND:VALARM`).join("\r\n");
+  const ev=(uid,sum,start,rule)=>`BEGIN:VEVENT\r\nUID:${uid}@masrouf\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").slice(0,15)}Z\r\nDTSTART:${dt(start)}\r\nDTEND:${end(start)}\r\nRRULE:${rule}\r\nSUMMARY:${sum}\r\nDESCRIPTION:Open Masrouf and finish any missing receipts or details.\r\n${alarms}\r\nEND:VEVENT`;
+  const me=new Date(d.getFullYear(),d.getMonth()+1,0);
+  return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Masrouf//Reminders//EN\r\nCALSCALE:GREGORIAN\r\n`+ev("week","Masrouf: week closes tonight",d,"FREQ=WEEKLY;BYDAY=SU")+"\r\n"+ev("month","Masrouf: month closes tonight",me,"FREQ=MONTHLY;BYMONTHDAY=-1")+"\r\nEND:VCALENDAR\r\n";
+}
+async function addCalendarReminders(){
+  const text=remindersICS(),file=new File([text],"Masrouf-reminders.ics",{type:"text/calendar"});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Masrouf reminders"});return}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download="Masrouf-reminders.ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  toast("Open the downloaded file to add the reminders to your calendar");
 }
 
 /* ===================== backup ===================== */
@@ -2338,6 +2436,7 @@ document.addEventListener("click",async e=>{
     try{if(Native)await Native.call("setKey",{value:v});else localStorage.setItem("masrouf_key",v)}catch(e){toast("Couldn't save the key",true);return}
     S.apiKey=v;render();toast(v?"API key saved":"API key removed");
   }
+  else if(act==="cal-reminders")addCalendarReminders();
   else if(act==="notify-on"){
     let st="granted";try{st=await Native.call("notifPermission")}catch(e){}
     if(st==="denied"){toast("Notifications are blocked — allow them for Masrouf in your phone settings",true);return}
