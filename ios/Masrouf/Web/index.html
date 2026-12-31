@@ -194,20 +194,26 @@ button.choice{width:100%;text-align:left;font:inherit;color:inherit}
 .eyebtn:active{background:var(--accent-soft)}
 .money .mv{transition:filter .2s}
 .money.hidebal .mv{filter:blur(9px);user-select:none}
+.wwrap{display:flex;justify-content:center;margin:2px 0 14px;touch-action:pan-y}
+.wcard{position:relative;width:min(100%,330px);aspect-ratio:1.586;padding:18px 20px 16px;border-radius:20px;color:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;will-change:transform;
+  background:radial-gradient(120% 90% at 85% 0%,#3a3a3f 0%,rgba(58,58,63,0) 55%),linear-gradient(145deg,#232326 0%,#0a0a0b 60%,#18181a 100%);box-shadow:0 14px 30px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.08)}
+.wcard.snap{transition:transform .55s cubic-bezier(.2,1.5,.35,1)}
+.wcard:before{content:"";position:absolute;right:-60px;top:-70px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.05);pointer-events:none}
+.wcard:after{content:"";position:absolute;left:-50px;bottom:-90px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.04);pointer-events:none}
+.wcard .wtop,.wcard .wmid,.wcard .wdots{position:relative;z-index:1}
+.wcard .wtop{display:flex;justify-content:space-between;align-items:center}
+.wcard .wname{font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.wcard .wchip{width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#ffe9a8,#d9a93f);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.wcard .wmid{text-align:left}
+.wcard .wamt{font-family:Fredoka,Nunito,sans-serif;font-size:31px;font-weight:600;line-height:1.1}
+.wcard .wsub{font-size:12px;opacity:.75;margin-top:2px}
+.wcard .wdots{font-size:13px;letter-spacing:.18em;display:flex;justify-content:space-between;align-items:center}
+.wcard .wdots span{opacity:.6}
+.wcard .wdots em{font-style:normal;letter-spacing:0;font-weight:700;font-size:12px;background:rgba(255,255,255,.14);padding:4px 10px;border-radius:99px}
 .cashbox{text-align:center;padding:6px 0 14px}
 .cashbox .ctitle{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .cashbox .cbig{font-family:Fredoka,Nunito,sans-serif;font-size:38px;font-weight:600;line-height:1.15;margin-top:2px}
 .cashbox .csub{font-size:12px;color:var(--muted);margin-top:2px}
-.wcard{position:relative;margin:2px 0 12px;padding:16px 18px 14px;border-radius:20px;color:#fff;overflow:hidden;background:linear-gradient(135deg,#ff4d6d 0%,#d6204a 55%,#8f1238 100%);box-shadow:0 10px 24px rgba(214,32,74,.32)}
-.wcard:before{content:"";position:absolute;right:-40px;top:-50px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.14)}
-.wcard:after{content:"";position:absolute;right:30px;bottom:-70px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.09)}
-.wcard .wtop{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
-.wcard .wname{font-weight:800;font-size:15px;letter-spacing:.04em}
-.wcard .wchip{width:34px;height:25px;border-radius:6px;background:linear-gradient(135deg,#ffe9a8,#e7b94f);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
-.wcard .wamt{position:relative;z-index:1;font-family:Fredoka,Nunito,sans-serif;font-size:30px;font-weight:600;margin-top:18px}
-.wcard .wsub{position:relative;z-index:1;font-size:12px;opacity:.85}
-.wcard{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}.wcard:active{transform:scale(.985)}
-.wcard .wdots{position:relative;z-index:1;margin-top:10px;font-size:13px;letter-spacing:.18em;display:flex;justify-content:space-between;align-items:center}.wcard .wdots span{opacity:.7}.wcard .wdots em{font-style:normal;letter-spacing:0;font-weight:700;font-size:12px;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:99px}
 .acctrow{display:grid;grid-template-columns:1fr 104px 74px 34px;gap:6px;margin-bottom:8px;align-items:center}
 .acctrow input,.acctrow select{width:100%;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-width:0}
 .acctrow .x{width:34px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--bad);cursor:pointer;font-size:16px}
@@ -411,9 +417,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.4.2.0";
+const APP_VERSION="5.4.3.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Whish card: works on the older Android app too — it opens Whish's store page (tap Open there) until you install the newest APK"];
+const RELEASE_NOTES=["Whish card is now black and card-shaped, centred in My money","Swipe the card left or right and it bounces back to the centre"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1628,8 +1634,8 @@ function moneyHTML(){
   const total=list.reduce((t,a)=>t+acctUSD(a),0);
   const cashTot=cash.reduce((t,a)=>t+acctUSD(a),0);
   const cashHTML=cash.length?`<div class="cashbox"><div class="ctitle">Cash</div><div class="cbig mv">${usd(cashTot)}</div>${cash.some(a=>a.currency==="LBP")?`<div class="csub mv">${cash.map(a=>amt(a)).join(" · ")}</div>`:""}</div>`:"";
-  const whishHTML=whish.map(a=>`<div class="wcard" role="button" tabindex="0" data-action="open-whish" aria-label="Open the Whish app"><div class="wtop"><span class="wname">${esc(a.name)}</span><span class="wchip"></span></div>
-    <div class="wamt mv">${amt(a)}</div>${a.currency==="LBP"?`<div class="wsub mv">≈ ${usd(acctUSD(a))}</div>`:""}<div class="wdots"><span>•••• •••• ••••</span><em>Open Whish ›</em></div></div>`).join("");
+  const whishHTML=whish.map(a=>`<div class="wwrap"><div class="wcard" role="button" tabindex="0" data-action="open-whish" aria-label="Open the Whish app"><div class="wtop"><span class="wname">${esc(a.name)}</span><span class="wchip"></span></div>
+    <div class="wmid"><div class="wamt mv">${amt(a)}</div>${a.currency==="LBP"?`<div class="wsub mv">≈ ${usd(acctUSD(a))}</div>`:""}</div><div class="wdots"><span>•••• •••• ••••</span><em>Open Whish ›</em></div></div></div>`).join("");
   const rows=other.map(a=>`<div class="mrow"><div class="mname">${esc(a.name||"Unnamed")}</div>
     <div class="mamt mv">${amt(a)}${a.currency==="LBP"?`<small>≈ ${usd(acctUSD(a))}</small>`:""}</div></div>`).join("");
   return `<section class="card money${hide?" hidebal":""}"><h2>💰 My money <span class="mact"><button class="eyebtn" data-action="money-eye" aria-label="${hide?"Show amounts":"Hide amounts"}" aria-pressed="${hide}">${hide?EYE_OFF:EYE_ON}</button><button class="link" data-action="edit-accounts">${list.length?"Edit":"Add"}</button></span></h2>
@@ -2853,6 +2859,16 @@ window.onNativeBack=()=>{
   Store.subscribe(ingest);
   if(Native){let last=0;try{last=Number(localStorage.getItem("masrouf_lastcheck"))||0}catch(e){}
     if(Date.now()-last>6*3600e3)setTimeout(()=>checkUpdates(true),2500);}
+})();
+
+/* Whish card: drag sideways, springs back to centre; a tap still opens Whish */
+(function(){
+  let el=null,x0=0,dx=0,moved=false,pid=null;
+  document.addEventListener("pointerdown",e=>{const c=e.target.closest&&e.target.closest(".wcard");if(!c)return;el=c;x0=e.clientX;dx=0;moved=false;pid=e.pointerId;el.classList.remove("snap");try{el.setPointerCapture(pid)}catch(_){}});
+  document.addEventListener("pointermove",e=>{if(!el||e.pointerId!==pid)return;const d=e.clientX-x0;if(Math.abs(d)>6)moved=true;if(!moved)return;dx=Math.sign(d)*Math.pow(Math.abs(d),.82);el.style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`});
+  const end=e=>{if(!el||e.pointerId!==pid)return;const c=el;el=null;if(moved){c.classList.add("snap");c.style.transform="";c.dataset.dragged="1";setTimeout(()=>{delete c.dataset.dragged},350)}};
+  document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);
+  document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest(".wcard");if(c&&c.dataset.dragged){e.stopImmediatePropagation();e.preventDefault()}},true);
 })();
 </script>
 </body>

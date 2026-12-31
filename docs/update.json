@@ -1,9 +1,10 @@
 {
-  "version": "5.4.2.0",
+  "version": "5.4.3.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "d398b7aea63af6f2b9af22f350ac018b2873cdb92949f00f105995d8a6010d43",
+  "sha256": "22d5f9a11a81a8a15338f2e87c8c79735a4e0fb2a713860267b7010239fe653b",
   "notes": [
-    "Whish card: works on the older Android app too \u2014 it opens Whish's store page (tap Open there) until you install the newest APK"
+    "Whish card is now black and card-shaped, centred in My money",
+    "Swipe the card left or right and it bounces back to the centre"
   ]
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.4.3.0 — 2026-12-31
+- Whish card in My money is now black, card-proportioned (credit-card aspect ratio) and centred
+- Drag the card left or right and it springs back to the centre; a plain tap still opens Whish
+
 ## 5.4.2.0 — 2026-12-31
 - Whish card: if the installed Android shell is too old for the new `openApp` command, fall back to opening Whish's Play Store page instead of showing an error
 
