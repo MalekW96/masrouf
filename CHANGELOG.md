@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.4.1.0 — 2026-12-31
+- Tap the Whish card in My money to open the Whish Money app. Android app: launches it directly, or opens its Play Store page if it isn't installed (new `openApp` bridge command, limited to Whish's package). iPhone/desktop/web: opens the store page (iPhone then shows "Open"); Android Chrome/PWA uses an app link
+
 ## 5.4.0.0 — 2026-12-31
 - My money redesigned: "Cash" as a title with the total centred under it (all accounts named Cash, with LBP shown beneath), Whish shown as a red wallet-card below, other accounts (credit card, bank…) as rows, total at the bottom
 - New eye / crossed-out eye button blurs every balance in the block; the choice is remembered

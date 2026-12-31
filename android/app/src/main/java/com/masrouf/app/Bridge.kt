@@ -51,6 +51,18 @@ class Bridge(private val a: MainActivity) {
             a.runOnUiThread { try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: Exception) {} }
             true
         }
+        "openApp" -> {
+            val pkg = args.getString("pkg")
+            require(pkg == "money.whish.android") { "That app can't be opened from here" }
+            a.runOnUiThread {
+                try {
+                    val i = a.packageManager.getLaunchIntentForPackage(pkg)
+                    if (i != null) a.startActivity(i)
+                    else a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg")))
+                } catch (_: Exception) {}
+            }
+            true
+        }
         "notifPermission" -> a.ensureNotifPermission()
         "scheduleReminders" -> { Reminders.schedule(a, args.getJSONArray("items")); true }
         "shareText" -> { val n = args.getString("name"); val t = args.getString("text"); a.runOnUiThread { a.shareText(n, t) }; true }

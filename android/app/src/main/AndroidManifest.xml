@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <queries>
+        <package android:name="money.whish.android" />
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>

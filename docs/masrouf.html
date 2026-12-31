@@ -206,7 +206,8 @@ button.choice{width:100%;text-align:left;font:inherit;color:inherit}
 .wcard .wchip{width:34px;height:25px;border-radius:6px;background:linear-gradient(135deg,#ffe9a8,#e7b94f);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .wcard .wamt{position:relative;z-index:1;font-family:Fredoka,Nunito,sans-serif;font-size:30px;font-weight:600;margin-top:18px}
 .wcard .wsub{position:relative;z-index:1;font-size:12px;opacity:.85}
-.wcard .wdots{position:relative;z-index:1;margin-top:10px;font-size:13px;letter-spacing:.18em;opacity:.7}
+.wcard{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}.wcard:active{transform:scale(.985)}
+.wcard .wdots{position:relative;z-index:1;margin-top:10px;font-size:13px;letter-spacing:.18em;display:flex;justify-content:space-between;align-items:center}.wcard .wdots span{opacity:.7}.wcard .wdots em{font-style:normal;letter-spacing:0;font-weight:700;font-size:12px;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:99px}
 .acctrow{display:grid;grid-template-columns:1fr 104px 74px 34px;gap:6px;margin-bottom:8px;align-items:center}
 .acctrow input,.acctrow select{width:100%;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-width:0}
 .acctrow .x{width:34px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--bad);cursor:pointer;font-size:16px}
@@ -410,9 +411,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.4.0.0";
+const APP_VERSION="5.4.1.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["My money redesigned: Cash on top with the amount centred, your Whish balance as a card below","New eye icon blurs all your balances; tap again to show them"];
+const RELEASE_NOTES=["Tap the Whish card to open the Whish Money app (or its store page if it isn't installed)"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1627,8 +1628,8 @@ function moneyHTML(){
   const total=list.reduce((t,a)=>t+acctUSD(a),0);
   const cashTot=cash.reduce((t,a)=>t+acctUSD(a),0);
   const cashHTML=cash.length?`<div class="cashbox"><div class="ctitle">Cash</div><div class="cbig mv">${usd(cashTot)}</div>${cash.some(a=>a.currency==="LBP")?`<div class="csub mv">${cash.map(a=>amt(a)).join(" · ")}</div>`:""}</div>`:"";
-  const whishHTML=whish.map(a=>`<div class="wcard"><div class="wtop"><span class="wname">${esc(a.name)}</span><span class="wchip"></span></div>
-    <div class="wamt mv">${amt(a)}</div>${a.currency==="LBP"?`<div class="wsub mv">≈ ${usd(acctUSD(a))}</div>`:""}<div class="wdots">•••• •••• ••••</div></div>`).join("");
+  const whishHTML=whish.map(a=>`<div class="wcard" role="button" tabindex="0" data-action="open-whish" aria-label="Open the Whish app"><div class="wtop"><span class="wname">${esc(a.name)}</span><span class="wchip"></span></div>
+    <div class="wamt mv">${amt(a)}</div>${a.currency==="LBP"?`<div class="wsub mv">≈ ${usd(acctUSD(a))}</div>`:""}<div class="wdots"><span>•••• •••• ••••</span><em>Open Whish ›</em></div></div>`).join("");
   const rows=other.map(a=>`<div class="mrow"><div class="mname">${esc(a.name||"Unnamed")}</div>
     <div class="mamt mv">${amt(a)}${a.currency==="LBP"?`<small>≈ ${usd(acctUSD(a))}</small>`:""}</div></div>`).join("");
   return `<section class="card money${hide?" hidebal":""}"><h2>💰 My money <span class="mact"><button class="eyebtn" data-action="money-eye" aria-label="${hide?"Show amounts":"Hide amounts"}" aria-pressed="${hide}">${hide?EYE_OFF:EYE_ON}</button><button class="link" data-action="edit-accounts">${list.length?"Edit":"Add"}</button></span></h2>
@@ -2775,6 +2776,14 @@ document.addEventListener("click",async e=>{
       const ym=ymOf(todayISO()),mb={...S.settings.monthBudgets};delete mb[ym];
       await saveSettings({monthlyBudget:v,monthBudgets:mb});toast("Budget set to "+usd0(v));
     }
+  }
+  else if(act==="open-whish"){
+    const PKG="money.whish.android",PLAY="https://play.google.com/store/apps/details?id="+PKG,IOS="https://apps.apple.com/app/id1284243483";
+    const ua=navigator.userAgent||"",isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),isAnd=/Android/.test(ua);
+    if(Native&&Native.platform==="android")Native.call("openApp",{pkg:PKG}).catch(()=>toast("Couldn't open Whish"));
+    else if(Native)Native.call("openUrl",{url:isIOS?IOS:PLAY}).catch(()=>{});
+    else if(isAnd)location.href="intent://#Intent;package="+PKG+";S.browser_fallback_url="+encodeURIComponent(PLAY)+";end";
+    else window.open(isIOS?IOS:PLAY,"_blank");
   }
   else if(act==="money-eye"){saveSettings({hideMoney:!S.settings.hideMoney})}
   else if(act==="edit-accounts"){acctReturn=false;openAccounts()}
