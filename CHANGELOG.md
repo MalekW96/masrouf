@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.3.2.0 — 2026-12-31
+- Android: the page adds its own 40 px of space above the header, so the title clears the status bar even where the system padding doesn't apply. Page-only, arrives through the in-app update
+
 ## 5.3.1.0 — 2026-12-31
 - Android: fixed the top of the app being hidden under the status bar (clock). The window now opts out of forced edge-to-edge drawing on Android 15+ so the page starts below the status bar
 

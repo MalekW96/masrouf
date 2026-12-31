@@ -1,9 +1,9 @@
 {
-  "version": "5.3.1.0",
+  "version": "5.3.2.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "845021c9e299b426230fac50d0ef91e88a0dfba5a5def0a6225062da490b4c0c",
+  "sha256": "edd8686db4219f0133c19e4cfabacb3c6119011ca6b87c7cad73830df49b3c4c",
   "notes": [
-    "Android: the app now sits below the status bar, so the clock no longer covers the top of the screen"
+    "Android: more room above the header so the title is never hidden by the clock"
   ]
 }
