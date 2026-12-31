@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.3.1.0 — 2026-12-31
+- Android: fixed the top of the app being hidden under the status bar (clock). The window now opts out of forced edge-to-edge drawing on Android 15+ so the page starts below the status bar
+
 ## 5.3.0.0 — 2026-12-31
 - Settings → Notifications: three switches — end-of-day report (9 pm), end-of-week report (when each week closes, 8 pm) and end-of-month report (last day, 8:30 pm). Off by default
 - Reports are local notifications in the Android and Windows apps (they ask permission the first time) and carry real figures: today's total and top category; the week's total, change from last week and top category; the month's total, share of budget used and top category. Figures are as of the last time the app was opened

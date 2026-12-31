@@ -1,11 +1,9 @@
 {
-  "version": "5.3.0.0",
+  "version": "5.3.1.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "4079e1c6b9b4d0e2778d80d7d8c28e64cce199db8462508ab5c1590775950e52",
+  "sha256": "845021c9e299b426230fac50d0ef91e88a0dfba5a5def0a6225062da490b4c0c",
   "notes": [
-    "New Notifications section in Settings with three switches: end-of-day, end-of-week and end-of-month spending reports",
-    "Each report arrives with the real numbers \u2014 total, change from last week or budget used, and your top category",
-    "On iPhone web, the same switches build repeating calendar alerts"
+    "Android: the app now sits below the status bar, so the clock no longer covers the top of the screen"
   ]
 }
