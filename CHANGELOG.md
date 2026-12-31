@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.4.4.0 — 2026-12-31
+- My money: new "Cards" heading under Cash; the Whish card is half its previous size (still credit-card shaped, still swipes and bounces back, still opens Whish)
+
 ## 5.4.3.0 — 2026-12-31
 - Whish card in My money is now black, card-proportioned (credit-card aspect ratio) and centred
 - Drag the card left or right and it springs back to the centre; a plain tap still opens Whish

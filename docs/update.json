@@ -1,10 +1,9 @@
 {
-  "version": "5.4.3.0",
+  "version": "5.4.4.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "22d5f9a11a81a8a15338f2e87c8c79735a4e0fb2a713860267b7010239fe653b",
+  "sha256": "e3d6b3c0e2830722638bc3ffdd1038210ac5395963b05bdb13e82a8a7105abe5",
   "notes": [
-    "Whish card is now black and card-shaped, centred in My money",
-    "Swipe the card left or right and it bounces back to the centre"
+    "My money: a \"Cards\" heading under Cash, and the card is now half the size"
   ]
 }
