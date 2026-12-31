@@ -189,6 +189,24 @@ button.choice{width:100%;text-align:left;font:inherit;color:inherit}
 .money .mamt small{display:block;font-family:Nunito,sans-serif;font-weight:400;font-size:11px;color:var(--muted)}
 .money .mtotal{display:flex;justify-content:space-between;align-items:baseline;padding-top:10px;margin-top:2px;border-top:2.5px solid var(--edge)}
 .money .mtotal b{font-family:Fredoka,Nunito,sans-serif;font-size:24px}
+.money h2 .mact{display:inline-flex;align-items:center;gap:6px;float:right}
+.eyebtn{border:0;background:transparent;color:var(--muted);padding:4px;border-radius:10px;cursor:pointer;display:inline-flex}
+.eyebtn:active{background:var(--accent-soft)}
+.money .mv{transition:filter .2s}
+.money.hidebal .mv{filter:blur(9px);user-select:none}
+.cashbox{text-align:center;padding:6px 0 14px}
+.cashbox .ctitle{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cashbox .cbig{font-family:Fredoka,Nunito,sans-serif;font-size:38px;font-weight:600;line-height:1.15;margin-top:2px}
+.cashbox .csub{font-size:12px;color:var(--muted);margin-top:2px}
+.wcard{position:relative;margin:2px 0 12px;padding:16px 18px 14px;border-radius:20px;color:#fff;overflow:hidden;background:linear-gradient(135deg,#ff4d6d 0%,#d6204a 55%,#8f1238 100%);box-shadow:0 10px 24px rgba(214,32,74,.32)}
+.wcard:before{content:"";position:absolute;right:-40px;top:-50px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.14)}
+.wcard:after{content:"";position:absolute;right:30px;bottom:-70px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.09)}
+.wcard .wtop{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.wcard .wname{font-weight:800;font-size:15px;letter-spacing:.04em}
+.wcard .wchip{width:34px;height:25px;border-radius:6px;background:linear-gradient(135deg,#ffe9a8,#e7b94f);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.wcard .wamt{position:relative;z-index:1;font-family:Fredoka,Nunito,sans-serif;font-size:30px;font-weight:600;margin-top:18px}
+.wcard .wsub{position:relative;z-index:1;font-size:12px;opacity:.85}
+.wcard .wdots{position:relative;z-index:1;margin-top:10px;font-size:13px;letter-spacing:.18em;opacity:.7}
 .acctrow{display:grid;grid-template-columns:1fr 104px 74px 34px;gap:6px;margin-bottom:8px;align-items:center}
 .acctrow input,.acctrow select{width:100%;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-width:0}
 .acctrow .x{width:34px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--bad);cursor:pointer;font-size:16px}
@@ -392,9 +410,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.3.2.0";
+const APP_VERSION="5.4.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Android: more room above the header so the title is never hidden by the clock"];
+const RELEASE_NOTES=["My money redesigned: Cash on top with the amount centred, your Whish balance as a card below","New eye icon blurs all your balances; tap again to show them"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -405,7 +423,7 @@ const PCATS=["Materials","Labor","Equipment & tools","Services & fees","Transpor
 const catsFor=d=>d&&d.projectId?PCATS:CATS;
 const allP=()=>S.purchases.concat(S.projPurchases);
 const TYPES={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Item photo"},checkout:{icon:"📱",label:"Checkout screen"},note:{icon:"✍️",label:"Just a description"}};
-const DEFAULTS={kind:"settings",monthlyBudget:0,aiInsights:{},rate:89500,warnPct:85,remindDays:1,monthBudgets:{},startDate:null,accounts:[],aiRange:null};
+const DEFAULTS={kind:"settings",hideMoney:false,monthlyBudget:0,aiInsights:{},rate:89500,warnPct:85,remindDays:1,monthBudgets:{},startDate:null,accounts:[],aiRange:null};
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS_L=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
@@ -1598,13 +1616,23 @@ function barHTML(spent,projected,budget){
 
 const ACCT_SUGGEST=["Cash","Cash (LBP)","Whish","OMT","Credit card","Debit card","Bank account","Savings"];
 const acctUSD=a=>a.currency==="LBP"?(Number(a.amount)||0)/(Number(S.settings.rate)||89500):(Number(a.amount)||0);
+const EYE_ON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19C5.6 19 2 12 2 12a18 18 0 0 1 4.1-5.1M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
 function moneyHTML(){
   const list=Array.isArray(S.settings.accounts)?S.settings.accounts:[];
+  const hide=!!S.settings.hideMoney;
+  const amt=a=>esc(a.currency==="LBP"?lbp(a.amount):usd(a.amount));
+  const isCash=a=>/^\s*cash/i.test(a.name||""),isWhish=a=>/whish/i.test(a.name||"");
+  const cash=list.filter(isCash),whish=list.filter(a=>!isCash(a)&&isWhish(a)),other=list.filter(a=>!isCash(a)&&!isWhish(a));
   const total=list.reduce((t,a)=>t+acctUSD(a),0);
-  const rows=list.map(a=>`<div class="mrow"><div class="mname">${esc(a.name||"Unnamed")}</div>
-    <div class="mamt">${esc(a.currency==="LBP"?lbp(a.amount):usd(a.amount))}${a.currency==="LBP"?`<small>≈ ${usd(acctUSD(a))}</small>`:""}</div></div>`).join("");
-  return `<section class="card money"><h2>💰 My money <button class="link" data-action="edit-accounts">${list.length?"Edit":"Add"}</button></h2>
-    ${list.length?`${rows}<div class="mtotal"><span class="sub">Total</span><b>${usd(total)}</b></div>`
+  const cashTot=cash.reduce((t,a)=>t+acctUSD(a),0);
+  const cashHTML=cash.length?`<div class="cashbox"><div class="ctitle">Cash</div><div class="cbig mv">${usd(cashTot)}</div>${cash.some(a=>a.currency==="LBP")?`<div class="csub mv">${cash.map(a=>amt(a)).join(" · ")}</div>`:""}</div>`:"";
+  const whishHTML=whish.map(a=>`<div class="wcard"><div class="wtop"><span class="wname">${esc(a.name)}</span><span class="wchip"></span></div>
+    <div class="wamt mv">${amt(a)}</div>${a.currency==="LBP"?`<div class="wsub mv">≈ ${usd(acctUSD(a))}</div>`:""}<div class="wdots">•••• •••• ••••</div></div>`).join("");
+  const rows=other.map(a=>`<div class="mrow"><div class="mname">${esc(a.name||"Unnamed")}</div>
+    <div class="mamt mv">${amt(a)}${a.currency==="LBP"?`<small>≈ ${usd(acctUSD(a))}</small>`:""}</div></div>`).join("");
+  return `<section class="card money${hide?" hidebal":""}"><h2>💰 My money <span class="mact"><button class="eyebtn" data-action="money-eye" aria-label="${hide?"Show amounts":"Hide amounts"}" aria-pressed="${hide}">${hide?EYE_OFF:EYE_ON}</button><button class="link" data-action="edit-accounts">${list.length?"Edit":"Add"}</button></span></h2>
+    ${list.length?`${cashHTML}${whishHTML}${rows}<div class="mtotal"><span class="sub">Total</span><b class="mv">${usd(total)}</b></div>`
     :`<div class="empty">List where your money is — Cash, Whish, credit cards — and how much is in each.</div><button class="btn small" data-action="edit-accounts">Add my money</button>`}
   </section>`;
 }
@@ -2748,6 +2776,7 @@ document.addEventListener("click",async e=>{
       await saveSettings({monthlyBudget:v,monthBudgets:mb});toast("Budget set to "+usd0(v));
     }
   }
+  else if(act==="money-eye"){saveSettings({hideMoney:!S.settings.hideMoney})}
   else if(act==="edit-accounts"){acctReturn=false;openAccounts()}
   else if(act==="form-add-money"){readForm();acctReturn=true;openAccounts()}
   else if(act==="acct-cancel"){if(acctReturn&&draft){acctReturn=false;renderForm()}else{acctReturn=false;closeSheet()}}

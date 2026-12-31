@@ -1,9 +1,10 @@
 {
-  "version": "5.3.2.0",
+  "version": "5.4.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "edd8686db4219f0133c19e4cfabacb3c6119011ca6b87c7cad73830df49b3c4c",
+  "sha256": "a25a0f018fc1236cb71a6694734ed596c0992e39c1216ec159bf462bde1c5b01",
   "notes": [
-    "Android: more room above the header so the title is never hidden by the clock"
+    "My money redesigned: Cash on top with the amount centred, your Whish balance as a card below",
+    "New eye icon blurs all your balances; tap again to show them"
   ]
 }

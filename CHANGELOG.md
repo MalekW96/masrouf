@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.4.0.0 — 2026-12-31
+- My money redesigned: "Cash" as a title with the total centred under it (all accounts named Cash, with LBP shown beneath), Whish shown as a red wallet-card below, other accounts (credit card, bank…) as rows, total at the bottom
+- New eye / crossed-out eye button blurs every balance in the block; the choice is remembered
+
 ## 5.3.2.0 — 2026-12-31
 - Android: the page adds its own 40 px of space above the header, so the title clears the status bar even where the system padding doesn't apply. Page-only, arrives through the in-app update
 
