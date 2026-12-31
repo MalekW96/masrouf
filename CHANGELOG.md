@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.4.2.0 — 2026-12-31
+- Whish card: if the installed Android shell is too old for the new `openApp` command, fall back to opening Whish's Play Store page instead of showing an error
+
 ## 5.4.1.0 — 2026-12-31
 - Tap the Whish card in My money to open the Whish Money app. Android app: launches it directly, or opens its Play Store page if it isn't installed (new `openApp` bridge command, limited to Whish's package). iPhone/desktop/web: opens the store page (iPhone then shows "Open"); Android Chrome/PWA uses an app link
 

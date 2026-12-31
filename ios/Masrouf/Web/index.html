@@ -411,9 +411,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.4.1.0";
+const APP_VERSION="5.4.2.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Tap the Whish card to open the Whish Money app (or its store page if it isn't installed)"];
+const RELEASE_NOTES=["Whish card: works on the older Android app too — it opens Whish's store page (tap Open there) until you install the newest APK"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -2780,7 +2780,7 @@ document.addEventListener("click",async e=>{
   else if(act==="open-whish"){
     const PKG="money.whish.android",PLAY="https://play.google.com/store/apps/details?id="+PKG,IOS="https://apps.apple.com/app/id1284243483";
     const ua=navigator.userAgent||"",isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),isAnd=/Android/.test(ua);
-    if(Native&&Native.platform==="android")Native.call("openApp",{pkg:PKG}).catch(()=>toast("Couldn't open Whish"));
+    if(Native&&Native.platform==="android")Native.call("openApp",{pkg:PKG}).catch(()=>Native.call("openUrl",{url:PLAY}).catch(()=>toast("Couldn't open Whish",true)));
     else if(Native)Native.call("openUrl",{url:isIOS?IOS:PLAY}).catch(()=>{});
     else if(isAnd)location.href="intent://#Intent;package="+PKG+";S.browser_fallback_url="+encodeURIComponent(PLAY)+";end";
     else window.open(isIOS?IOS:PLAY,"_blank");
