@@ -15,8 +15,8 @@ android {
         applicationId = "com.masrouf.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 33
-        versionName = "5.6.2.0"
+        versionCode = 34
+        versionName = "5.6.3.0"
     }
 
     signingConfigs {

@@ -1,9 +1,9 @@
 {
-  "version": "5.6.2.0",
+  "version": "5.6.3.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "cc3f50e711bc0dc90306c5ea81d204ee608f3ac09b6ed7546c49a58f6eba7d73",
+  "sha256": "9f364b9ffa1d33f4cde3ed745cd874ba07978cf893f6e7bd1a8f1c0947438dc4",
   "notes": [
-    "Attachments: one Add Attachment button instead of four"
+    "Computer version: tidier side menu, and the Windows installer now runs natively on ARM PCs"
   ]
 }

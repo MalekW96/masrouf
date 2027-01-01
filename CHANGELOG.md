@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.6.3.0 — 2027-01-01
+- Desktop layout: side menu buttons no longer stretch to fill the window height; selected item uses the same soft green as the phone
+- Windows installer now contains both x64 and arm64 builds and installs the one that matches the PC
+
 ## 5.6.2.0 — 2027-01-01
 - Attachments: a single "+ Add Attachment" button replaces Receipt / Items / Screen / Other. Every attachment opens crop & scan, with "Use as is" to skip it. Older attachments keep their labels
 
