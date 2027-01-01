@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.6.1.0 — 2027-01-01
+- "What / where" split into two fields, Shop and Location. Location is back in the expense list, AI reading and CSV (locations saved before 5.6.0.0 reappear) but is optional: it never counts as a missing detail
+
 ## 5.6.0.0 — 2027-01-01
 - Category dropdown has "New category…": custom categories are saved in settings (customCats / customProjCats), synced, and offered to AI photo reading. Settings → Your categories removes them; expenses using a removed category keep it
 - Location removed from the form, the missing-details check, the expense list, AI reading and the CSV. Locations already saved stay in the data and backups

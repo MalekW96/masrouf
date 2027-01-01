@@ -418,9 +418,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.6.0.0";
+const APP_VERSION="5.6.1.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Add your own categories: open Category on any expense and pick New category","Location is gone — What / where is all you need, and expenses that were only missing a location now count as complete"];
+const RELEASE_NOTES=["Shop and Location are now two separate boxes when you add an expense","Location is never counted as missing, so you can leave it empty"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1173,7 +1173,7 @@ function missingOf(p){
   const m=[];
   if(p.type!=="note"&&!p.photoAssetId&&!p.photoPath&&!p.thumb&&!(p.attachments&&p.attachments.length))m.push("photo");
   if(p.type==="note"&&!(p.description||p.notes||"").trim())m.push("description");
-  if(!p.merchant)m.push("what / where");
+  if(!p.merchant)m.push("shop");
   if(!p.date)m.push("date");
   if(!(Number(p.amount)>0))m.push("amount");
   if(!p.category)m.push("category");
@@ -1841,7 +1841,7 @@ function itemHTML(p){
   const img=p.thumb?`<img class="thumb" src="${esc(p.thumb)}" alt="">`:`<div class="thumb">${(TYPES[p.type]||{}).icon||"🧾"}</div>`;
   return `<button class="item" data-action="open-edit" data-id="${esc(p.id)}">${img}
     <div class="mid"><div class="t1">${miss.length?'<span class="dot" title="Incomplete"></span>':""}${esc(p.merchant||"Untitled purchase")}${attsOf(p).length>1?`<span class="clip">📎 ${attsOf(p).length}</span>`:""}</div>
-    <div class="t2">${esc(p.category||"No category")} · ${p.date?shortDate(p.date):"no date"}</div>${(p.description||p.notes)?`<div class="t3">${esc(p.description||p.notes)}</div>`:""}</div>
+    <div class="t2">${esc(p.category||"No category")} · ${p.date?shortDate(p.date):"no date"}${p.location?" · "+esc(p.location):""}</div>${(p.description||p.notes)?`<div class="t3">${esc(p.description||p.notes)}</div>`:""}</div>
     <div class="amt">${p.amount?esc(fmtOrig(p)):"—"}${p.currency==="LBP"&&p.amount?`<small>${usd(p.amountUSD)}</small>`:""}</div></button>`;
 }
 
@@ -2126,7 +2126,7 @@ function openAdd(pid){
   addProjectId=pid||null;
   openSheet(`<h3>What are you capturing?</h3><div class="choices">
     ${Object.entries(TYPES).filter(([k])=>k!=="note").map(([k,v])=>`<label class="choice"><span class="ci">${v.icon}</span><div><b>${v.label}</b><span>${
-      k==="receipt"?"Paper or printed receipt — AI reads store, date and total":
+      k==="receipt"?"Paper or printed receipt — AI reads shop, location, date and total":
       k==="items"?"No receipt? Photograph what you bought":"Online order, app or POS screen"}</span></div>
       <input type="file" accept="image/*" data-photo-type="${k}"></label>`).join("")}
     <button type="button" class="choice" data-action="add-note"><span class="ci">${TYPES.note.icon}</span><div><b>${TYPES.note.label}</b><span>No photo — just type what you bought</span></div></button>
@@ -2489,10 +2489,11 @@ function renderForm(){
   const d=draft,miss=missingOf({...d,thumb:d.thumb||d._previewURL});
   const photoSrc=d._previewURL||d.photoPath||(d.photoAssetId?"/_blob/"+d.photoAssetId:d.photoData||d.thumb);
   const ai=d._ai||{};
+  const locs=[...new Set(S.purchases.map(p=>p.location).filter(Boolean))].slice(0,30);
   const merch=[...new Set(S.purchases.map(p=>p.merchant).filter(Boolean))].slice(0,30);
   const isNote=d.type==="note";
   const descField=()=>`<div class="field ${miss.includes("description")?"miss":""}"><label>${isNote?"Description":"Description (optional)"}</label><textarea id="fDescription" rows="${isNote?3:2}" placeholder="${isNote?"What did you buy? e.g. 2 bags of rice and olive oil from the corner shop":"Anything worth remembering — e.g. birthday dinner for mom, monthly generator top-up"}">${esc(d.description)}</textarea></div>`;
-  const f=(k,label,inner)=>`<div class="field ${miss.some(m=>(m==="what / where"&&k==="merchant")||(m==="payment method"&&k==="payment")||m===k)?"miss":""}"><label>${label}</label>${inner}</div>`;
+  const f=(k,label,inner)=>`<div class="field ${miss.some(m=>(m==="shop"&&k==="merchant")||(m==="payment method"&&k==="payment")||m===k)?"miss":""}"><label>${label}</label>${inner}</div>`;
   openSheetKeep(`<h3>${d.id?"Edit purchase":"New purchase"} <span class="sub" style="font-weight:500">· ${(TYPES[d.type]||TYPES.receipt).label}</span></h3>
     ${photoSrc?`<div class="photo"><img src="${esc(photoSrc)}" alt="Purchase photo" data-action="zoom" data-full="${esc(photoSrc)}"></div>`:isNote?"":`<div class="alert warn"><span class="ic">📷</span><div><strong>No photo yet</strong>Every purchase needs a photo of the receipt, item or screen.</div></div>`}
     <label class="btn ghost small" style="display:inline-block;margin-bottom:12px">${photoSrc?"Replace photo":isNote?"Add a photo (optional)":"Add photo"}<input type="file" accept="image/*" data-photo-replace hidden></label>${photoSrc?` <button type="button" class="btn ghost small" style="margin-bottom:12px" data-action="rescan">✂️ Crop &amp; scan</button>`:""}
@@ -2501,7 +2502,8 @@ function renderForm(){
       ai.state==="err"?`<div class="aistatus err">${esc(ai.msg)}</div>`:""}
     ${projPicker("fProject",d.projectId||null).replace(">Add to<",">Belongs to<")}
     ${isNote?descField():""}
-    ${f("merchant","What / where",`<input id="fMerchant" list="dlMerch" value="${esc(d.merchant)}" placeholder="e.g. Spinneys, Generator subscription"><datalist id="dlMerch">${merch.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
+    ${f("merchant","Shop",`<input id="fMerchant" list="dlMerch" value="${esc(d.merchant)}" placeholder="e.g. Spinneys, Total, Amazon"><datalist id="dlMerch">${merch.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
+    ${f("location","Location",`<input id="fLocation" list="dlLoc" value="${esc(d.location)}" placeholder="e.g. Achrafieh, Beirut · or Online"><datalist id="dlLoc">${locs.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
     <div class="two">${f("date","Date",`<input type="date" id="fDate" value="${esc(d.date)}">`)}
     ${f("category","Category",`<select id="fCategory"><option value="">Choose…</option>${(d.category&&!catsFor(d).includes(d.category)?[d.category]:[]).concat(catsFor(d)).map(c=>`<option ${d.category===c?"selected":""}>${esc(c)}</option>`).join("")}<option value="__new">＋ New category…</option></select>`)}</div>
     ${f("amount","Amount",`<div class="amtrow"><input type="number" inputmode="decimal" step="any" id="fAmount" value="${esc(d.amount)}" placeholder="0"><select id="fCurrency"><option ${d.currency==="USD"?"selected":""}>USD</option><option ${d.currency==="LBP"?"selected":""}>LBP</option></select></div>
@@ -2519,7 +2521,7 @@ function openSheetKeep(html){const y=$("#sheet").scrollTop;openSheet(html);$("#s
 function readForm(){
   if(!draft)return;
   const g=id=>{const el=$("#"+id);return el?el.value:undefined};
-  const map={merchant:"fMerchant",date:"fDate",category:"fCategory",amount:"fAmount",projectId:"fProject",currency:"fCurrency",accountId:"fPayment",items:"fItems",description:"fDescription"};
+  const map={merchant:"fMerchant",location:"fLocation",date:"fDate",category:"fCategory",amount:"fAmount",projectId:"fProject",currency:"fCurrency",accountId:"fPayment",items:"fItems",description:"fDescription"};
   for(const [k,id] of Object.entries(map)){const v=g(id);if(v!==undefined)draft[k]=v.trim?v.trim():v}
   if(draft.projectId==='')draft.projectId=null;
 }
@@ -2530,12 +2532,13 @@ function aiPrompt(type,cats=CATS){
 Photo type: ${type==="receipt"?"a paper/printed RECEIPT":type==="items"?"a photo of PURCHASED ITEMS (no receipt)":"a CHECKOUT SCREEN (online order, app, or POS display)"}.
 
 Return ONLY a JSON object, no prose, with exactly these keys:
-{"merchant": string|null, "date": "YYYY-MM-DD"|null, "total": number|null, "currency": "USD"|"LBP"|null,
+{"merchant": string|null, "location": string|null, "date": "YYYY-MM-DD"|null, "total": number|null, "currency": "USD"|"LBP"|null,
  "category": one of ${JSON.stringify(cats)} or null, "items": [string], "payment": one of ${JSON.stringify(PAY)} or null, "note": string}
 
 Rules:
 - Never invent values that are not visible. Use null when unsure.
-- merchant: store or service name as printed. For item photos, a short description of what was bought if no store is visible (e.g. "2 bags of rice, olive oil").
+- merchant: the shop or service name only, as printed (no branch or area). Null if no shop is visible; list what was bought under items.
+- location: branch / street / area / city as printed (e.g. "Achrafieh, Beirut"). For online orders use "Online". Null if not shown.
 - date: Lebanese receipts usually print DD/MM/YYYY — convert to YYYY-MM-DD. Null if not shown.
 - total: the final amount paid, as a plain number (no separators). Many Lebanese receipts show both LBP and USD totals: if the receipt shows which currency was paid, use that; otherwise prefer the USD total if one is printed. LBP amounts are large (e.g. 1250000).
 - items: up to 15 short item lines, each like "Milk 1L x2 — 3.50".
@@ -2566,6 +2569,7 @@ async function runAI(blob,type){
 function applyAI(o){
   const set=(k,v)=>{if(v!==null&&v!==undefined&&v!==""&&!touched.has(k))draft[k]=v};
   set("merchant",typeof o.merchant==="string"?o.merchant.slice(0,120):null);
+  set("location",typeof o.location==="string"?o.location.slice(0,120):null);
   if(typeof o.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(o.date))set("date",o.date);
   if(typeof o.total==="number"&&o.total>0)set("amount",String(o.total));
   if(o.currency==="USD"||o.currency==="LBP")set("currency",o.currency);
@@ -2861,7 +2865,7 @@ document.addEventListener("click",async e=>{
   }
   else if(act==="export-backup")exportBackup();
   else if(act==="copy-csv"){
-    const cols=["date","merchant","category","amount","currency","amountUSD","payment","description","items","complete"];
+    const cols=["date","merchant","location","category","amount","currency","amountUSD","payment","description","items","complete"];
     const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
     const csv=[cols.join(",")].concat(S.purchases.map(p=>cols.map(c=>q(p[c])).join(","))).join("\n");
     try{await navigator.clipboard.writeText(csv);toast("CSV copied — paste into Excel or Sheets")}catch(err){toast("Copy was blocked by the browser",true)}

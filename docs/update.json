@@ -1,10 +1,10 @@
 {
-  "version": "5.6.0.0",
+  "version": "5.6.1.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "8f0dc8464117ad052a272514daa2a66e701388f3a6064b5e50a36d73cc96b848",
+  "sha256": "a0fbb71f632f2d2fec5a9ea0eba9d59a1763c639e1a912d846d5722b1963ec90",
   "notes": [
-    "Add your own categories: open Category on any expense and pick New category",
-    "Location is gone \u2014 What / where is all you need, and expenses that were only missing a location now count as complete"
+    "Shop and Location are now two separate boxes when you add an expense",
+    "Location is never counted as missing, so you can leave it empty"
   ]
 }
