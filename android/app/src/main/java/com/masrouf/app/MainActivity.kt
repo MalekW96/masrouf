@@ -176,6 +176,21 @@ class MainActivity : Activity() {
         } catch (_: Exception) {}
     }
 
+    fun shareFile(name: String, mime: String, bytes: ByteArray) {
+        try {
+            val dir = File(cacheDir, "share").apply { mkdirs() }
+            val f = File(dir, Files.safeName(name))
+            f.writeBytes(bytes)
+            val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
+            val send = Intent(Intent.ACTION_SEND)
+                .setType(mime)
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .putExtra(Intent.EXTRA_SUBJECT, name)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(Intent.createChooser(send, "Save or share report"))
+        } catch (_: Exception) {}
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         web.evaluateJavascript("(window.onNativeBack && window.onNativeBack()) ? '1' : '0'") { r ->

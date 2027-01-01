@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.5.0.0 — 2026-01-01
+- Year-end report: from 1–7 January the app (home banner, bell, and a notification on 2 January if notifications are on) says your previous year's PDF report is ready. Four pages with charts: year at a glance, month by month vs. budget, categories and payment methods, highlights (biggest purchases, most visited, weekday pattern, projects)
+- After downloading, "Start <year> with a clean budget": freezes the old year's budgets, clears the default budget and AI suggestions for the new year. No receipts are deleted
+- Settings → Year-end report: create the report for any year that has data
+- New `shareFile` bridge command (Android, iOS, Windows) to save/share the PDF. The Android app needs the new APK for this; iPhone web and browsers use the share sheet or a normal download
+
 ## 5.4.4.0 — 2026-12-31
 - My money: new "Cards" heading under Cash; the Whish card is half its previous size (still credit-card shaped, still swipes and bounces back, still opens Whish)
 

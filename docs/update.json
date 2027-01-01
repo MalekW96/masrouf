@@ -1,9 +1,11 @@
 {
-  "version": "5.4.4.0",
+  "version": "5.5.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "e3d6b3c0e2830722638bc3ffdd1038210ac5395963b05bdb13e82a8a7105abe5",
+  "sha256": "01ad77497e645c322b7ad909cabf0894e6ab941b5a3158c166b3d01dd6717911",
   "notes": [
-    "My money: a \"Cards\" heading under Cash, and the card is now half the size"
+    "Year-end report: in the first week of January Masrouf tells you your PDF year in review is ready \u2014 charts by month, category, payment method and highlights",
+    "After you download it, one tap starts the new year with a clean budget (your old receipts stay saved)",
+    "Settings \u2192 Year-end report lets you create the report for any year"
   ]
 }

@@ -66,6 +66,7 @@ class Bridge(private val a: MainActivity) {
         "notifPermission" -> a.ensureNotifPermission()
         "scheduleReminders" -> { Reminders.schedule(a, args.getJSONArray("items")); true }
         "shareText" -> { val n = args.getString("name"); val t = args.getString("text"); a.runOnUiThread { a.shareText(n, t) }; true }
+        "shareFile" -> { val n = args.getString("name"); val m = args.optString("mime", "application/pdf"); val b = Base64.decode(args.getString("b64"), Base64.DEFAULT); a.runOnUiThread { a.shareFile(n, m, b) }; true }
         "http" -> http(args)
         else -> throw IllegalArgumentException("Unknown command: $cmd")
     }

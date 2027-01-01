@@ -151,6 +151,11 @@ async function handle(cmd, a) {
       if (r.canceled || !r.filePath) return false;
       fs.writeFileSync(r.filePath, String(a.text), "utf8"); return true;
     }
+    case "shareFile": {
+      const r = await dialog.showSaveDialog(win, { title: "Save report", defaultPath: safeName(a.name || "masrouf-report.pdf"), filters: [{ name: "PDF", extensions: ["pdf"] }] });
+      if (r.canceled || !r.filePath) return false;
+      fs.writeFileSync(r.filePath, Buffer.from(String(a.b64), "base64")); return true;
+    }
     case "http": {
       const url = String(a.url);
       if (!/^https:\/\//.test(url)) throw new Error("Only https requests are allowed");

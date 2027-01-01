@@ -81,6 +81,18 @@ enum Bridge {
                     vc.present(av, animated: true)
                 }
                 done(.success(true))
+            case "shareFile":
+                let name = try Storage.safeName(try str("name"))
+                guard let data = Data(base64Encoded: try str("b64")) else { throw BridgeError(message: "Bad file data") }
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+                try data.write(to: url, options: .atomic)
+                DispatchQueue.main.async {
+                    let av = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+                    av.popoverPresentationController?.sourceView = vc.view
+                    av.popoverPresentationController?.sourceRect = CGRect(x: vc.view.bounds.midX, y: vc.view.bounds.midY, width: 1, height: 1)
+                    vc.present(av, animated: true)
+                }
+                done(.success(true))
             case "http":
                 try http(args, done: done)
             default:

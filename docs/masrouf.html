@@ -418,9 +418,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.4.4.0";
+const APP_VERSION="5.5.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["My money: a \"Cards\" heading under Cash, and the card is now half the size"];
+const RELEASE_NOTES=["Year-end report: in the first week of January Masrouf tells you your PDF year in review is ready — charts by month, category, payment method and highlights","After you download it, one tap starts the new year with a clean budget (your old receipts stay saved)","Settings → Year-end report lets you create the report for any year"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -1297,6 +1297,7 @@ function updHTML(){return U.state==="available"?`<div class="alert info"><span c
     :U.state==="shell"?`<div class="alert info"><span class="ic">📲</span><div><strong>A new app version (${esc(U.manifest.version)}) is available</strong><div class="act"><button class="btn small" data-action="open-releases">Download</button></div></div></div>`:"";}
 function noticeList(){
   const out=[],u=updHTML();if(u)out.push(u);
+  {const yn=yrNotice();if(yn)out.push(yn)}
   out.push(...alertsList());
   S.projects.filter(x=>x.status!=="done").forEach(pr=>{
     const st=projStats(pr.id),tone=projTone(st);
@@ -1670,7 +1671,7 @@ function renderHome(){
   const weekItems=S.purchases.filter(p=>p.date&&p.date>=wk.start&&p.date<=wk.end);
   const weekTotal=weekItems.reduce((a,p)=>a+(Number(p.amountUSD)||0),0);
   const wIdx=weeksOfMonth(ym).findIndex(w=>w.key===wk.key)+1;
-  return `${moneyHTML()}
+  return `${yrNotice()}${moneyHTML()}
   <section class="card"><h2>${ymLabel(ym)} <span class="chip ${m.status}">${STATUS_TXT[m.status]}</span></h2>
     ${moodHTML(m)}
     <div class="row between"><div><div class="big">${usd0(m.spent)}</div><div class="sub">${m.budget?`spent of ${usd0(m.budget)} budget`:"spent this month"}</div></div>
@@ -1884,6 +1885,7 @@ function renderSettings(){
     <select id="setRemind">${[[0,"On the last day"],[1,"1 day before"],[2,"2 days before"],[3,"3 days before"]].map(([v,l])=>`<option value="${v}" ${Number(s.remindDays)===v?"selected":""}>${l}</option>`).join("")}</select></div>
     <div class="hint">Weeks run Monday–Sunday and are split at month boundaries, so every week belongs to exactly one month.</div>
   </section>
+  ${yrSettingsCard()}
   <section class="card"><h2>Notifications</h2>
     ${[["notifyDaily","End-of-day report","Every evening at 9 pm — what you spent today."],["notifyWeekly","End-of-week report","When each week closes (8 pm) — total, change from last week, top category."],["notifyMonthly","End-of-month report","On the last day of the month (8:30 pm) — total, budget used, top category."]].map(([k,t,sub])=>`<div class="swrow"><div class="swtx"><div class="swt">${t}</div><div class="sub">${sub}</div></div><button type="button" class="sw${s[k]?" on":""}" role="switch" aria-checked="${s[k]?"true":"false"}" aria-label="${t}" data-action="rep-toggle" data-k="${k}"><i></i></button></div>`).join("")}
     ${Native?`<div class="hint">Sent by this ${onDesktop()?"computer":"phone"} even when Masrouf is closed. Figures are as of the last time you opened the app, so open it after adding purchases elsewhere.</div>`:`<div class="hint">A web page can't send notifications while closed. Turn on the ones you want, then add them to your calendar.</div>${(s.notifyDaily||s.notifyWeekly||s.notifyMonthly)?`<button class="btn small" style="margin-top:8px" data-action="rep-calendar">Add selected to my calendar</button>`:""}`}
@@ -2026,6 +2028,9 @@ function reminderItems(now){
       const d=parse(ym+"-01");d.setMonth(d.getMonth()+1);ym=ymOf(iso(d));
     }
   }
+  {const ny=+today.slice(0,4)+1,at=new Date(ny,0,2,10,0,0).getTime(),Y=ny-1;
+    if(at>now&&at-now<70*864e5&&!yrClosed(Y)&&S.purchases.some(p=>p.date&&p.date.startsWith(Y+"-")))
+      items.push({id:9000+Y%1000,at,title:`Your ${Y} report is ready`,body:`Download your year in review as a PDF and start ${ny} with a clean budget.`});}
   return items;
 }
 function syncReminders(){
@@ -2748,6 +2753,18 @@ document.addEventListener("click",async e=>{
   }
   else if(act==="cal-reminders")addCalendarReminders();
   else if(act==="rep-calendar")addReportCalendar();
+  else if(act==="year-report"){closeSheet();openYearReport(+a.dataset.y,false)}
+  else if(act==="year-pdf"){
+    const Y=+a.dataset.y;a.disabled=true;try{
+      if(!yrCache||yrCache.Y!==Y)yrCache={Y,pages:yrPages(Y)};
+      const ok=await yrDeliver(`Masrouf-${Y}-report.pdf`,yrPDF(yrCache.pages));
+      if(ok)openYearReport(Y,true);
+    }catch(err){toast("Couldn't create the report",true)}finally{a.disabled=false}
+  }
+  else if(act==="year-fresh"){
+    const Y=+a.dataset.y;await yrStartFresh(Y);closeSheet();toast(`${Y+1} is ready — a clean budget. Your ${Y} receipts are kept.`);
+  }
+  else if(act==="year-skip"){closeSheet();await saveSettings({yearSkip:[...(S.settings.yearSkip||[]),+a.dataset.y]})}
   else if(act==="rep-toggle"){
     const k=a.dataset.k,on=!S.settings[k];
     if(on&&Native){let st="granted";try{st=await Native.call("notifPermission")}catch(e){}
@@ -2871,6 +2888,204 @@ window.onNativeBack=()=>{
   document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);
   document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest(".wcard");if(c&&c.dataset.dragged){e.stopImmediatePropagation();e.preventDefault()}},true);
 })();
+
+/* ================= Year-end report (PDF) ================= */
+const YR_MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],YR_MONL=["January","February","March","April","May","June","July","August","September","October","November","December"],YR_DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function yrYears(){const ys=new Set();S.purchases.forEach(p=>{if(p.date)ys.add(+p.date.slice(0,4))});return[...ys].sort()}
+function yrClosed(Y){return(S.settings.yearClosed||[]).includes(Y)}
+function yrDue(){
+  const t=todayISO(),y=+t.slice(0,4);if(t>`${y}-01-07`)return null;
+  const Y=y-1;if(yrClosed(Y)||(S.settings.yearSkip||[]).includes(Y))return null;
+  return S.purchases.some(p=>p.date&&p.date.startsWith(Y+"-"))?Y:null;
+}
+function yrOpenWeeks(Y){
+  const ks=new Set();S.purchases.forEach(p=>{if(p.date&&p.date.startsWith(Y+"-")){const w=weekOf(p.date);if(!S.reviews[w.key])ks.add(w.key)}});return ks.size;
+}
+function yrNotice(){
+  const Y=yrDue();if(!Y)return "";
+  const open=yrOpenWeeks(Y);
+  return `<div class="alert info"><span class="ic">🎆</span><div><strong>Your ${Y} report is ready</strong>${open?`${open} week${open>1?"s aren't":" isn't"} marked submitted yet, but you can already`:"All your expenses are submitted. You can now"} download your year in review as a PDF and start ${Y+1} with a clean budget.
+    <div class="act"><button class="btn small" data-action="year-report" data-y="${Y}">Get my ${Y} report</button></div></div></div>`;
+}
+function yrData(Y){
+  const inY=p=>p.date&&p.date.startsWith(Y+"-"),v=p=>Number(p.amountUSD)||0,sum=a=>a.reduce((t,p)=>t+v(p),0);
+  const P=S.purchases.filter(inY),PP=S.projPurchases.filter(inY);
+  const months=YR_MON.map((_,i)=>{const ym=`${Y}-${String(i+1).padStart(2,"0")}`,a=P.filter(p=>p.date.slice(0,7)===ym);return{ym,i,total:sum(a),n:a.length,budget:budgetFor(ym)}});
+  const total=sum(P),active=months.filter(m=>m.n>0),days=new Set(P.map(p=>p.date)).size;
+  const grp=(key)=>{const m={};P.forEach(p=>{const k=key(p);(m[k]=m[k]||{name:k,total:0,n:0});m[k].total+=v(p);m[k].n++});return Object.values(m).sort((a,b)=>b.total-a.total)};
+  const cats=grp(p=>p.category||"Uncategorised"),pays=grp(p=>p.payment||"Not recorded");
+  const mer={};P.forEach(p=>{const n=(p.merchant||"").trim();if(!n)return;const k=n.toLowerCase();(mer[k]=mer[k]||{name:n,total:0,n:0});mer[k].total+=v(p);mer[k].n++});
+  const merchants=Object.values(mer).sort((a,b)=>b.n-a.n||b.total-a.total).slice(0,5);
+  const top=[...P].sort((a,b)=>v(b)-v(a)).slice(0,5);
+  const dow=Array(7).fill(0);P.forEach(p=>{dow[(parse(p.date).getDay()+6)%7]+=v(p)});
+  const pj={};PP.forEach(p=>{const pr=S.projects.find(x=>x.id===p.projectId);const k=p.projectId||"?";(pj[k]=pj[k]||{name:pr?pr.name:"Project",budget:pr?Number(pr.budget)||0:0,total:0});pj[k].total+=v(p)});
+  const projects=Object.values(pj).sort((a,b)=>b.total-a.total);
+  const withData=active.length?active:[];
+  const peak=withData.length?withData.reduce((a,b)=>b.total>a.total?b:a):null,low=withData.length?withData.reduce((a,b)=>b.total<a.total?b:a):null;
+  const budgeted=months.filter(m=>m.budget>0&&m.n>0),within=budgeted.filter(m=>m.total<=m.budget).length;
+  return{Y,total,n:P.length,months,cats,pays,merchants,top,dow,projects,projTotal:sum(PP),days,avgMonth:active.length?total/active.length:0,avgDay:days?total/days:0,peak,low,budgeted:budgeted.length,within};
+}
+/* --- canvas drawing helpers (design space 794 x 1123, scaled 1.5x) --- */
+function yrRR(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function yrT(c,s,x,y,o={}){c.font=`${o.w||500} ${o.s||14}px ${FLOWF}`;c.fillStyle=o.c||INK;c.textAlign=o.a||"left";c.textBaseline=o.b||"alphabetic";if(o.ls)c.letterSpacing=o.ls+"px";else c.letterSpacing="0px";c.fillText(s,x,y)}
+function yrFit(c,s,maxW,o){c.font=`${o.w||500} ${o.s||14}px ${FLOWF}`;if(c.measureText(s).width<=maxW)return s;while(s.length>1&&c.measureText(s+"…").width>maxW)s=s.slice(0,-1);return s+"…"}
+function yrCard(c,x,y,w,h,fill="#fff"){c.save();c.shadowColor="rgba(0,0,0,.08)";c.shadowBlur=18;c.shadowOffsetY=6;yrRR(c,x,y,w,h,20);c.fillStyle=fill;c.fill();c.restore()}
+function yrK(n){return n>=1000?"$"+(n/1000).toFixed(n>=10000?0:1).replace(/\.0$/,"")+"k":"$"+Math.round(n)}
+function yrPage(title,sub,d,pageNo,total,draw){
+  const cv=document.createElement("canvas");cv.width=1191;cv.height=1684;const c=cv.getContext("2d");c.scale(1.5,1.5);
+  c.fillStyle="#f5f5f7";c.fillRect(0,0,794,1123);
+  if(title){yrT(c,title,48,92,{s:34,w:800});if(sub)yrT(c,sub,48,118,{s:14,c:MUT})}
+  draw(c);
+  yrT(c,`Masrouf  ·  ${d.Y} in review`,48,1085,{s:11,c:MUT,w:600});
+  yrT(c,`Page ${pageNo} of ${total}`,746,1085,{s:11,c:MUT,a:"right"});
+  return cv;
+}
+function yrPages(Y){
+  const d=yrData(Y),N=4,gen=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}),pages=[];
+  /* 1 — cover */
+  pages.push(yrPage("","",d,1,N,c=>{
+    const g=c.createLinearGradient(0,40,794,420);g.addColorStop(0,"#27a06a");g.addColorStop(1,"#0d4a2e");
+    yrRR(c,40,40,714,400,34);c.fillStyle=g;c.fill();
+    c.save();yrRR(c,40,40,714,400,34);c.clip();c.fillStyle="rgba(255,255,255,.07)";c.beginPath();c.arc(690,70,190,0,7);c.fill();c.beginPath();c.arc(120,440,150,0,7);c.fill();c.restore();
+    yrT(c,"MASROUF  ·  YEAR IN REVIEW",80,100,{s:13,w:700,c:"rgba(255,255,255,.75)",ls:2});
+    yrT(c,String(Y),76,215,{s:120,w:800,c:"#fff"});
+    yrT(c,"Where your money went",80,252,{s:18,c:"rgba(255,255,255,.85)"});
+    yrT(c,"TOTAL SPENT",80,350,{s:12,w:700,c:"rgba(255,255,255,.7)",ls:2});
+    yrT(c,usd0(d.total),78,408,{s:60,w:800,c:"#fff"});
+    const k=[["Purchases",String(d.n),"receipts & entries"],["Average / month",usd0(d.avgMonth),"in months with spending"],["Average / day",usd0(d.avgDay),`across ${d.days} days with spending`],["Biggest month",d.peak?YR_MONL[d.peak.i]:"—",d.peak?usd0(d.peak.total):""]];
+    k.forEach((q,i)=>{const x=40+(i%2)*363,y=476+Math.floor(i/2)*150;yrCard(c,x,y,351,132);yrT(c,q[0].toUpperCase(),x+26,y+38,{s:11,w:700,c:MUT,ls:1.4});yrT(c,q[1],x+26,y+86,{s:38,w:800});yrT(c,q[2],x+26,y+112,{s:12,c:MUT})});
+    yrCard(c,40,788,714,206);
+    yrT(c,"THE SHORT VERSION",66,826,{s:11,w:700,c:MUT,ls:1.4});
+    const lines=[];
+    if(d.cats[0])lines.push([`${d.cats[0].name}`,` was your biggest category — ${usd0(d.cats[0].total)}, ${Math.round(d.cats[0].total/d.total*100)}% of everything.`]);
+    if(d.budgeted)lines.push([`${d.within} of ${d.budgeted}`,` months with a budget finished within it.`]);
+    if(d.pays[0])lines.push([d.pays[0].name,` was how you paid most often (${d.pays[0].n} purchases).`]);
+    if(d.projTotal)lines.push([usd0(d.projTotal),` went into projects, tracked separately from the figures above.`]);
+    if(!lines.length)lines.push(["No spending",` was recorded in ${Y}.`]);
+    lines.slice(0,4).forEach((l,i)=>{const y=866+i*34;c.fillStyle="#1f7a4d";c.beginPath();c.arc(72,y-5,5,0,7);c.fill();yrT(c,l[0],88,y,{s:15,w:800});c.font=`800 15px ${FLOWF}`;const w=c.measureText(l[0]).width;yrT(c,yrFit(c,l[1],640-w,{s:15}),88+w,y,{s:15,c:"#3a3a3c"})});
+    yrT(c,`Generated ${gen}`,48,1058,{s:11,c:MUT});
+  }));
+  /* 2 — months */
+  pages.push(yrPage("Month by month","How spending moved through "+Y,d,2,N,c=>{
+    yrCard(c,40,140,714,420);
+    const x0=80,y0=500,cw=634,ch=300,max=Math.max(1,...d.months.map(m=>Math.max(m.total,m.budget)))*1.12;
+    c.strokeStyle="#ececf0";c.lineWidth=1;[0,.25,.5,.75,1].forEach(f=>{const y=y0-ch*f;c.beginPath();c.moveTo(x0,y);c.lineTo(x0+cw,y);c.stroke();yrT(c,yrK(max*f),x0-8,y+4,{s:10,c:MUT,a:"right"})});
+    const bw=30,gap=(cw-bw*12)/12;
+    d.months.forEach((m,i)=>{const x=x0+gap/2+i*(bw+gap),h=m.total/max*ch,isPeak=d.peak&&m.i===d.peak.i;
+      if(m.total>0){const g=c.createLinearGradient(0,y0-h,0,y0);if(isPeak){g.addColorStop(0,"#FF9F0A");g.addColorStop(1,"#FF6B00")}else{g.addColorStop(0,"#34C759");g.addColorStop(1,"#1f7a4d")}yrRR(c,x,y0-h,bw,Math.max(h,6),10);c.fillStyle=g;c.fill();yrT(c,yrK(m.total),x+bw/2,y0-h-8,{s:10,w:700,a:"center"})}
+      else{yrRR(c,x,y0-4,bw,4,2);c.fillStyle="#e5e5ea";c.fill()}
+      if(m.budget>0){const by=y0-m.budget/max*ch;c.strokeStyle="#0a84ff";c.lineWidth=2.5;c.beginPath();c.moveTo(x-4,by);c.lineTo(x+bw+4,by);c.stroke()}
+      yrT(c,YR_MON[m.i],x+bw/2,y0+22,{s:11,c:MUT,a:"center",w:600})});
+    if(d.budgeted){c.strokeStyle="#0a84ff";c.lineWidth=2.5;c.beginPath();c.moveTo(80,540);c.lineTo(100,540);c.stroke();yrT(c,"Monthly budget",106,544,{s:11,c:MUT})}
+    const cards=[["Highest month",d.peak?YR_MONL[d.peak.i]:"—",d.peak?usd0(d.peak.total):"","#FF9F0A"],["Lowest month",d.low?YR_MONL[d.low.i]:"—",d.low?usd0(d.low.total):"","#34C759"],["Typical month",usd0(d.avgMonth),"average of active months","#0a84ff"]];
+    cards.forEach((q,i)=>{const x=40+i*243;yrCard(c,x,584,228,108);c.fillStyle=q[3];yrRR(c,x+22,604,30,5,3);c.fill();yrT(c,q[0].toUpperCase(),x+22,636,{s:10.5,w:700,c:MUT,ls:1.2});yrT(c,q[1],x+22,667,{s:22,w:800});yrT(c,q[2],x+22,684,{s:12,c:MUT})});
+    yrCard(c,40,716,714,328);
+    yrT(c,"THE FULL YEAR",66,752,{s:11,w:700,c:MUT,ls:1.4});
+    d.months.forEach((m,i)=>{const col=i<6?0:1,row=i%6,x=66+col*340,y=790+row*41;
+      yrT(c,YR_MONL[i],x,y,{s:14,w:600});yrT(c,m.n?`${m.n} purchase${m.n>1?"s":""}`:"—",x+110,y,{s:12,c:MUT});
+      yrT(c,m.n?usd0(m.total):"—",x+300,y,{s:14,w:800,a:"right"});
+      if(m.budget>0&&m.n){const over=m.total>m.budget;yrRR(c,x+214,y-14,10,10,5);c.fillStyle=over?"#FF3B30":"#34C759";c.fill()}
+      if(row<5){c.strokeStyle="#f0f0f3";c.lineWidth=1;c.beginPath();c.moveTo(x,y+14);c.lineTo(x+300,y+14);c.stroke()}});
+    if(d.budgeted){c.fillStyle="#34C759";c.beginPath();c.arc(72,1026,5,0,7);c.fill();yrT(c,"within budget",82,1030,{s:11,c:MUT});c.fillStyle="#FF3B30";c.beginPath();c.arc(190,1026,5,0,7);c.fill();yrT(c,"over budget",200,1030,{s:11,c:MUT})}
+  }));
+  /* 3 — categories & payment */
+  pages.push(yrPage("Where it went","Your spending by category and payment method",d,3,N,c=>{
+    yrCard(c,40,140,714,400);
+    const top=d.cats.slice(0,6),rest=d.cats.slice(6),segs=top.map((s,i)=>({name:s.name,v:s.total,col:FLOWC[i%FLOWC.length]}));
+    if(rest.length)segs.push({name:"Everything else",v:rest.reduce((t,s)=>t+s.total,0),col:FLOWX});
+    const cx=210,cy=340,R=130,r=78;let a=-Math.PI/2;
+    if(!d.total){c.strokeStyle="#e5e5ea";c.lineWidth=R-r;c.beginPath();c.arc(cx,cy,(R+r)/2,0,7);c.stroke()}
+    segs.forEach(s=>{const sw=s.v/d.total*Math.PI*2,gap=segs.length>1?.025:0;c.beginPath();c.arc(cx,cy,(R+r)/2,a+gap,a+sw-gap);c.strokeStyle=s.col;c.lineWidth=R-r;c.lineCap="butt";c.stroke();a+=sw});
+    yrT(c,usd0(d.total),cx,cy+6,{s:26,w:800,a:"center"});yrT(c,"TOTAL",cx,cy+28,{s:10,w:700,c:MUT,a:"center",ls:1.4});
+    segs.forEach((s,i)=>{const y=210+i*46;yrRR(c,400,y-12,16,16,5);c.fillStyle=s.col;c.fill();yrT(c,yrFit(c,s.name,170,{s:14,w:600}),426,y,{s:14,w:600});yrT(c,usd0(s.v),720,y,{s:14,w:800,a:"right"});yrT(c,Math.round(s.v/d.total*100)+"%",720,y+18,{s:11,c:MUT,a:"right"})});
+    yrCard(c,40,564,714,300);
+    yrT(c,"EVERY CATEGORY",66,600,{s:11,w:700,c:MUT,ls:1.4});
+    const list=d.cats.slice(0,8),mx=Math.max(1,list[0]?list[0].total:1);
+    list.forEach((s,i)=>{const y=640+i*28;yrT(c,yrFit(c,s.name,170,{s:13}),66,y,{s:13,w:600});yrRR(c,250,y-11,330,12,6);c.fillStyle="#f0f0f3";c.fill();yrRR(c,250,y-11,Math.max(12,330*s.total/mx),12,6);c.fillStyle=FLOWC[i%FLOWC.length];c.fill();yrT(c,usd0(s.total),728,y,{s:13,w:800,a:"right"});yrT(c,s.n+"×",636,y,{s:11,c:MUT,a:"right"})});
+    yrCard(c,40,888,714,160);
+    yrT(c,"PAID WITH",66,924,{s:11,w:700,c:MUT,ls:1.4});
+    let px=66;const pw=662;const tot=d.pays.reduce((t,s)=>t+s.total,0)||1;
+    c.save();yrRR(c,66,940,pw,26,13);c.clip();d.pays.forEach((s,i)=>{const w=pw*s.total/tot;c.fillStyle=FLOWG[i%FLOWG.length];c.fillRect(px,940,w,26);px+=w});c.restore();
+    d.pays.slice(0,4).forEach((s,i)=>{const x=66+i*166;yrRR(c,x,990,12,12,4);c.fillStyle=FLOWG[i%FLOWG.length];c.fill();yrT(c,yrFit(c,s.name,130,{s:12,w:600}),x+18,1001,{s:12,w:600});yrT(c,`${usd0(s.total)} · ${Math.round(s.total/tot*100)}%`,x,1022,{s:11,c:MUT})});
+  }));
+  /* 4 — highlights */
+  pages.push(yrPage("Highlights","The moments that stood out",d,4,N,c=>{
+    yrCard(c,40,140,714,310);
+    yrT(c,"BIGGEST PURCHASES",66,176,{s:11,w:700,c:MUT,ls:1.4});
+    d.top.forEach((p,i)=>{const y=216+i*46;c.fillStyle=i===0?"#FF9F0A":"#f0f0f3";c.beginPath();c.arc(78,y-5,14,0,7);c.fill();yrT(c,String(i+1),78,y,{s:13,w:800,a:"center",c:i===0?"#fff":MUT});
+      yrT(c,yrFit(c,p.merchant||"Untitled purchase",380,{s:15,w:700}),104,y-4,{s:15,w:700});yrT(c,`${shortDate(p.date)}${p.category?"  ·  "+p.category:""}`,104,y+13,{s:11.5,c:MUT});yrT(c,usd0(Number(p.amountUSD)||0),728,y+2,{s:16,w:800,a:"right"})});
+    if(!d.top.length)yrT(c,"Nothing recorded.",66,220,{s:14,c:MUT});
+    yrCard(c,40,474,351,270);
+    yrT(c,"MOST VISITED",66,510,{s:11,w:700,c:MUT,ls:1.4});
+    d.merchants.forEach((m,i)=>{const y=552+i*40;yrT(c,yrFit(c,m.name,170,{s:14,w:600}),66,y,{s:14,w:600});yrT(c,`${m.n}×`,340,y-3,{s:14,w:800,a:"right"});yrT(c,usd0(m.total),340,y+14,{s:11,c:MUT,a:"right"})});
+    if(!d.merchants.length)yrT(c,"No shop names recorded.",66,554,{s:13,c:MUT});
+    yrCard(c,403,474,351,270);
+    yrT(c,"WHEN YOU SPEND",429,510,{s:11,w:700,c:MUT,ls:1.4});
+    const dm=Math.max(1,...d.dow),bx=429,by=690,bh=120;
+    d.dow.forEach((v,i)=>{const x=bx+i*43,h=Math.max(6,v/dm*bh),hot=v===dm&&v>0;const g=c.createLinearGradient(0,by-h,0,by);g.addColorStop(0,hot?"#FF9F0A":"#34C759");g.addColorStop(1,hot?"#FF6B00":"#1f7a4d");yrRR(c,x,by-h,28,h,9);c.fillStyle=g;c.fill();yrT(c,YR_DOW[i],x+14,by+20,{s:11,c:MUT,a:"center",w:600})});
+    const bd=d.dow.indexOf(dm);if(d.total)yrT(c,`${["Mondays","Tuesdays","Wednesdays","Thursdays","Fridays","Saturdays","Sundays"][bd]} are your biggest day`,429,530,{s:12.5,c:"#3a3a3c"});
+    let y=768;
+    if(d.projects.length){yrCard(c,40,y,714,Math.min(290,76+Math.min(5,d.projects.length)*40));yrT(c,"PROJECTS",66,y+36,{s:11,w:700,c:MUT,ls:1.4});
+      d.projects.slice(0,5).forEach((p,i)=>{const yy=y+76+i*40;yrT(c,yrFit(c,p.name,300,{s:14,w:600}),66,yy,{s:14,w:600});
+        if(p.budget>0){yrRR(c,380,yy-11,200,12,6);c.fillStyle="#f0f0f3";c.fill();yrRR(c,380,yy-11,Math.max(10,Math.min(200,200*p.total/p.budget)),12,6);c.fillStyle=p.total>p.budget?"#FF3B30":"#34C759";c.fill();yrT(c,`of ${usd0(p.budget)}`,594,yy,{s:11,c:MUT})}
+        yrT(c,usd0(p.total),728,yy,{s:14,w:800,a:"right"})});
+      yrT(c,"Project spending is kept separate from the totals in this report.",66,y+Math.min(290,76+Math.min(5,d.projects.length)*40)-14,{s:11,c:MUT})}
+    else{yrCard(c,40,y,714,170);yrT(c,"A NEW YEAR",66,y+38,{s:11,w:700,c:MUT,ls:1.4});yrT(c,`Here's to ${Y+1}.`,66,y+90,{s:30,w:800});yrT(c,"Start fresh with a clean budget — your receipts from "+Y+" stay saved in the app.",66,y+120,{s:13,c:MUT})}
+  }));
+  return pages;
+}
+function yrBytes(cv){const s=atob(cv.toDataURL("image/jpeg",.9).split(",")[1]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function yrPDF(canvases){
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const push=x=>{const b=typeof x==="string"?enc.encode(x):x;chunks.push(b);len+=b.length};
+  const n=canvases.length;
+  push("%PDF-1.4\n");
+  offs[1]=len;push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  offs[2]=len;push(`2 0 obj\n<< /Type /Pages /Count ${n} /Kids [${canvases.map((_,i)=>`${3+i*3} 0 R`).join(" ")}] >>\nendobj\n`);
+  canvases.forEach((cv,i)=>{
+    const pg=3+i*3,im=pg+1,ct=pg+2,bytes=yrBytes(cv),content=`q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
+    offs[pg]=len;push(`${pg} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>\nendobj\n`);
+    offs[im]=len;push(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`);push(bytes);push("\nendstream\nendobj\n");
+    offs[ct]=len;push(`${ct} 0 obj\n<< /Length ${content.length} >>\nstream\n${content}\nendstream\nendobj\n`);
+  });
+  const total=3+n*3,xr=len;
+  push(`xref\n0 ${total}\n0000000000 65535 f \n`);for(let i=1;i<total;i++)push(String(offs[i]).padStart(10,"0")+" 00000 n \n");
+  push(`trailer\n<< /Size ${total} /Root 1 0 R /Info << /Title (Masrouf year in review) /Producer (Masrouf) >> >>\nstartxref\n${xr}\n%%EOF`);
+  const out=new Uint8Array(len);let o=0;chunks.forEach(b=>{out.set(b,o);o+=b.length});return out;
+}
+function yrB64(u){let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+async function yrDeliver(name,bytes){
+  if(Native){try{await Native.call("shareFile",{name,mime:"application/pdf",b64:yrB64(bytes)});return true}catch(e){toast("This app version can't save PDFs — install the newest Android app",true);return false}}
+  const file=new File([bytes],name,{type:"application/pdf"});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return true}}catch(e){if(e&&e.name==="AbortError")return false}
+  const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true;
+}
+let yrCache=null;
+function openYearReport(Y,exported){
+  if(!yrCache||yrCache.Y!==Y)yrCache={Y,pages:yrPages(Y)};
+  const d=yrData(Y),prev=yrCache.pages[0].toDataURL("image/jpeg",.8),closed=yrClosed(Y);
+  openSheet(`<h3>🎆 Your ${Y} report</h3>
+    <img src="${prev}" alt="Report preview" style="width:100%;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18);margin:4px 0 12px">
+    <div class="sub" style="margin-bottom:12px">A 4-page PDF: the year at a glance, month by month, where it went, and highlights. ${d.n?`${d.n} purchases · ${usd0(d.total)}.`:"No spending was recorded this year."}</div>
+    <div class="actions" style="flex-direction:column;gap:10px">
+      <button class="btn" data-action="year-pdf" data-y="${Y}">${exported?"Download again":"Download PDF report"}</button>
+      ${exported&&!closed?`<button class="btn" style="background:#1f7a4d" data-action="year-fresh" data-y="${Y}">Start ${Y+1} with a clean budget</button><div class="sub">Your ${Y} receipts stay saved. Only the budget starts empty.</div>`:""}
+      ${closed?`<div class="sub">✓ ${Y+1} already started with a clean budget.</div>`:""}
+      ${!exported&&!closed&&yrDue()===Y?`<button class="btn ghost" data-action="year-skip" data-y="${Y}">Not now</button>`:""}
+    </div>`);
+}
+function yrSettingsCard(){
+  const ys=yrYears().reverse();if(!ys.length)return "";
+  return `<section class="card"><h2>Year-end report</h2>
+    <div class="sub" style="margin-bottom:10px">A PDF with charts of your whole year. Around New Year, Masrouf tells you when it's ready and can start the next year with a clean budget.</div>
+    ${ys.map(Y=>{const t=yrData(Y).total;return `<div class="swrow"><div class="swtx"><div class="swt">${Y}</div><div class="sub">${usd0(t)} spent${yrClosed(Y)?" · closed ✓":""}</div></div><button class="btn small" data-action="year-report" data-y="${Y}">Report</button></div>`}).join("")}
+  </section>`;
+}
+async function yrStartFresh(Y){
+  const mb={...(S.settings.monthBudgets||{})};
+  for(let i=1;i<=12;i++){const ym=`${Y}-${String(i).padStart(2,"0")}`;const b=budgetFor(ym);if(b>0)mb[ym]=b}
+  await saveSettings({monthBudgets:mb,monthlyBudget:0,aiInsights:{},aiRange:null,yearClosed:[...(S.settings.yearClosed||[]),Y]});
+}
 </script>
 </body>
 </html>
