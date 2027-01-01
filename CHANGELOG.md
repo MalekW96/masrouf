@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.9.0.0 — 2027-01-01
+- AI filling: reads Arabic, Lebanese dialect, Arabizi, French and English, printed or handwritten, with Arabic digits. Fills shop, location, date, amount, currency, category, items, account and a short description, and names the fields it wasn't sure of. Reuses the spelling of shops you already have. Typed values are never replaced
+- Without a Claude API key the form offers a one-step setup, then reads the receipt straight away. "Fill in with AI" re-reads a photo at any time; "Fill in from this description" works from typed text
+- The AI gets the straightened photo in its own colours at up to 2400 px (was the filtered copy at 1600). Model claude-sonnet-5-6, with room for it to think before answering
+- Scan filter rewritten: even light, noise removed without losing Arabic dots, white paper, coloured stamps kept. Scans are kept at 2200 px (was 1400)
+- Paper edges found by crispness instead of brightness, so shadows no longer cut off part of the receipt
+- Right-to-left text in the form and lists; search ignores Arabic spelling variants and digit style
+
 ## 5.8.0.0 — 2027-01-01
 - One account for Masrouf, I Got This and Storage Inventory: Masrouf now uses the shared Firebase project (storageinventory-fd8ca), in its own folder users/<uid>/docs. The former project masrouf-16004 had no accounts
 - Signing in (not only creating an account) can bring this device's data along. Expenses are added; the account's budget and My money win unless they are empty; reviewed weeks and own categories are combined
