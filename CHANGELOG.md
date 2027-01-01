@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.10.0.0 — 2027-01-02
+- Sign in with a code, without a password, between Masrouf, I Got This and Storage Inventory in any direction. The app that wants to sign in shows a QR code and an 8-character code; an app that is already signed in scans or types it (Settings, Sign in another app), sees who is asking, and approves
+- The session travels encrypted through a short-lived record; the key comes from the code, which never goes to the server. Codes work once and for 5 minutes. Only an account with a confirmed email can approve, and the app offers to send the confirmation email
+- Scanning uses the live camera in the web, iPhone and Windows versions and a photo of the code in the Android app
+- Email and password still work
+
 ## 5.9.0.0 — 2027-01-01
 - AI filling: reads Arabic, Lebanese dialect, Arabizi, French and English, printed or handwritten, with Arabic digits. Fills shop, location, date, amount, currency, category, items, account and a short description, and names the fields it wasn't sure of. Reuses the spelling of shops you already have. Typed values are never replaced
 - Without a Claude API key the form offers a one-step setup, then reads the receipt straight away. "Fill in with AI" re-reads a photo at any time; "Fill in from this description" works from typed text
