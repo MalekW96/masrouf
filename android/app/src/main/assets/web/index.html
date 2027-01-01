@@ -418,9 +418,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.6.1.0";
+const APP_VERSION="5.6.2.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Shop and Location are now two separate boxes when you add an expense","Location is never counted as missing, so you can leave it empty"];
+const RELEASE_NOTES=["Attachments: one Add Attachment button instead of four"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -2169,7 +2169,7 @@ async function setMainPhoto(file,d,ai){
 }
 
 /* ===================== attachments (receipt, items, screens…) ===================== */
-const ATT_KINDS={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Items"},checkout:{icon:"💻",label:"Screen"},other:{icon:"📎",label:"Other"}};
+const ATT_KINDS={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Items"},checkout:{icon:"💻",label:"Screen"},other:{icon:"📎",label:"Attachment"}};
 function attsOf(p){
   const a=[];
   if(p.thumb||p.photoPath||p.photoAssetId||p.photoData)a.push({id:"main",main:true,kind:ATT_KINDS[p.type]?p.type:"other",thumb:p.thumb,photoPath:p.photoPath,photoAssetId:p.photoAssetId,photoData:p.photoData});
@@ -2189,12 +2189,12 @@ function attsHTML(d){
   const list=attsOf(d);
   return `<div class="field"><label>Attachments${list.length?` (${list.length})`:""}</label>
     ${list.length?`<div class="atts">${list.map((a,i)=>`<div class="att"><img src="${esc(a.thumb||attSrc(a))}" data-full="${esc(attSrc(a))}" data-action="zoom" alt="${esc((ATT_KINDS[a.kind]||ATT_KINDS.other).label)}"><span class="ak">${(ATT_KINDS[a.kind]||ATT_KINDS.other).icon} ${(ATT_KINDS[a.kind]||ATT_KINDS.other).label}</span><button type="button" class="ax" data-action="att-remove" data-idx="${i}" aria-label="Remove attachment">×</button></div>`).join("")}</div>`:`<div class="hint" style="margin-bottom:8px">Nothing attached yet.</div>`}
-    <div class="attadd">${Object.entries(ATT_KINDS).map(([k,v])=>`<label class="btn ghost small">+ ${v.icon} ${v.label}<input type="file" accept="image/*" hidden data-att-kind="${k}"></label>`).join("")}</div></div>`;
+    <div class="attadd"><label class="btn ghost small">+ Add Attachment<input type="file" accept="image/*" hidden data-att-kind="other"></label></div></div>`;
 }
 async function addAttachment(file,kind){
   if(!file||!draft)return;
   const d=draft;let src=file;
-  if(kind==="receipt"){const r=await openScanner(file);if(r===null)return;if(r!=="orig")src=r}
+  {const r=await openScanner(file);if(r===null)return;if(r!=="orig")src=r}
   if(draft!==d)return;
   readForm();
   const att={id:"a_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,thumb:null,photoPath:null,photoAssetId:null,photoData:null};

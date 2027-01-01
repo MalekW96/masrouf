@@ -1,10 +1,9 @@
 {
-  "version": "5.6.1.0",
+  "version": "5.6.2.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "a0fbb71f632f2d2fec5a9ea0eba9d59a1763c639e1a912d846d5722b1963ec90",
+  "sha256": "cc3f50e711bc0dc90306c5ea81d204ee608f3ac09b6ed7546c49a58f6eba7d73",
   "notes": [
-    "Shop and Location are now two separate boxes when you add an expense",
-    "Location is never counted as missing, so you can leave it empty"
+    "Attachments: one Add Attachment button instead of four"
   ]
 }

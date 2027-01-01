@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.6.2.0 — 2027-01-01
+- Attachments: a single "+ Add Attachment" button replaces Receipt / Items / Screen / Other. Every attachment opens crop & scan, with "Use as is" to skip it. Older attachments keep their labels
+
 ## 5.6.1.0 — 2027-01-01
 - "What / where" split into two fields, Shop and Location. Location is back in the expense list, AI reading and CSV (locations saved before 5.6.0.0 reappear) but is optional: it never counts as a missing detail
 
