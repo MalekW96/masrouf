@@ -1,11 +1,11 @@
 {
-  "version": "5.5.0.0",
+  "version": "5.5.1.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "01ad77497e645c322b7ad909cabf0894e6ab941b5a3158c166b3d01dd6717911",
+  "sha256": "21d4a11f139b62cb9d6c7a8082b46334b9959d939cf23f0f80c59227f503db3b",
   "notes": [
-    "Year-end report: in the first week of January Masrouf tells you your PDF year in review is ready \u2014 charts by month, category, payment method and highlights",
-    "After you download it, one tap starts the new year with a clean budget (your old receipts stay saved)",
-    "Settings \u2192 Year-end report lets you create the report for any year"
+    "Year-end report now unlocks once every week of the old year is marked submitted (aim: by 3 January)",
+    "See what is left, review week by week, or mark the rest submitted in one tap",
+    "Reminders on 2 and 3 January until the year is finished; the clean budget still starts only after the PDF is downloaded"
   ]
 }

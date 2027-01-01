@@ -418,9 +418,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.5.0.0";
+const APP_VERSION="5.5.1.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Year-end report: in the first week of January Masrouf tells you your PDF year in review is ready — charts by month, category, payment method and highlights","After you download it, one tap starts the new year with a clean budget (your old receipts stay saved)","Settings → Year-end report lets you create the report for any year"];
+const RELEASE_NOTES=["Year-end report now unlocks once every week of the old year is marked submitted (aim: by 3 January)","See what is left, review week by week, or mark the rest submitted in one tap","Reminders on 2 and 3 January until the year is finished; the clean budget still starts only after the PDF is downloaded"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -2028,9 +2028,13 @@ function reminderItems(now){
       const d=parse(ym+"-01");d.setMonth(d.getMonth()+1);ym=ymOf(iso(d));
     }
   }
-  {const ny=+today.slice(0,4)+1,at=new Date(ny,0,2,10,0,0).getTime(),Y=ny-1;
-    if(at>now&&at-now<70*864e5&&!yrClosed(Y)&&S.purchases.some(p=>p.date&&p.date.startsWith(Y+"-")))
-      items.push({id:9000+Y%1000,at,title:`Your ${Y} report is ready`,body:`Download your year in review as a PDF and start ${ny} with a clean budget.`});}
+  {const ny=+today.slice(0,4)+1,Y=ny-1;
+    if(!yrClosed(Y)&&S.purchases.some(p=>p.date&&p.date.startsWith(Y+"-"))){
+      const ready=yrOpen(Y).length===0,add=(day,id,title,body)=>{const at=new Date(ny,0,day,10,0,0).getTime();if(at>now&&at-now<70*864e5)items.push({id,at,title,body})};
+      if(ready)add(2,9000+Y%1000,`Your ${Y} report is ready`,`Download your year in review as a PDF and start ${ny} with a clean budget.`);
+      else{add(2,9000+Y%1000,`Review ${Y} to unlock your report`,`Mark the last weeks of ${Y} as submitted — your PDF year in review is waiting.`);
+        add(3,9500+Y%1000,`Last day to finish ${Y}`,`Submit the remaining weeks today and your ${Y} report is ready.`)}
+    }}
   return items;
 }
 function syncReminders(){
@@ -2754,8 +2758,18 @@ document.addEventListener("click",async e=>{
   else if(act==="cal-reminders")addCalendarReminders();
   else if(act==="rep-calendar")addReportCalendar();
   else if(act==="year-report"){closeSheet();openYearReport(+a.dataset.y,false)}
+  else if(act==="year-goto"){closeSheet();S.view="weeks";S.monthCursor=a.dataset.ym;render();window.scrollTo(0,0)}
+  else if(act==="year-finalize"){
+    const Y=+a.dataset.y,open=yrOpen(Y);
+    if(await ask(`Mark all ${open.length} remaining week${open.length>1?"s":""} of ${Y} as submitted?`,"Mark submitted")){
+      const weeks={...S.reviews};open.forEach(w=>{weeks[w.key]=true});S.reviews=weeks;
+      try{await Store.put("reviews",{kind:"reviews",weeks})}catch(err){toast("Couldn't save",true);return}
+      render();openYearReport(Y,false);
+    }
+  }
+  else if(act==="year-force"){yrForce=+a.dataset.y;openYearReport(yrForce,false)}
   else if(act==="year-pdf"){
-    const Y=+a.dataset.y;a.disabled=true;try{
+    const Y=+a.dataset.y;if(!yrReady(Y)){openYearReport(Y,false);return}a.disabled=true;try{
       if(!yrCache||yrCache.Y!==Y)yrCache={Y,pages:yrPages(Y)};
       const ok=await yrDeliver(`Masrouf-${Y}-report.pdf`,yrPDF(yrCache.pages));
       if(ok)openYearReport(Y,true);
@@ -2898,14 +2912,20 @@ function yrDue(){
   const Y=y-1;if(yrClosed(Y)||(S.settings.yearSkip||[]).includes(Y))return null;
   return S.purchases.some(p=>p.date&&p.date.startsWith(Y+"-"))?Y:null;
 }
-function yrOpenWeeks(Y){
-  const ks=new Set();S.purchases.forEach(p=>{if(p.date&&p.date.startsWith(Y+"-")){const w=weekOf(p.date);if(!S.reviews[w.key])ks.add(w.key)}});return ks.size;
+function yrOpen(Y){
+  const m={};S.purchases.forEach(p=>{if(p.date&&p.date.startsWith(Y+"-")){const w=weekOf(p.date);if(!S.reviews[w.key])m[w.key]=w}});
+  return Object.values(m).sort((x,y)=>x.start<y.start?-1:1);
 }
+function yrIncomplete(Y){return S.purchases.filter(p=>p.date&&p.date.startsWith(Y+"-")&&missingOf(p).length)}
+function yrReady(Y){return yrOpen(Y).length===0||yrForce===Y}
+let yrForce=null;
 function yrNotice(){
   const Y=yrDue();if(!Y)return "";
-  const open=yrOpenWeeks(Y);
-  return `<div class="alert info"><span class="ic">🎆</span><div><strong>Your ${Y} report is ready</strong>${open?`${open} week${open>1?"s aren't":" isn't"} marked submitted yet, but you can already`:"All your expenses are submitted. You can now"} download your year in review as a PDF and start ${Y+1} with a clean budget.
+  const open=yrOpen(Y),inc=yrIncomplete(Y);
+  if(yrReady(Y))return `<div class="alert info"><span class="ic">🎆</span><div><strong>Your ${Y} report is ready</strong>All your ${Y} expenses are submitted. Download your year in review as a PDF, then start ${Y+1} with a clean budget.
     <div class="act"><button class="btn small" data-action="year-report" data-y="${Y}">Get my ${Y} report</button></div></div></div>`;
+  return `<div class="alert warn"><span class="ic">🎆</span><div><strong>Finish ${Y} by 3 January to get your report</strong>${open.length} week${open.length>1?"s":""} of ${Y} still need${open.length>1?"":"s"} to be marked submitted${inc.length?`, and ${inc.length} purchase${inc.length>1?"s are":" is"} missing details`:""}. Once everything is reviewed, your PDF report unlocks.
+    <div class="act"><button class="btn small" data-action="year-report" data-y="${Y}">See what's left</button></div></div></div>`;
 }
 function yrData(Y){
   const inY=p=>p.date&&p.date.startsWith(Y+"-"),v=p=>Number(p.amountUSD)||0,sum=a=>a.reduce((t,p)=>t+v(p),0);
@@ -3062,8 +3082,23 @@ async function yrDeliver(name,bytes){
 }
 let yrCache=null;
 function openYearReport(Y,exported){
+  const open=yrOpen(Y),inc=yrIncomplete(Y),closed=yrClosed(Y);
+  if(!yrReady(Y)){
+    const fmt=w=>`${shortDate(w.start)} – ${shortDate(w.end)}`;
+    openSheet(`<h3>🎆 ${Y} isn't finished yet</h3>
+      <div class="sub" style="margin-bottom:10px">Your report is built from the weeks you've submitted. Review all of ${Y} — ideally by 3 January — and the PDF unlocks.</div>
+      <div class="alert warn"><span class="ic">📅</span><div><strong>${open.length} week${open.length>1?"s":""} not submitted</strong>${open.slice(0,4).map(fmt).join(" · ")}${open.length>4?` · and ${open.length-4} more`:""}</div></div>
+      ${inc.length?`<div class="alert bad"><span class="ic">🧾</span><div><strong>${inc.length} purchase${inc.length>1?"s":""} missing details</strong>You can still submit those weeks, but the report is best with complete entries.</div></div>`:""}
+      <div class="actions" style="flex-direction:column;gap:10px;margin-top:12px">
+        <button class="btn" data-action="year-goto" data-ym="${ymOf(open[0].start)}">Review week by week</button>
+        ${inc.length?`<button class="btn ghost" data-action="open-edit" data-id="${esc(inc[0].id)}">Fix the first incomplete purchase</button>`:""}
+        <button class="btn ghost" data-action="year-finalize" data-y="${Y}">Mark all ${open.length} as submitted</button>
+        <button class="btn ghost" data-action="year-force" data-y="${Y}" style="font-size:13px">Create the report anyway</button>
+      </div>`);
+    return;
+  }
   if(!yrCache||yrCache.Y!==Y)yrCache={Y,pages:yrPages(Y)};
-  const d=yrData(Y),prev=yrCache.pages[0].toDataURL("image/jpeg",.8),closed=yrClosed(Y);
+  const d=yrData(Y),prev=yrCache.pages[0].toDataURL("image/jpeg",.8);
   openSheet(`<h3>🎆 Your ${Y} report</h3>
     <img src="${prev}" alt="Report preview" style="width:100%;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18);margin:4px 0 12px">
     <div class="sub" style="margin-bottom:12px">A 4-page PDF: the year at a glance, month by month, where it went, and highlights. ${d.n?`${d.n} purchases · ${usd0(d.total)}.`:"No spending was recorded this year."}</div>
@@ -3078,7 +3113,7 @@ function yrSettingsCard(){
   const ys=yrYears().reverse();if(!ys.length)return "";
   return `<section class="card"><h2>Year-end report</h2>
     <div class="sub" style="margin-bottom:10px">A PDF with charts of your whole year. Around New Year, Masrouf tells you when it's ready and can start the next year with a clean budget.</div>
-    ${ys.map(Y=>{const t=yrData(Y).total;return `<div class="swrow"><div class="swtx"><div class="swt">${Y}</div><div class="sub">${usd0(t)} spent${yrClosed(Y)?" · closed ✓":""}</div></div><button class="btn small" data-action="year-report" data-y="${Y}">Report</button></div>`}).join("")}
+    ${ys.map(Y=>{const t=yrData(Y).total;return `<div class="swrow"><div class="swtx"><div class="swt">${Y}</div><div class="sub">${usd0(t)} spent${yrClosed(Y)?" · closed ✓":yrOpen(Y).length?` · ${yrOpen(Y).length} week${yrOpen(Y).length>1?"s":""} to review`:" · all submitted ✓"}</div></div><button class="btn small" data-action="year-report" data-y="${Y}">Report</button></div>`}).join("")}
   </section>`;
 }
 async function yrStartFresh(Y){
