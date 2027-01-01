@@ -519,9 +519,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.7.0.0";
+const APP_VERSION="5.8.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Computer version redesigned as desktop software: toolbar with search, a new Expenses table you can sort and filter, and proper dialog windows","Keyboard shortcuts: Ctrl+N new expense, Ctrl+F search, Ctrl+S save, Ctrl+1 to 6 switch screens, Esc close","Drop or paste a receipt photo anywhere in the window to add it","The phone layout is unchanged"];
+const RELEASE_NOTES=["One account for Masrouf, I Got This and Storage Inventory: sign in with the same email and password","Signing in now brings the budget and expenses already on this device into your account","Erasing your Masrouf data no longer deletes your sign-in"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -676,6 +676,21 @@ const Store={
     }else{ids.forEach(id=>{const o=this.mem[id];this.mem[nid(id)]=stamp?{...o,_u:ts}:o;delete this.mem[id]});await this.persist()}
     return ids.length;
   },
+  /* moves this device's data into the signed-in account. Expenses are added; settings already in the account win
+     unless they are empty; reviewed weeks and own categories are combined. Throws before touching anything if offline. */
+  async bringIn(from,to){
+    const got=await Fire.fetchDocs(["settings","reviews"]),R=k=>got.has(k)?got.get(k).o:null;
+    const mine=k=>{const d=this.rawGet(from+k);if(!d)return null;const {id,_u,...o}=d;return o};
+    const own=o=>!!o&&(Number(o.monthlyBudget)>0||Object.keys(o.monthBudgets||{}).length>0||(o.accounts||[]).length>0);
+    const rs=R("settings"),ls=mine("settings"),rr=R("reviews"),lr=mine("reviews"),uni=k=>[...new Set([...((rs||{})[k]||[]),...((ls||{})[k]||[])])];
+    const keep=!rs||(own(ls)&&!own(rs))?ls:rs,fix=[];
+    if(keep){const m={...keep,customCats:uni("customCats"),customProjCats:uni("customProjCats")};
+      if(rs&&ls&&rs.startDate&&ls.startDate)m.startDate=rs.startDate<ls.startDate?rs.startDate:ls.startDate;fix.push(["settings",m])}
+    if(rr||lr)fix.push(["reviews",{kind:"reviews",weeks:{...((rr||{}).weeks||{}),...((lr||{}).weeks||{})}}]);
+    await this.movePrefix(from,to,true);
+    for(const [k,o] of fix)await this.putRaw(to+k,{...o,_u:Date.now()});
+    return keep===ls||!own(ls);
+  },
   moveDefaultTo(prefix){return this.movePrefix("",prefix,false)},
   async deletePrefix(prefix){
     const ids=this.rawDocs().filter(d=>d.id.startsWith(prefix)).map(d=>d.id);
@@ -767,6 +782,16 @@ const Auth={
     this.setSession(null);this.user=null;Store.prefix="";S.ready=false;S.purchases=[];S.projects=[];S.projPurchases=[];S.reviews={};S.settings={...DEFAULTS};
     closeSheet();this.toSignIn(null);render();window.scrollTo(0,0);
   },
+  /* which local data should follow the person into the account: a prefix, or null */
+  moveSrc(){const mv=$("#fbMove"),f=this.ui.moveFrom;return f!==undefined?f:(mv&&mv.checked&&this.hasDefaultData()?"":null)},
+  async bring(from){
+    if(from===null)return;
+    try{
+      const same=await Store.bringIn(from,FBPFX+Fire.sess.uid+"/");
+      if(from!==""){const lid=from.slice(UPFX.length,-1);await Store.putRaw(REG_ID,{kind:"users",list:this.users().filter(x=>x.id!==lid)})}
+      if(!same)setTimeout(()=>toast("Your expenses were added. Budget and My money came from your account."),2600);
+    }catch(e){toast("Couldn't move your existing data. It's still on this device — sign out and try again.",true)}
+  },
   async enterFb(){
     const s=Fire.sess;Store.prefix=FBPFX+s.uid+"/";
     try{await Fire.sync()}catch(e){}
@@ -783,6 +808,9 @@ function authHTML(){
   const u=Auth.ui,us=Auth.users();
   const msg=u.msg?`<div class="alert warn" style="margin:12px 0 0"><span class="ic">⚠️</span><div>${esc(u.msg)}</div></div>`:"";
   const cancel=Auth.back?`<button class="link" data-action="auth-cancel">Cancel</button>`:"";
+  const ONE=`<p class="sub" style="margin:0 0 14px">One account for Masrouf, I Got This and Storage Inventory: the same email and password in all three.</p>`;
+  const mv=u.moveFrom!==undefined?`<div class="hint" style="margin:6px 0">Your current budget and expenses will move into your account.</div>`
+      :Auth.hasDefaultData()?`<label class="check"><input type="checkbox" id="fbMove" ${u.move===false?"":"checked"}> Bring my existing budget and expenses into this account</label>`:"";
   let body="";
   if(u.view==="create"){
     body=`<h2>Create your account</h2>
@@ -808,16 +836,15 @@ function authHTML(){
       <button class="btn danger" style="width:100%" data-action="auth-reset">Erase ${esc(usr.name)} and start over</button>
       <div class="authlinks"><button class="link" data-action="auth-back-login">← Try again</button></div>`;
   }else if(u.view==="fb-login"){
-    body=`<h2>Sign in</h2>
+    body=`<h2>Sign in</h2>${ONE}
       <div class="field"><label>Email</label><input id="fbEmail" type="email" inputmode="email" autocomplete="email" value="${esc(u.email||"")}" placeholder="you@example.com"></div>
       <div class="field"><label>Password</label><input id="fbPw" type="password" autocomplete="current-password"></div>
+      ${mv}
       <label class="check"><input type="checkbox" id="fbKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
       ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-fb-login">Sign in</button>
-      <div class="authlinks"><button class="link" data-action="auth-fb-forgot-view">Forgot password?</button><button class="link" data-action="auth-back">← Back</button></div>`;
+      <div class="authlinks"><button class="link" data-action="auth-fb-forgot-view">Forgot password?</button><button class="link" data-action="auth-fb-create-view">Create an account</button>${Auth.back?cancel:`<button class="link" data-action="auth-back">← Back</button>`}</div>`;
   }else if(u.view==="fb-create"){
-    const mv=u.moveFrom!==undefined?`<div class="hint" style="margin:6px 0">Your current budget and expenses will move into the new account.</div>`
-      :Auth.hasDefaultData()?`<label class="check"><input type="checkbox" id="fbMove" ${u.move===false?"":"checked"}> Bring my existing budget and expenses into this account</label>`:"";
-    body=`<h2>Create a synced account</h2>
+    body=`<h2>Create your account</h2>${ONE}
       <div class="field"><label>Email</label><input id="fbEmail" type="email" inputmode="email" autocomplete="email" value="${esc(u.email||"")}" placeholder="you@example.com"></div>
       <div class="field"><label>Password</label><input id="fbPw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
       <div class="field"><label>Repeat password</label><input id="fbPw2" type="password" autocomplete="new-password"></div>
@@ -825,7 +852,7 @@ function authHTML(){
       <label class="check"><input type="checkbox" id="fbKeep" ${u.keep===false?"":"checked"}> Keep me signed in on this device</label>
       ${msg}<button class="btn" style="width:100%;margin-top:14px" data-action="auth-fb-create">Create account</button>
       <div class="hint" style="margin-top:8px">Use a real email — it's how you'll reset your password if you forget it.</div>
-      <div class="authlinks">${Auth.back?cancel:`<button class="link" data-action="auth-back">← Back</button>`}</div>`;
+      <div class="authlinks"><button class="link" data-action="auth-fb-login-view">I already have one</button>${Auth.back?cancel:`<button class="link" data-action="auth-back">← Back</button>`}</div>`;
   }else if(u.view==="fb-forgot"){
     body=`<h2>Forgot your password?</h2>
       <p style="font-size:14px;margin:0 0 10px">Enter your account email and we'll send you a link to choose a new password.</p>
@@ -836,8 +863,8 @@ function authHTML(){
   }else{
     body=`<h2>Welcome to Masrouf</h2>
       <div class="choices">
-      <button type="button" class="choice" data-action="auth-fb-login-view"><span class="ci">☁️</span><div><b>Sign in</b><span>Email + password · your data follows you to every device</span></div></button>
-      <button type="button" class="choice" data-action="auth-fb-create-view"><span class="ci">✨</span><div><b>Create a synced account</b><span>Syncs across devices · reset your password by email</span></div></button>
+      <button type="button" class="choice" data-action="auth-fb-login-view"><span class="ci">☁️</span><div><b>Sign in</b><span>The same email and password as I Got This and Storage Inventory</span></div></button>
+      <button type="button" class="choice" data-action="auth-fb-create-view"><span class="ci">✨</span><div><b>Create an account</b><span>Works in all three apps and syncs across devices</span></div></button>
       ${us.map(x=>`<button type="button" class="choice" data-action="auth-pick" data-id="${esc(x.id)}"><span class="ci">👤</span><div><b>${esc(x.name)}</b><span>Device-only account · tap to sign in</span></div></button>`).join("")}
       <button type="button" class="choice" data-action="auth-create-view"><span class="ci">📱</span><div><b>Create a device-only account</b><span>Password on this device, no sync</span></div></button></div>
       <div class="authlinks"><button class="link" data-action="auth-guest">Use without an account</button>${cancel}</div>`;
@@ -924,16 +951,17 @@ async function authAction(act,a){
     }catch(e){$("#dlMsg").textContent="Couldn't delete. Please try again.";return}
     Auth.leave();toast("Account deleted");
   }
-  else if(act==="auth-fb-login-view"){Auth.ui={view:"fb-login",email:ui.email||""};render()}
-  else if(act==="auth-fb-create-view"){Auth.ui={view:"fb-create",email:ui.email||""};render()}
-  else if(act==="auth-fb-forgot-view"){Auth.ui={view:"fb-forgot",email:(($("#fbEmail")||{}).value||ui.email||"").trim()};render()}
+  else if(act==="auth-fb-login-view"){Auth.ui={view:"fb-login",email:ui.email||"",moveFrom:ui.moveFrom};render()}
+  else if(act==="auth-fb-create-view"){Auth.ui={view:"fb-create",email:ui.email||"",moveFrom:ui.moveFrom};render()}
+  else if(act==="auth-fb-forgot-view"){Auth.ui={view:"fb-forgot",email:(($("#fbEmail")||{}).value||ui.email||"").trim(),moveFrom:ui.moveFrom};render()}
   else if(act==="auth-fb-login"){
-    const email=$("#fbEmail").value.trim(),pw=$("#fbPw").value,keep=$("#fbKeep").checked;
-    Auth.ui={...ui,email,keep};
+    const email=$("#fbEmail").value.trim(),pw=$("#fbPw").value,keep=$("#fbKeep").checked,mv=$("#fbMove");
+    Auth.ui={...ui,email,keep,move:mv?mv.checked:ui.move};
     if(!looksEmail(email))return authErr("Enter a valid email address.");
     if(!pw)return authErr("Enter your password.");
-    const done=busyBtn(a,"Signing in…");
+    const from=Auth.moveSrc(),done=busyBtn(a,"Signing in…");
     try{await Fire.signIn(email,pw,keep)}catch(e){done();return authErr(e.message||"Couldn't sign in.")}
+    await Auth.bring(from);
     await Auth.enterFb();toast("Signed in as "+email);
   }
   else if(act==="auth-fb-create"){
@@ -942,15 +970,9 @@ async function authAction(act,a){
     if(!looksEmail(email))return authErr("Enter a valid email address.");
     if(pw.length<6)return authErr("Password must be at least 6 characters.");
     if(pw!==pw2)return authErr("The two passwords don't match.");
-    const done=busyBtn(a,"Creating…");
+    const from=Auth.moveSrc(),done=busyBtn(a,"Creating…");
     try{await Fire.signUp(email,pw,keep)}catch(e){done();return authErr(e.message||"Couldn't create the account.")}
-    const from=ui.moveFrom!==undefined?ui.moveFrom:(mv&&mv.checked&&Auth.hasDefaultData()?"":null);
-    if(from!==null){
-      try{
-        await Store.movePrefix(from,FBPFX+Fire.sess.uid+"/",true);
-        if(from!==""){const lid=from.slice(UPFX.length,-1);await Store.putRaw(REG_ID,{kind:"users",list:Auth.users().filter(x=>x.id!==lid)})}
-      }catch(e){toast("Couldn't move your existing data — it's still on this device",true)}
-    }
+    await Auth.bring(from);
     await Auth.enterFb();toast("Account created — welcome!");
   }
   else if(act==="auth-fb-send"){
@@ -958,9 +980,9 @@ async function authAction(act,a){
     if(!looksEmail(email))return authErr("Enter a valid email address.");
     const done=busyBtn(a,"Sending…");
     try{await Fire.sendReset(email)}catch(e){done();return authErr(String(e.code).startsWith("EMAIL_NOT_FOUND")?"There's no account with that email.":(e.message||"Couldn't send the email."))}
-    Auth.ui={view:"fb-forgot",email,sent:true};render();
+    Auth.ui={view:"fb-forgot",email,sent:true,moveFrom:ui.moveFrom};render();
   }
-  else if(act==="auth-fb-upgrade"){Auth.back=Auth.state;Auth.state="locked";Auth.ui={view:"fb-create",moveFrom:Store.prefix};render();window.scrollTo(0,0)}
+  else if(act==="auth-fb-upgrade"){Auth.back=Auth.state;Auth.state="locked";Auth.ui={view:"fb-login",moveFrom:Store.prefix};render();window.scrollTo(0,0)}
   else if(act==="auth-fb-sync"){busyBtn(a,"Syncing…");await Fire.sync();render();toast(Fire.status==="ok"?"Everything is up to date":(Fire.err||"Couldn't sync"),Fire.status!=="ok")}
   else if(act==="auth-fb-signout"){
     if(!await ask("Sign out of "+Auth.user.email+"? Your budget stays safe in your account — sign in again to get it back.","Sign out"))return;
@@ -972,7 +994,7 @@ async function authAction(act,a){
     Auth.fbLeave();
   }
   else if(act==="auth-fb-chpw"){
-    openSheet(`<h3>Change password</h3>
+    openSheet(`<h3>Change password</h3><p class="sub" style="margin:0 0 12px">This changes it for I Got This and Storage Inventory too. Your other devices will ask you to sign in again.</p>
       <div class="field"><label>Current password</label><input id="fcOld" type="password" autocomplete="current-password"></div>
       <div class="field"><label>New password</label><input id="fcNew" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
       <div class="field"><label>Repeat new password</label><input id="fcNew2" type="password" autocomplete="new-password"></div>
@@ -990,18 +1012,18 @@ async function authAction(act,a){
     closeSheet();toast("Password changed");
   }
   else if(act==="auth-fb-del"){
-    openSheet(`<h3>Delete this account?</h3><p style="font-size:14px;margin:0 0 12px">This permanently erases <b>${esc(Auth.user.email)}</b> and all of its budget, expenses and settings — online and on this device. Make a backup first if you might need it.</p>
+    openSheet(`<h3>Erase your Masrouf data?</h3><p style="font-size:14px;margin:0 0 12px">This permanently erases the Masrouf budget, expenses and settings of <b>${esc(Auth.user.email)}</b>, online and on all your devices. Your sign-in, I Got This and Storage Inventory are not touched. Make a backup first if you might need it.</p>
       <div class="field"><label>Type your password to confirm</label><input id="fdOld" type="password" autocomplete="current-password"></div>
       <div id="fdMsg" class="hint" style="color:var(--bad);min-height:18px"></div>
-      <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn danger" data-action="auth-fb-del-go">Delete forever</button></div>`);
+      <div class="actions"><button class="btn ghost" data-action="close">Cancel</button><button class="btn danger" data-action="auth-fb-del-go">Erase Masrouf data</button></div>`);
   }
   else if(act==="auth-fb-del-go"){
     const pw=$("#fdOld").value;if(!pw){$("#fdMsg").textContent="Enter your password.";return}
-    const done=busyBtn(a,"Deleting…");
-    try{await Fire.deleteAccount(pw)}catch(e){done();$("#fdMsg").textContent=e.message||"Couldn't delete the account.";return}
+    const done=busyBtn(a,"Erasing…");
+    try{await Fire.eraseData(pw)}catch(e){done();$("#fdMsg").textContent=e.message||"Couldn't erase the data.";return}
     for(const pp of allP())dropFiles(photoNames(pp));
     try{await Store.deletePrefix(Store.prefix)}catch(e){}
-    Auth.fbLeave();toast("Account deleted");
+    Auth.fbLeave();toast("Masrouf data erased");
   }
 }
 function busyBtn(a,t){
@@ -1013,7 +1035,7 @@ function accountCardHTML(){
   const us=Auth.users(),where=Store.mode==="cloud"?"Claude account":"device";
   if(Auth.user&&Auth.user.fb)return `<section class="card"><h2>Account</h2>
     <div><b>☁️ ${esc(Auth.user.email)}</b><div class="sub" id="fbStatus">${esc(Fire.statusText())}</div></div>
-    <div class="btnrow"><button class="btn small" data-action="auth-fb-sync">Sync now</button><button class="btn small ghost" data-action="auth-fb-signout">Sign out</button><button class="btn small ghost" data-action="auth-fb-chpw">Change password</button><button class="btn small ghost" data-action="auth-fb-del">Delete account</button></div>
+    <div class="btnrow"><button class="btn small" data-action="auth-fb-sync">Sync now</button><button class="btn small ghost" data-action="auth-fb-signout">Sign out</button><button class="btn small ghost" data-action="auth-fb-chpw">Change password</button><button class="btn small ghost" data-action="auth-fb-del">Erase Masrouf data</button></div>
     <div class="hint">Your budget and expenses sync to your account, so every device you sign in on shows the same data. Receipt photos sync as thumbnails — full-size photos stay on the device that took them. Forgot your password? Tap "Forgot password?" on the sign-in screen and we'll email you a reset link.</div></section>`;
   if(Auth.user)return `<section class="card"><h2>Account</h2>
     <div><b>👤 ${esc(Auth.user.name)}</b><div class="sub">Device-only account. Its budget and expenses are separate from other accounts on this ${where}.</div></div>
@@ -1026,7 +1048,9 @@ function accountCardHTML(){
 }
 
 /* ===================== synced accounts via Firebase (v2.1) ===================== */
-const FB={apiKey:"AIzaSyCkvvy7XWVlrCaCmWHeQCiJo7khiwEjjJs",projectId:"masrouf-16004"};
+/* one account for Masrouf, I Got This and Storage Inventory: they share this project, each in its own folder
+   (Masrouf: users/<uid>/docs). Until 5.7 Masrouf used its own project, masrouf-16004. */
+const FB={apiKey:"AIzaSyDMKtV9uIkopONzbdwYxdlKBFnbnVIqTFs",projectId:"storageinventory-fd8ca"};
 const FBPFX="fb_";
 const FB_AUTH="https://identitytoolkit.googleapis.com/v1/accounts:";
 const FB_ROOT=`projects/${FB.projectId}/databases/(default)/documents`;
@@ -1034,7 +1058,7 @@ const FB_DOCS=`https://firestore.googleapis.com/v1/${FB_ROOT}`;
 const looksEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 function fbMsg(c){
   c=String(c||"");
-  const m={EMAIL_EXISTS:"That email already has an account. Sign in instead.",INVALID_LOGIN_CREDENTIALS:"Wrong email or password.",INVALID_PASSWORD:"Wrong email or password.",EMAIL_NOT_FOUND:"Wrong email or password.",
+  const m={EMAIL_EXISTS:"That email already has an account, maybe from I Got This or Storage Inventory. Sign in with that password instead.",INVALID_LOGIN_CREDENTIALS:"Wrong email or password.",INVALID_PASSWORD:"Wrong email or password.",EMAIL_NOT_FOUND:"Wrong email or password.",
     INVALID_EMAIL:"That email address doesn't look right.",MISSING_EMAIL:"Enter your email address.",MISSING_PASSWORD:"Enter your password.",USER_DISABLED:"This account has been disabled.",
     OPERATION_NOT_ALLOWED:"Email sign-in isn't switched on for this app yet.",CREDENTIAL_TOO_OLD_LOGIN_AGAIN:"Please sign out, sign in again and retry.",
     TOKEN_EXPIRED:"Your sign-in expired. Please sign in again.",INVALID_REFRESH_TOKEN:"Your sign-in expired. Please sign in again.",USER_NOT_FOUND:"This account no longer exists.",
@@ -1062,11 +1086,11 @@ const Fire={
   sess:null,keep:true,status:"idle",last:0,err:"",busy:null,again:false,pushT:null,wired:false,
   loadSess(){
     let v=null,keep=true;
-    try{v=localStorage.getItem("masrouf_fb");if(!v){v=sessionStorage.getItem("masrouf_fb");keep=false}}catch(e){}
+    try{v=localStorage.getItem("masrouf_fb2");if(!v){v=sessionStorage.getItem("masrouf_fb2");keep=false}}catch(e){}
     try{this.sess=v?JSON.parse(v):null}catch(e){this.sess=null}
     this.keep=keep;return this.sess;
   },
-  saveSess(){try{localStorage.removeItem("masrouf_fb");sessionStorage.removeItem("masrouf_fb");if(this.sess)(this.keep?localStorage:sessionStorage).setItem("masrouf_fb",JSON.stringify(this.sess))}catch(e){}},
+  saveSess(){try{localStorage.removeItem("masrouf_fb2");sessionStorage.removeItem("masrouf_fb2");if(this.sess)(this.keep?localStorage:sessionStorage).setItem("masrouf_fb2",JSON.stringify(this.sess))}catch(e){}},
   setSess(j,keep,email){
     this.sess={uid:j.localId,email:j.email||email,refresh:j.refreshToken,id:j.idToken,exp:Date.now()+Number(j.expiresIn||3600)*1000};
     this.keep=keep!==false;this.saveSess();
@@ -1104,11 +1128,11 @@ const Fire={
     const j=await this.call(FB_AUTH+"update?key="+FB.apiKey,"POST",{idToken:v.idToken,password:newPw,returnSecureToken:true});
     this.setSess(j,this.keep,this.sess.email);
   },
-  async deleteAccount(pw){
-    const v=await this.verify(pw);
-    const ids=[...(await this.listMeta()).keys()];
-    await this.commit(ids.map(id=>({delete:`${FB_ROOT}/users/${this.sess.uid}/docs/${encodeURIComponent(id)}`})));
-    await this.call(FB_AUTH+"delete?key="+FB.apiKey,"POST",{idToken:v.idToken});
+  /* only Masrouf's folder: the sign-in is shared with the other apps. Marked as deleted so other devices drop their copy too. */
+  async eraseData(pw){
+    await this.verify(pw);
+    const now=Date.now(),ids=[...(await this.listMeta())].filter(([,m])=>!m.del).map(([id])=>id);
+    await this.commit(ids.map(id=>this.wr(id,"",now,true)));
     this.clearTombs();
   },
   /* ---- Firestore ---- */

@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.8.0.0 — 2027-01-01
+- One account for Masrouf, I Got This and Storage Inventory: Masrouf now uses the shared Firebase project (storageinventory-fd8ca), in its own folder users/<uid>/docs. The former project masrouf-16004 had no accounts
+- Signing in (not only creating an account) can bring this device's data along. Expenses are added; the account's budget and My money win unless they are empty; reviewed weeks and own categories are combined
+- A device-only account can move into an existing shared account
+- "Delete account" became "Erase Masrouf data": it clears Masrouf on all devices and leaves the sign-in and the other apps alone
+
 ## 5.7.0.0 — 2027-01-01
 - Computer layout (960 px and wider) redesigned as desktop software: neutral flat surfaces, system font, side bar with account status, sticky toolbar with search, bell and New expense
 - New Expenses screen (computer only): full table with search, date/category/payment/project filters, "Needs details", sortable columns and a running total. Expense lists elsewhere are tables too
