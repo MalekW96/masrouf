@@ -1,9 +1,12 @@
 {
-  "version": "5.6.3.0",
+  "version": "5.7.0.0",
   "minShell": "1.0.0.0",
   "file": "masrouf.html",
-  "sha256": "9f364b9ffa1d33f4cde3ed745cd874ba07978cf893f6e7bd1a8f1c0947438dc4",
+  "sha256": "0c355818237e01ec1fb9dfb5f079784b8f7ee30f049c5e3b4a7a195b416b6a34",
   "notes": [
-    "Computer version: tidier side menu, and the Windows installer now runs natively on ARM PCs"
+    "Computer version redesigned as desktop software: toolbar with search, a new Expenses table you can sort and filter, and proper dialog windows",
+    "Keyboard shortcuts: Ctrl+N new expense, Ctrl+F search, Ctrl+S save, Ctrl+1 to 6 switch screens, Esc close",
+    "Drop or paste a receipt photo anywhere in the window to add it",
+    "The phone layout is unchanged"
   ]
 }

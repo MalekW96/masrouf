@@ -116,7 +116,7 @@ function ensureTray() {
 }
 function createWindow() {
   win = new BrowserWindow({
-    width: 1180, height: 820, minWidth: 420, minHeight: 600, backgroundColor: "#fff7ea", title: "Masrouf",
+    width: 1320, height: 860, minWidth: 420, minHeight: 600, backgroundColor: "#f3f5f4", title: "Masrouf",
     icon: iconImage(), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true }
   });

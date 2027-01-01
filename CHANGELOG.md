@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.7.0.0 — 2027-01-01
+- Computer layout (960 px and wider) redesigned as desktop software: neutral flat surfaces, system font, side bar with account status, sticky toolbar with search, bell and New expense
+- New Expenses screen (computer only): full table with search, date/category/payment/project filters, "Needs details", sortable columns and a running total. Expense lists elsewhere are tables too
+- Overview, Weeks and Analytics use a main column and a side column; Settings has a section list; sheets are centred dialogs with a two-column expense form
+- Shortcuts: Ctrl+N, Ctrl+F, Ctrl+S, Ctrl+1–6, Esc (asks before discarding typed changes). Drop or paste an image to add a receipt, or to attach it to the open expense
+- Phone layout unchanged
+
 ## 5.6.3.0 — 2027-01-01
 - Desktop layout: side menu buttons no longer stretch to fill the window height; selected item uses the same soft green as the phone
 - Windows installer now contains both x64 and arm64 builds and installs the one that matches the PC
