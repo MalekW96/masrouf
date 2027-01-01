@@ -418,9 +418,9 @@ nav.bottom button .i svg{width:23px;height:23px;display:block}
 
 <script>
 /* ===================== app version (bump on every release) ===================== */
-const APP_VERSION="5.5.1.0";
+const APP_VERSION="5.6.0.0";
 const MIN_SHELL="1.0.0.0"; /* lowest Android/iOS shell this page needs; bump only when native code changes */
-const RELEASE_NOTES=["Year-end report now unlocks once every week of the old year is marked submitted (aim: by 3 January)","See what is left, review week by week, or mark the rest submitted in one tap","Reminders on 2 and 3 January until the year is finished; the clean budget still starts only after the PDF is downloaded"];
+const RELEASE_NOTES=["Add your own categories: open Category on any expense and pick New category","Location is gone — What / where is all you need, and expenses that were only missing a location now count as complete"];
 const UPDATE_URL="https://malekw96.github.io/masrouf/update.json";
 const RELEASES_PAGE="https://github.com/MalekW96/masrouf/releases/latest";
 const AI_MODEL="claude-sonnet-5-5";
@@ -428,7 +428,10 @@ const AI_MODEL="claude-sonnet-5-5";
 const CATS=["Groceries","Dining & cafés","Fuel & transport","Generator & electricity","Utilities & telecom","Rent & housing","Health & pharmacy","Household","Clothing & personal","Education","Kids","Entertainment","Gifts & family","Other"];
 const PAY=["Cash (USD)","Cash (LBP)","Card","Bank transfer","Wallet app (Whish/OMT)","Other"];
 const PCATS=["Materials","Labor","Equipment & tools","Services & fees","Transport","Permits & paperwork","Food & drinks","Other"];
-const catsFor=d=>d&&d.projectId?PCATS:CATS;
+const catKey=d=>d&&d.projectId?"customProjCats":"customCats";
+const customCats=k=>Array.isArray(S.settings[k])?S.settings[k]:[];
+/* built-in categories plus the user's own; "Other" stays last */
+const catsFor=d=>{const b=d&&d.projectId?PCATS:CATS;return [...b.slice(0,-1),...customCats(catKey(d)),b[b.length-1]]};
 const allP=()=>S.purchases.concat(S.projPurchases);
 const TYPES={receipt:{icon:"🧾",label:"Receipt"},items:{icon:"🛍️",label:"Item photo"},checkout:{icon:"📱",label:"Checkout screen"},note:{icon:"✍️",label:"Just a description"}};
 const DEFAULTS={kind:"settings",hideMoney:false,monthlyBudget:0,aiInsights:{},rate:89500,warnPct:85,remindDays:1,monthBudgets:{},startDate:null,accounts:[],aiRange:null};
@@ -1171,7 +1174,6 @@ function missingOf(p){
   if(p.type!=="note"&&!p.photoAssetId&&!p.photoPath&&!p.thumb&&!(p.attachments&&p.attachments.length))m.push("photo");
   if(p.type==="note"&&!(p.description||p.notes||"").trim())m.push("description");
   if(!p.merchant)m.push("what / where");
-  if(!p.location)m.push("location");
   if(!p.date)m.push("date");
   if(!(Number(p.amount)>0))m.push("amount");
   if(!p.category)m.push("category");
@@ -1839,7 +1841,7 @@ function itemHTML(p){
   const img=p.thumb?`<img class="thumb" src="${esc(p.thumb)}" alt="">`:`<div class="thumb">${(TYPES[p.type]||{}).icon||"🧾"}</div>`;
   return `<button class="item" data-action="open-edit" data-id="${esc(p.id)}">${img}
     <div class="mid"><div class="t1">${miss.length?'<span class="dot" title="Incomplete"></span>':""}${esc(p.merchant||"Untitled purchase")}${attsOf(p).length>1?`<span class="clip">📎 ${attsOf(p).length}</span>`:""}</div>
-    <div class="t2">${esc(p.category||"No category")} · ${p.date?shortDate(p.date):"no date"}${p.location?" · "+esc(p.location):""}</div>${(p.description||p.notes)?`<div class="t3">${esc(p.description||p.notes)}</div>`:""}</div>
+    <div class="t2">${esc(p.category||"No category")} · ${p.date?shortDate(p.date):"no date"}</div>${(p.description||p.notes)?`<div class="t3">${esc(p.description||p.notes)}</div>`:""}</div>
     <div class="amt">${p.amount?esc(fmtOrig(p)):"—"}${p.currency==="LBP"&&p.amount?`<small>${usd(p.amountUSD)}</small>`:""}</div></button>`;
 }
 
@@ -1885,6 +1887,7 @@ function renderSettings(){
     <select id="setRemind">${[[0,"On the last day"],[1,"1 day before"],[2,"2 days before"],[3,"3 days before"]].map(([v,l])=>`<option value="${v}" ${Number(s.remindDays)===v?"selected":""}>${l}</option>`).join("")}</select></div>
     <div class="hint">Weeks run Monday–Sunday and are split at month boundaries, so every week belongs to exactly one month.</div>
   </section>
+  ${catsCardHTML()}
   ${yrSettingsCard()}
   <section class="card"><h2>Notifications</h2>
     ${[["notifyDaily","End-of-day report","Every evening at 9 pm — what you spent today."],["notifyWeekly","End-of-week report","When each week closes (8 pm) — total, change from last week, top category."],["notifyMonthly","End-of-month report","On the last day of the month (8:30 pm) — total, budget used, top category."]].map(([k,t,sub])=>`<div class="swrow"><div class="swtx"><div class="swt">${t}</div><div class="sub">${sub}</div></div><button type="button" class="sw${s[k]?" on":""}" role="switch" aria-checked="${s[k]?"true":"false"}" aria-label="${t}" data-action="rep-toggle" data-k="${k}"><i></i></button></div>`).join("")}
@@ -2123,7 +2126,7 @@ function openAdd(pid){
   addProjectId=pid||null;
   openSheet(`<h3>What are you capturing?</h3><div class="choices">
     ${Object.entries(TYPES).filter(([k])=>k!=="note").map(([k,v])=>`<label class="choice"><span class="ci">${v.icon}</span><div><b>${v.label}</b><span>${
-      k==="receipt"?"Paper or printed receipt — AI reads store, location, date and total":
+      k==="receipt"?"Paper or printed receipt — AI reads store, date and total":
       k==="items"?"No receipt? Photograph what you bought":"Online order, app or POS screen"}</span></div>
       <input type="file" accept="image/*" data-photo-type="${k}"></label>`).join("")}
     <button type="button" class="choice" data-action="add-note"><span class="ci">${TYPES.note.icon}</span><div><b>${TYPES.note.label}</b><span>No photo — just type what you bought</span></div></button>
@@ -2486,7 +2489,6 @@ function renderForm(){
   const d=draft,miss=missingOf({...d,thumb:d.thumb||d._previewURL});
   const photoSrc=d._previewURL||d.photoPath||(d.photoAssetId?"/_blob/"+d.photoAssetId:d.photoData||d.thumb);
   const ai=d._ai||{};
-  const locs=[...new Set(S.purchases.map(p=>p.location).filter(Boolean))].slice(0,30);
   const merch=[...new Set(S.purchases.map(p=>p.merchant).filter(Boolean))].slice(0,30);
   const isNote=d.type==="note";
   const descField=()=>`<div class="field ${miss.includes("description")?"miss":""}"><label>${isNote?"Description":"Description (optional)"}</label><textarea id="fDescription" rows="${isNote?3:2}" placeholder="${isNote?"What did you buy? e.g. 2 bags of rice and olive oil from the corner shop":"Anything worth remembering — e.g. birthday dinner for mom, monthly generator top-up"}">${esc(d.description)}</textarea></div>`;
@@ -2499,10 +2501,9 @@ function renderForm(){
       ai.state==="err"?`<div class="aistatus err">${esc(ai.msg)}</div>`:""}
     ${projPicker("fProject",d.projectId||null).replace(">Add to<",">Belongs to<")}
     ${isNote?descField():""}
-    ${f("merchant","What / where (store, service or item)",`<input id="fMerchant" list="dlMerch" value="${esc(d.merchant)}" placeholder="e.g. Spinneys, Generator subscription"><datalist id="dlMerch">${merch.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
-    ${f("location","Location",`<input id="fLocation" list="dlLoc" value="${esc(d.location)}" placeholder="e.g. Achrafieh, Beirut · or Online"><datalist id="dlLoc">${locs.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
+    ${f("merchant","What / where",`<input id="fMerchant" list="dlMerch" value="${esc(d.merchant)}" placeholder="e.g. Spinneys, Generator subscription"><datalist id="dlMerch">${merch.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`)}
     <div class="two">${f("date","Date",`<input type="date" id="fDate" value="${esc(d.date)}">`)}
-    ${f("category","Category",`<select id="fCategory"><option value="">Choose…</option>${catsFor(d).map(c=>`<option ${d.category===c?"selected":""}>${esc(c)}</option>`).join("")}</select>`)}</div>
+    ${f("category","Category",`<select id="fCategory"><option value="">Choose…</option>${(d.category&&!catsFor(d).includes(d.category)?[d.category]:[]).concat(catsFor(d)).map(c=>`<option ${d.category===c?"selected":""}>${esc(c)}</option>`).join("")}<option value="__new">＋ New category…</option></select>`)}</div>
     ${f("amount","Amount",`<div class="amtrow"><input type="number" inputmode="decimal" step="any" id="fAmount" value="${esc(d.amount)}" placeholder="0"><select id="fCurrency"><option ${d.currency==="USD"?"selected":""}>USD</option><option ${d.currency==="LBP"?"selected":""}>LBP</option></select></div>
       <div class="hint" id="amtHint">${amtHintText(d)}</div>`)}
     ${f("payment","Paid with",payWithHTML(d))}
@@ -2518,7 +2519,7 @@ function openSheetKeep(html){const y=$("#sheet").scrollTop;openSheet(html);$("#s
 function readForm(){
   if(!draft)return;
   const g=id=>{const el=$("#"+id);return el?el.value:undefined};
-  const map={merchant:"fMerchant",location:"fLocation",date:"fDate",category:"fCategory",amount:"fAmount",projectId:"fProject",currency:"fCurrency",accountId:"fPayment",items:"fItems",description:"fDescription"};
+  const map={merchant:"fMerchant",date:"fDate",category:"fCategory",amount:"fAmount",projectId:"fProject",currency:"fCurrency",accountId:"fPayment",items:"fItems",description:"fDescription"};
   for(const [k,id] of Object.entries(map)){const v=g(id);if(v!==undefined)draft[k]=v.trim?v.trim():v}
   if(draft.projectId==='')draft.projectId=null;
 }
@@ -2529,13 +2530,12 @@ function aiPrompt(type,cats=CATS){
 Photo type: ${type==="receipt"?"a paper/printed RECEIPT":type==="items"?"a photo of PURCHASED ITEMS (no receipt)":"a CHECKOUT SCREEN (online order, app, or POS display)"}.
 
 Return ONLY a JSON object, no prose, with exactly these keys:
-{"merchant": string|null, "location": string|null, "date": "YYYY-MM-DD"|null, "total": number|null, "currency": "USD"|"LBP"|null,
+{"merchant": string|null, "date": "YYYY-MM-DD"|null, "total": number|null, "currency": "USD"|"LBP"|null,
  "category": one of ${JSON.stringify(cats)} or null, "items": [string], "payment": one of ${JSON.stringify(PAY)} or null, "note": string}
 
 Rules:
 - Never invent values that are not visible. Use null when unsure.
 - merchant: store or service name as printed. For item photos, a short description of what was bought if no store is visible (e.g. "2 bags of rice, olive oil").
-- location: branch / street / area / city as printed (e.g. "Spinneys Achrafieh, Beirut"). For online orders use "Online". Null if not shown.
 - date: Lebanese receipts usually print DD/MM/YYYY — convert to YYYY-MM-DD. Null if not shown.
 - total: the final amount paid, as a plain number (no separators). Many Lebanese receipts show both LBP and USD totals: if the receipt shows which currency was paid, use that; otherwise prefer the USD total if one is printed. LBP amounts are large (e.g. 1250000).
 - items: up to 15 short item lines, each like "Milk 1L x2 — 3.50".
@@ -2566,7 +2566,6 @@ async function runAI(blob,type){
 function applyAI(o){
   const set=(k,v)=>{if(v!==null&&v!==undefined&&v!==""&&!touched.has(k))draft[k]=v};
   set("merchant",typeof o.merchant==="string"?o.merchant.slice(0,120):null);
-  set("location",typeof o.location==="string"?o.location.slice(0,120):null);
   if(typeof o.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(o.date))set("date",o.date);
   if(typeof o.total==="number"&&o.total>0)set("amount",String(o.total));
   if(o.currency==="USD"||o.currency==="LBP")set("currency",o.currency);
@@ -2655,6 +2654,27 @@ function askNumber(text,val){return new Promise(r=>{$("#dlgText").innerHTML=`${e
   $("#dlgYes").textContent="Save";$("#dialog").classList.add("on");setTimeout(()=>$("#dlgNum")&&$("#dlgNum").focus(),50);
   const done=v=>{$("#dialog").classList.remove("on");$("#dlgYes").onclick=$("#dlgNo").onclick=null;r(v)};
   $("#dlgYes").onclick=()=>done($("#dlgNum").value);$("#dlgNo").onclick=()=>done(null)})}
+
+function askText(text,ph,yes="Add"){return new Promise(r=>{$("#dlgText").innerHTML=`${esc(text)}<input type="text" id="dlgStr" maxlength="30" autocomplete="off" placeholder="${esc(ph)}" style="width:100%;margin-top:10px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit">`;
+  $("#dlgYes").textContent=yes;$("#dialog").classList.add("on");setTimeout(()=>$("#dlgStr")&&$("#dlgStr").focus(),50);
+  const done=v=>{$("#dialog").classList.remove("on");$("#dlgYes").onclick=$("#dlgNo").onclick=null;r(v)};
+  $("#dlgYes").onclick=()=>done($("#dlgStr").value);$("#dlgNo").onclick=()=>done(null);
+  $("#dlgStr").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();done(e.target.value)}}})}
+async function addCategory(d){
+  const v=await askText("New category name","e.g. Pets, Travel, Gym");
+  if(draft!==d||v===null)return;
+  const name=v.replace(/\s+/g," ").trim();if(!name)return;
+  readForm();
+  const same=catsFor(d).find(c=>c.toLowerCase()===name.toLowerCase());
+  d.category=same||name;
+  if(!same){const k=catKey(d);await saveSettings({[k]:[...customCats(k),name]});toast(`"${name}" added`)}
+  if(draft===d)renderForm();
+}
+function catsCardHTML(){
+  const row=(k,label)=>customCats(k).length?`<div class="sub" style="margin:8px 0 2px">${label}</div>${customCats(k).map(c=>`<div class="swrow"><div class="swtx"><div class="swt">${esc(c)}</div></div><button class="link" data-action="cat-remove" data-k="${k}" data-n="${esc(c)}" aria-label="Remove ${esc(c)}">Remove</button></div>`).join("")}`:"";
+  const h=row("customCats","Everyday")+row("customProjCats","Projects");
+  return h?`<section class="card"><h2>Your categories</h2>${h}</section>`:"";
+}
 
 /* ===================== events ===================== */
 document.addEventListener("keydown",e=>{
@@ -2758,6 +2778,10 @@ document.addEventListener("click",async e=>{
   else if(act==="cal-reminders")addCalendarReminders();
   else if(act==="rep-calendar")addReportCalendar();
   else if(act==="year-report"){closeSheet();openYearReport(+a.dataset.y,false)}
+  else if(act==="cat-remove"){
+    const k=a.dataset.k,n=a.dataset.n;if(k!=="customCats"&&k!=="customProjCats")return;
+    if(await ask(`Remove "${n}" from the list? Expenses already using it keep it.`,"Remove"))await saveSettings({[k]:customCats(k).filter(c=>c!==n)});
+  }
   else if(act==="year-goto"){closeSheet();S.view="weeks";S.monthCursor=a.dataset.ym;render();window.scrollTo(0,0)}
   else if(act==="year-finalize"){
     const Y=+a.dataset.y,open=yrOpen(Y);
@@ -2837,7 +2861,7 @@ document.addEventListener("click",async e=>{
   }
   else if(act==="export-backup")exportBackup();
   else if(act==="copy-csv"){
-    const cols=["date","merchant","location","category","amount","currency","amountUSD","payment","description","items","complete"];
+    const cols=["date","merchant","category","amount","currency","amountUSD","payment","description","items","complete"];
     const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
     const csv=[cols.join(",")].concat(S.purchases.map(p=>cols.map(c=>q(p[c])).join(","))).join("\n");
     try{await navigator.clipboard.writeText(csv);toast("CSV copied — paste into Excel or Sheets")}catch(err){toast("Copy was blocked by the browser",true)}
@@ -2852,6 +2876,7 @@ document.addEventListener("change",e=>{
   else if(t.matches("[data-restore]")){if(t.files[0])restoreBackup(t.files[0]);t.value=""}
   else if(t.matches("[data-att-kind]")){addAttachment(t.files[0],t.dataset.attKind);t.value=""}
   else if(t.matches("[data-photo-replace]")){readForm();const d=draft;onPhoto(t.files[0],d.type,d);t.value=""}
+  else if(draft&&t.id==="fCategory"&&t.value==="__new"){t.value=draft.category||"";touched.add("category");readForm();addCategory(draft)}
   else if(draft&&t.closest("#sheet")&&t.id&&t.id.startsWith("f")){
     const k=t.id.slice(1).toLowerCase();touched.add(k);readForm();
     if(k==="amount"){const h=$("#amtHint");if(h)h.textContent=amtHintText(draft)}

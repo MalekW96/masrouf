@@ -1,11 +1,15 @@
 # Changelog
 
+## 5.6.0.0 — 2027-01-01
+- Category dropdown has "New category…": custom categories are saved in settings (customCats / customProjCats), synced, and offered to AI photo reading. Settings → Your categories removes them; expenses using a removed category keep it
+- Location removed from the form, the missing-details check, the expense list, AI reading and the CSV. Locations already saved stay in the data and backups
+
 ## 5.5.1.0 — 2027-01-01
 - Year-end report is now gated on finishing the old year: every week of that year must be marked submitted before the PDF can be downloaded (target: 3 January). The banner and sheet show what is left (unsubmitted weeks, purchases missing details) with buttons to review week by week, fix the first incomplete purchase, mark all remaining weeks submitted in one tap, or "create the report anyway"
 - Notifications: 2 and 3 January remind you to finish the year while it is unfinished; once it is all submitted the 2 January notification says the report is ready
 - The clean budget still starts only after the PDF has been downloaded; the old year's receipts are always kept
 
-## 5.5.0.0 — 2026-01-01
+## 5.5.0.0 — 2027-01-01
 - Year-end report: from 1–7 January the app (home banner, bell, and a notification on 2 January if notifications are on) says your previous year's PDF report is ready. Four pages with charts: year at a glance, month by month vs. budget, categories and payment methods, highlights (biggest purchases, most visited, weekday pattern, projects)
 - After downloading, "Start <year> with a clean budget": freezes the old year's budgets, clears the default budget and AI suggestions for the new year. No receipts are deleted
 - Settings → Year-end report: create the report for any year that has data
